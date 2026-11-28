@@ -20,6 +20,6 @@
 - 两枚 NFC 弹片的原 CAD 顶面 Z=31.32，线圈尾端底面约 Z=31.39。实际弹片 MPN、压缩行程和两个独立尾带触点须由实装接口闭合。主板预留 2.00 mm 针距焊接区。
 - PN532 对应 `PN5321A3HN/C106,55`。按 C106 固件版应用图使用 I0=DVDD、I1=GND、TESTEN=GND。DVDD 兼供本芯片 TVDD/AVDD，按原厂应用图各点去耦，VBAT/PVDD 接 3V3。RF 元件值是初始匹配，需以装机线圈实测阻抗定值。[NXP C106 应用图](https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/nfc/4394/1/PN532C106_Application%2BNote_v1.2.pdf)
 - GPIO8 仍为低有效。开漏缓冲器将其与 +BATT 域的 PMOS 栅极隔开，保持 100 kΩ 栅极上拉。GPIO21 经双电源缓冲与 330 Ω 串联器件到前翼。第六颗灯的 DOUT 返回主板，经 330 Ω 进入后翼 DIN。
-- 充电电流候选为 100 mA（10 kΩ PROG）。电芯/保护板、温控与插座极性需按实物确认。现有 MCP73831 + AP2112 拓扑没有独立负载分配，充电期间的终止、温升、最低电压余量以及整机深睡电流需要验证。AP2112 数据手册空载典型已为 55 µA。[Diodes AP2112 规格书](https://www.diodes.com/datasheet/download/AP2112.pdf)
+- 钰泰 `ETA4054S2F` 对单节锂电以 4.2 V 恒压充电，10 kΩ ISET 电阻设定典型 100 mA。电芯/保护板、温控与插座极性需按实物确认。现有充电器加 AP2112 的拓扑共用电池节点，带负载充电的终止、温升、最低电压余量以及整机深睡电流需要实测。AP2112 空载电流典型值为 55 µA。 [钰泰 ETA4054 规格书](https://www.eta-semi.com/wp-content/uploads/2022/03/ETA4054-_V2.7.pdf) · [Diodes AP2112 规格书](https://www.diodes.com/datasheet/download/AP2112.pdf)
 
 两款 17 零件 STEP（Strap-Halo `33.06 g` / Velcro Lite `35.07 g`）、两版原生参数化 Autodesk Fusion 360 脚本（`hardware/cad/fusion360/`）以及全套 17 零件 CAD 工程与连接微距评审图均已同步重建并闭合 Hirose `FH19C` 接触舌与 `17_Pogo_Flex_Interposer` 实模。两款模型均通过 17/17 B-Rep 实体有效性校验与 `0.000 mm³`（阈值 `0.05 mm³`）零干涉检查。

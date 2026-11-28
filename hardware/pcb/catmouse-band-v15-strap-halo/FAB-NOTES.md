@@ -33,6 +33,13 @@ D13 延用 `C2286`。PCB37 红灯 `C2986060` 的原厂 2 脚为阴极，现板 1
 
 旧表里 47 kΩ 电阻使用 0603，主板的 R22 使用 0402。22 Ω、1 kΩ 等电阻的旧表采购编号缺失，这些位号沿用 EVT-A 原料号。D15 已采用旧表相同的 `USBLC6-2SC6`。
 
+## 国产器件替代
+
+| 位号 | 原料号 | 国产料号 | 与现板的匹配 |
+|---|---|---|---|
+| U4 | `MCP73831T-2ACI/OT`，`C424093` | 钰泰 `ETA4054S2F`，`C7435194` | SOT-23-5，1/2/3/4/5 对应 STAT/GND/BAT/VIN/ISET。单节锂电 4.2 V，10 kΩ ISET 电阻设定典型 100 mA，充电时拉低 STAT 点亮 D13。 [钰泰规格书](https://www.eta-semi.com/wp-content/uploads/2022/03/ETA4054-_V2.7.pdf) · [嘉立创料号](https://jlcpcb.com/partdetail/etasolution-ETA4054S2F/C7435194) |
+| U6 | `SN74LVC1G07DCKR`，`C7830` | 无锡中微爱芯 `AiP74LVC1G07GC353.TR`，`C5138996` | SOT-353，1/2/3/4/5 对应 NC/A/GND/Y/VCC。同相开漏输出耐 5.5 V，支持掉电隔离，适配 3.3 V 供电及电池域栅极上拉。 [中微爱芯规格书](https://xonstorage.blob.core.windows.net/pdf/icore_74lvc1g07_apr22_xonlink.pdf) · [嘉立创料号](https://jlcpcb.com/partdetail/Wuxi_I_coreElec-74LVC1G07/C5138996) |
+
 USB 在 L3 共享约 16 mm 并行段，线宽 0.14 mm、线间距 0.16 mm。J1 到 U1 的 D− 与 D+ 板面路径分别为约 31.42 mm 和 38.84 mm，统计不含通孔垂直段和串联电阻内部。板厂回签实际 1.00 mm 叠层后核对 90 Ω ±10% 的目标，整机 USB 烧录需要实测。 [Espressif USB 布局指南](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/pcb-layout-design.html#usb)
 
 本包用于 EVT 工程打样。装机后验证整机 BLE、NFC 线圈调谐、充电终止与温升。保留的 AP2112 典型静态电流为 55 µA，整机 25 µA 深睡目标尚待重新验证。 [Diodes AP2112 资料](https://www.diodes.com/datasheet/download/AP2112.pdf)

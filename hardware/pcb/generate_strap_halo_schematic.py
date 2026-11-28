@@ -10,6 +10,7 @@ PROJECT = "catmouse-band-v15-strap-halo"
 DIRECTORY = Path(__file__).resolve().with_name(PROJECT)
 LIBRARY = "CatMouse_StrapHalo"
 MODULE = "ESP32-C3-MINI-1-N4X"
+CHARGER = "ETA4054S2F"
 
 # Espressif v2.2, table 3-1. GPIOs in config.h are not package pin numbers.
 MINI_GPIO_TO_PAD = {
@@ -45,9 +46,9 @@ CATALOG_LCSC = {
                      "C24", "C25", "C26", "C29", "C30", "C31"), "C5137468"),
     "C16": "C541423", "C17": "C541423", "C18": "C2169042", "C19": "C2169042",
     "C20": "C307441", "C28": "C32635", "D13": "C2286", "D14": "C2128",
-    "SW1": "C963349", "U3": "C110926", "U6": "C7830",
+    "SW1": "C963349", "U3": "C110926", "U6": "C5138996",
     "C14": "C70464", "C15": "C70464", "D15": "C7519",
-    "L1": "C502009", "L2": "C502009", "U4": "C424093", "U7": "C7843", "Y1": "C337682",
+    "L1": "C502009", "L2": "C502009", "U4": "C7435194", "U7": "C7843", "Y1": "C337682",
     **dict.fromkeys(("R1", "R2", "R7", "R19", "R20"), "C191123"),
     **dict.fromkeys(("R3", "R4"), "C25890"),
     **dict.fromkeys(("R5", "R6"), "C25092"),
@@ -59,7 +60,7 @@ CATALOG_LCSC = {
 }
 
 
-def write_module_symbol():
+def write_local_symbols():
     effects = "(effects (font (size 1.016 1.016)))"
     pins = []
     for index, gpio in enumerate(MINI_GPIO_TO_PAD):
@@ -102,12 +103,36 @@ def write_module_symbol():
 {pin_text}
     )
   )
+  (symbol "{CHARGER}"
+    (pin_names (offset 0.508))
+    (exclude_from_sim no) (in_bom yes) (on_board yes)
+    (property "Reference" "U" (at -3.81 5.08 0) {effects})
+    (property "Value" "{CHARGER}" (at 0 -5.08 0) {effects})
+    (property "Footprint" "{LIBRARY}:SOT-23-5" (at 0 0 0) {effects} (hide yes))
+    (property "Datasheet" "https://www.eta-semi.com/wp-content/uploads/2022/03/ETA4054-_V2.7.pdf"
+      (at 0 0 0) {effects} (hide yes))
+    (property "Description" "4.2 V single-cell Li-ion charger with open-drain STAT"
+      (at 0 0 0) {effects} (hide yes))
+    (symbol "{CHARGER}_0_1"
+      (rectangle (start -7.62 5.08) (end 7.62 -5.08)
+        (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol "{CHARGER}_1_1"
+      (pin open_collector line (at 10.16 -2.54 180) (length 2.54)
+        (name "STAT" {effects}) (number "1" {effects}))
+      (pin power_in line (at 0 -7.62 90) (length 2.54)
+        (name "GND" {effects}) (number "2" {effects}))
+      (pin power_out line (at 10.16 2.54 180) (length 2.54)
+        (name "BAT" {effects}) (number "3" {effects}))
+      (pin power_in line (at 0 7.62 270) (length 2.54)
+        (name "VIN" {effects}) (number "4" {effects}))
+      (pin input line (at -10.16 -2.54 0) (length 2.54)
+        (name "ISET" {effects}) (number "5" {effects}))))
 )
 '''
     (DIRECTORY / f"{LIBRARY}.kicad_sym").write_text(content, encoding="utf-8")
     (DIRECTORY / "sym-lib-table").write_text(
         f'(sym_lib_table (version 7) (lib (name "{LIBRARY}") (type "KiCad") '
-        f'(uri "${"{KIPRJMOD}"}/{LIBRARY}.kicad_sym") (options "") (descr "Strap-Halo module")))\n',
+        f'(uri "${"{KIPRJMOD}"}/{LIBRARY}.kicad_sym") (options "") (descr "Strap-Halo local symbols")))\n',
         encoding="utf-8",
     )
 
@@ -115,7 +140,7 @@ def write_module_symbol():
 def build(library_dir):
     DIRECTORY.mkdir(parents=True, exist_ok=True)
     legacy.KICAD_SYM_DIR = library_dir
-    write_module_symbol()
+    write_local_symbols()
     sch = legacy.SchematicBuilder(PROJECT, library_dirs={LIBRARY: DIRECTORY})
     parts = {}
 
@@ -153,7 +178,7 @@ def build(library_dir):
     part("J1", "POGO: +5V / GND / D- / D+", "Connector_Generic:Conn_01x04",
          f"{LIBRARY}:Pogo_4x2.54_Flat", 30.48, 35.56,
          {1: "+5V", 2: "GND", 3: "USB_DN_EXT", 4: "USB_DP_EXT"}, bom=False)
-    part("U4", "MCP73831T-2ACI/OT", "Battery_Management:MCP73831-2-OT",
+    part("U4", CHARGER, f"{LIBRARY}:{CHARGER}",
          f"{LIBRARY}:SOT-23-5", 71.12, 40.64, {1: "CHG_STAT", 2: "GND", 3: "+BATT", 4: "+5V", 5: "CHG_PROG"})
     part("J2", "Protected LiPo pack", "Connector_Generic:Conn_01x02",
          f"{LIBRARY}:Wire_Pads_2x2.54", 30.48, 76.2, {1: "+BATT", 2: "GND"}, bom=False)
@@ -253,7 +278,7 @@ def build(library_dir):
     sch.add_box(297.18, 10.16, 408.94, 218.44, "Dual FPC wings, power gating and data")
     part("Q1", "DMP2035U-7", "Transistor_FET:Q_PMOS_GSD", SOT23, 351.79, 35.56,
          {1: "LED_PWR_GATE", 2: "+BATT", 3: "VLED"}, lcsc="C110499")
-    part("U6", "SN74LVC1G07DCKR", "74xGxx:74LVC1G07",
+    part("U6", "AiP74LVC1G07GC353.TR", "74xGxx:74LVC1G07",
          "Package_TO_SOT_SMD:SOT-353_SC-70-5", 320.04, 50.8,
          {2: "LED_PWR_EN", 3: "GND", 4: "LED_PWR_GATE", 5: "+3V3"})
     resistor("R17", "100k", 332.74, 26.67, "+BATT", "LED_PWR_GATE")

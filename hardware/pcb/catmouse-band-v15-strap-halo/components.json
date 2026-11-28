@@ -17,7 +17,7 @@
     "U4": {
       "symbol_uuid": "2e6f4174-1d69-49ec-b157-af64f911d908",
       "footprint": "CatMouse_StrapHalo:SOT-23-5",
-      "value": "MCP73831T-2ACI/OT",
+      "value": "ETA4054S2F",
       "nets": {
         "1": "CHG_STAT",
         "2": "GND",
@@ -25,7 +25,7 @@
         "4": "+5V",
         "5": "CHG_PROG"
       },
-      "lcsc": "C424093",
+      "lcsc": "C7435194",
       "assembly": true
     },
     "J2": {
@@ -842,14 +842,14 @@
     "U6": {
       "symbol_uuid": "8487db15-27cf-483b-b137-5487aa02c36c",
       "footprint": "Package_TO_SOT_SMD:SOT-353_SC-70-5",
-      "value": "SN74LVC1G07DCKR",
+      "value": "AiP74LVC1G07GC353.TR",
       "nets": {
         "2": "LED_PWR_EN",
         "3": "GND",
         "4": "LED_PWR_GATE",
         "5": "+3V3"
       },
-      "lcsc": "C7830",
+      "lcsc": "C5138996",
       "assembly": true
     },
     "R17": {
