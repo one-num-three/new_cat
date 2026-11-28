@@ -37,8 +37,7 @@ SOT23 = "Package_TO_SOT_SMD:SOT-23"
 SOT235 = "Package_TO_SOT_SMD:SOT-23-5"
 SOT236 = "Package_TO_SOT_SMD:SOT-23-6"
 
-# Catalog candidates for the engineering BOM. Order availability is checked
-# separately in the manufacturing review.
+# Catalog assignments for the EVT-A assembly BOM.
 CATALOG_LCSC = {
     "C1": "C5142580", "C2": "C193747", "C6": "C193747", "C23": "C193747",
     **dict.fromkeys(("C4", "C5", "C9"), "C7419425"),
@@ -47,6 +46,16 @@ CATALOG_LCSC = {
     "C16": "C541423", "C17": "C541423", "C18": "C2169042", "C19": "C2169042",
     "C20": "C599568", "C28": "C669099", "D13": "C2286", "D14": "C2128",
     "SW1": "C963349", "U3": "C110926", "U6": "C7830",
+    "C14": "C70464", "C15": "C70464", "D15": "C7519",
+    "L1": "C502009", "L2": "C502009", "U4": "C424093", "U7": "C7843", "Y1": "C337682",
+    **dict.fromkeys(("R1", "R2", "R7", "R19", "R20"), "C25744"),
+    **dict.fromkeys(("R3", "R4"), "C25890"),
+    **dict.fromkeys(("R5", "R6"), "C25092"),
+    **dict.fromkeys(("R8", "R21"), "C11702"),
+    **dict.fromkeys(("R9", "R10"), "C25764"),
+    **dict.fromkeys(("R11", "R14", "R16", "R17"), "C25741"),
+    "R12": "C25885", "R13": "C25076", "R15": "C25076",
+    "R18": "C25104", "R24": "C25104", "R22": "C324767", "R23": "C25900",
 }
 
 

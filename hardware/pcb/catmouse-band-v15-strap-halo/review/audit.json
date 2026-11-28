@@ -5,6 +5,10 @@
   "thickness_mm": 1.0,
   "bottom_assembly_components": [],
   "rf_keepout_all_four_layers": true,
+  "plane_islands": {
+    "L2 ground": 1,
+    "L3 3V3": 1
+  },
   "nfc_exposed_pad_ground_vias": 4,
   "nfc_exposed_pad_drills_outside_paste": true,
   "erc": {},
@@ -15,7 +19,7 @@
     "footprint_filters_mismatch",
     "footprint_type_mismatch"
   ],
-  "unconnected_items": 10,
+  "unconnected_items": 0,
   "schematic_parity_issues": 0,
   "pinout": [
     {
@@ -146,5 +150,5 @@
     "U6": true,
     "Q1": true
   },
-  "eda_checks_pass": false
+  "eda_checks_pass": true
 }

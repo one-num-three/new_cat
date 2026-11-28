@@ -16,11 +16,12 @@ from verify_netlist_vs_firmware import FW_MACRO_TO_SCH_NET, parse_evt_firmware_p
 HARDWARE = Path(__file__).resolve().parents[1]
 
 
-def run_checks(cli, directory):
+def run_checks(cli, directory, board=None):
     project = directory / PROJECT
     board_file = project.with_suffix('.kicad_pcb')
     schematic = project.with_suffix('.kicad_sch')
-    board = pcb.LoadBoard(str(board_file))
+    if board is None:
+        board = pcb.LoadBoard(str(board_file))
     with tempfile.TemporaryDirectory(prefix='strap-halo-', dir=directory) as scratch:
         tmp = Path(scratch)
         export = tmp / 'schematic.xml'
@@ -101,6 +102,9 @@ def run_checks(cli, directory):
         and area.GetDoNotAllowZoneFills() and area.GetDoNotAllowPads()
         for area in rf_areas
     )
+    plane_layers = {'L2 ground': pcb.In1_Cu, 'L3 3V3': pcb.In2_Cu}
+    plane_islands = {area.GetZoneName(): area.GetFilledPolysList(plane_layers[area.GetZoneName()]).OutlineCount()
+                     for area in board.Zones() if area.GetZoneName() in plane_layers}
 
     erc_issues = [issue for sheet in erc_report['sheets'] for issue in sheet['violations']]
     drc_issues = drc_report['violations']
@@ -111,6 +115,7 @@ def run_checks(cli, directory):
         'thickness_mm': pcb.ToMM(board.GetDesignSettings().GetBoardThickness()),
         'bottom_assembly_components': back_fitted,
         'rf_keepout_all_four_layers': rf_keepout,
+        'plane_islands': plane_islands,
         'nfc_exposed_pad_ground_vias': len(thermal_vias),
         'nfc_exposed_pad_drills_outside_paste': thermal_drills_outside_paste,
         'erc': dict(Counter(v['severity'] for v in erc_issues)),
@@ -126,6 +131,7 @@ def run_checks(cli, directory):
         all(pin['match'] for pin in pinout) and all(interfaces.values())
         and audit['copper_layers'] == 4 and audit['thickness_mm'] == 1 and not back_fitted and rf_keepout
         and len(thermal_vias) >= 4 and thermal_drills_outside_paste
+        and plane_islands == dict.fromkeys(plane_layers, 1)
         and not any(audit[key] for key in ('erc', 'drc', 'unconnected_items', 'schematic_parity_issues'))
     )
     return audit, erc_report, drc_report

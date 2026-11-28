@@ -59,7 +59,7 @@ hardware/
 │   ├── output/                 # CatMouseBand_V15_StrapHalo.step + CatMouseBand_V15_Velcro_Lite.step + 校验报告
 │   └── renders/                # 8 张高清 EVT-A 工程图（含 cad_06 内部连接详图、cad_velcro_01/02 魔术贴分析图）
 ├── pcb/                        # KiCad 10.0 EVT-A 四层主板、磁吸四线 FPC 与历史参考设计
-│   ├── catmouse-band-v15-strap-halo/ # EVT-A 四层主板 KiCad 工程 (28.4×35.4mm，含 BLE 铣空槽，ERC=0，13/13 引脚一致)
+│   ├── catmouse-band-v15-strap-halo/ # EVT-A 四层主板 KiCad 工程与 fab/ 打样资料（ERC/DRC=0，13/13 引脚一致）
 │   ├── catmouse-band-v15-pogo-flex/  # EVT-A 磁吸四线 C 弯柔性转接板（绕马达 0.125mm，0 ERC/0 DRC，含打样 Gerber ZIP）
 │   ├── catmouse-band-v15/      # 历史 40×46mm 4层参考板 + 嘉立创打样包
 │   ├── generate_strap_halo_*.py / generate_pogo_interposer.py / verify_strap_halo.py # EVT-A PCB 生成与校验脚本

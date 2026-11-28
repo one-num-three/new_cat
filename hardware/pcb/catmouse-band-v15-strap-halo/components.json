@@ -25,7 +25,7 @@
         "4": "+5V",
         "5": "CHG_PROG"
       },
-      "lcsc": null,
+      "lcsc": "C424093",
       "assembly": true
     },
     "J2": {
@@ -60,7 +60,7 @@
         "1": "CHG_PROG",
         "2": "GND"
       },
-      "lcsc": null,
+      "lcsc": "C25744",
       "assembly": true
     },
     "R8": {
@@ -71,7 +71,7 @@
         "1": "+5V",
         "2": "CHG_LED_A"
       },
-      "lcsc": null,
+      "lcsc": "C11702",
       "assembly": true
     },
     "D13": {
@@ -137,7 +137,7 @@
         "1": "+BATT",
         "2": "BATT_ADC"
       },
-      "lcsc": null,
+      "lcsc": "C25764",
       "assembly": true
     },
     "R10": {
@@ -148,7 +148,7 @@
         "1": "BATT_ADC",
         "2": "GND"
       },
-      "lcsc": null,
+      "lcsc": "C25764",
       "assembly": true
     },
     "C8": {
@@ -218,7 +218,7 @@
         "1": "+3V3",
         "2": "ESP_EN"
       },
-      "lcsc": null,
+      "lcsc": "C25744",
       "assembly": true
     },
     "C1": {
@@ -262,7 +262,7 @@
         "1": "+3V3",
         "2": "BOOT_SW"
       },
-      "lcsc": null,
+      "lcsc": "C25744",
       "assembly": true
     },
     "R3": {
@@ -273,7 +273,7 @@
         "1": "+3V3",
         "2": "I2C_SDA"
       },
-      "lcsc": null,
+      "lcsc": "C25890",
       "assembly": true
     },
     "R4": {
@@ -284,7 +284,7 @@
         "1": "+3V3",
         "2": "I2C_SCL"
       },
-      "lcsc": null,
+      "lcsc": "C25890",
       "assembly": true
     },
     "R5": {
@@ -295,7 +295,7 @@
         "1": "USB_DN",
         "2": "USB_DN_EXT"
       },
-      "lcsc": null,
+      "lcsc": "C25092",
       "assembly": true
     },
     "R6": {
@@ -306,7 +306,7 @@
         "1": "USB_DP",
         "2": "USB_DP_EXT"
       },
-      "lcsc": null,
+      "lcsc": "C25092",
       "assembly": true
     },
     "D15": {
@@ -321,7 +321,7 @@
         "5": "+5V",
         "6": "USB_DN_EXT"
       },
-      "lcsc": null,
+      "lcsc": "C7519",
       "assembly": true
     },
     "TP1": {
@@ -481,7 +481,7 @@
         "1": "NFC_RST",
         "2": "GND"
       },
-      "lcsc": null,
+      "lcsc": "C25741",
       "assembly": true
     },
     "Y1": {
@@ -494,7 +494,7 @@
         "3": "NFC_OSCOUT",
         "4": "GND"
       },
-      "lcsc": null,
+      "lcsc": "C337682",
       "assembly": true
     },
     "C14": {
@@ -505,7 +505,7 @@
         "1": "NFC_OSCIN",
         "2": "GND"
       },
-      "lcsc": null,
+      "lcsc": "C70464",
       "assembly": true
     },
     "C15": {
@@ -516,7 +516,7 @@
         "1": "NFC_OSCOUT",
         "2": "GND"
       },
-      "lcsc": null,
+      "lcsc": "C70464",
       "assembly": true
     },
     "L1": {
@@ -527,7 +527,7 @@
         "1": "NFC_TX1",
         "2": "NFC_EMC1"
       },
-      "lcsc": null,
+      "lcsc": "C502009",
       "assembly": true
     },
     "C16": {
@@ -560,7 +560,7 @@
         "1": "NFC_TX2",
         "2": "NFC_EMC2"
       },
-      "lcsc": null,
+      "lcsc": "C502009",
       "assembly": true
     },
     "C17": {
@@ -615,7 +615,7 @@
         "1": "NFC_EMC1",
         "2": "NFC_RX_AC"
       },
-      "lcsc": null,
+      "lcsc": "C25885",
       "assembly": true
     },
     "R21": {
@@ -626,7 +626,7 @@
         "1": "NFC_VMID",
         "2": "NFC_RX"
       },
-      "lcsc": null,
+      "lcsc": "C11702",
       "assembly": true
     },
     "U3": {
@@ -657,7 +657,7 @@
         "1": "+3V3",
         "2": "IMU_SA0"
       },
-      "lcsc": null,
+      "lcsc": "C25744",
       "assembly": true
     },
     "C21": {
@@ -712,7 +712,7 @@
         "1": "+3V3",
         "2": "BTN_USER"
       },
-      "lcsc": null,
+      "lcsc": "C324767",
       "assembly": true
     },
     "R13": {
@@ -723,7 +723,7 @@
         "1": "MOTOR_PWM",
         "2": "MOT_G"
       },
-      "lcsc": null,
+      "lcsc": "C25076",
       "assembly": true
     },
     "R14": {
@@ -734,7 +734,7 @@
         "1": "MOT_G",
         "2": "GND"
       },
-      "lcsc": null,
+      "lcsc": "C25741",
       "assembly": true
     },
     "Q2": {
@@ -779,7 +779,7 @@
         "1": "BUZZER_PWM",
         "2": "BUZZ_G"
       },
-      "lcsc": null,
+      "lcsc": "C25076",
       "assembly": true
     },
     "R16": {
@@ -790,7 +790,7 @@
         "1": "BUZZ_G",
         "2": "GND"
       },
-      "lcsc": null,
+      "lcsc": "C25741",
       "assembly": true
     },
     "Q3": {
@@ -824,7 +824,7 @@
         "1": "+BATT",
         "2": "BUZZ_NEG"
       },
-      "lcsc": null,
+      "lcsc": "C25900",
       "assembly": true
     },
     "Q1": {
@@ -860,7 +860,7 @@
         "1": "+BATT",
         "2": "LED_PWR_GATE"
       },
-      "lcsc": null,
+      "lcsc": "C25741",
       "assembly": true
     },
     "R20": {
@@ -871,7 +871,7 @@
         "1": "+3V3",
         "2": "LED_PWR_EN"
       },
-      "lcsc": null,
+      "lcsc": "C25744",
       "assembly": true
     },
     "C23": {
@@ -908,7 +908,7 @@
         "5": "+3V3",
         "6": "VLED"
       },
-      "lcsc": null,
+      "lcsc": "C7843",
       "assembly": true
     },
     "C25": {
@@ -941,7 +941,7 @@
         "1": "LED_DATA_BUF",
         "2": "LED_DIN_F"
       },
-      "lcsc": null,
+      "lcsc": "C25104",
       "assembly": true
     },
     "R24": {
@@ -952,7 +952,7 @@
         "1": "LED_DOUT_RET",
         "2": "LED_DIN_R"
       },
-      "lcsc": null,
+      "lcsc": "C25104",
       "assembly": true
     },
     "J5": {

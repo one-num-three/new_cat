@@ -1,0 +1,40 @@
+{
+  "production": {
+    "plot_layers": {
+      "F.Cu": "catmouse-band-v15-strap-halo-F_Cu.gtl",
+      "In1.Cu": "catmouse-band-v15-strap-halo-In1_Cu.g1",
+      "In2.Cu": "catmouse-band-v15-strap-halo-In2_Cu.g2",
+      "B.Cu": "catmouse-band-v15-strap-halo-B_Cu.gbl",
+      "F.Mask": "catmouse-band-v15-strap-halo-F_Mask.gts",
+      "B.Mask": "catmouse-band-v15-strap-halo-B_Mask.gbs",
+      "F.SilkS": "catmouse-band-v15-strap-halo-F_Silkscreen.gto",
+      "F.Paste": "catmouse-band-v15-strap-halo-F_Paste.gtp",
+      "Edge.Cuts": "catmouse-band-v15-strap-halo-Edge_Cuts.gm1"
+    },
+    "outline_mm": [
+      28.4,
+      35.4
+    ],
+    "plated_drill_hits": 150,
+    "bom_groups": 38,
+    "top_smt_positions": 74,
+    "bottom_smt_positions": 0
+  },
+  "kicad": "10.0.8",
+  "eda_checks_pass": true,
+  "text_hash_line_endings": "LF",
+  "source_sha256": {
+    "catmouse-band-v15-strap-halo.kicad_pcb": "5e7056ff69d0a52e951671e745f8dcf071c2e7ef3583a0eacf1fbfcf780de0cb",
+    "catmouse-band-v15-strap-halo.kicad_sch": "c839b3a1e6d2fe2a0e8c02ffbcb794566fe043d1dfa498fdc07d1de4fff45ab4",
+    "catmouse-band-v15-strap-halo.kicad_pro": "d9ca97b13d3cacf6a0b87264f4e9dd039eec9b8822f85082e79d90fba770da78",
+    "catmouse-band-v15-strap-halo.kicad_dru": "c56423386e7b71e2ce74ac881b5ab8d6ee9b399f7508614075c4a7ce802f6097",
+    "components.json": "48df1305f8482fa0830ee307f6746a7274524772f634285ee11f7a97384f56da"
+  },
+  "artifact_sha256": {
+    "FAB-NOTES.md": "da7bb2e0bf5d5c07277b6da70d7b3f0a8d1482815f29e81572474bf67bd7334f",
+    "Strap-Halo-EVT-A-Assembly-Top.pdf": "570344a6f4f94a94248519dc1cb6ebac136d678c28c5b92b619fc166b662f9cf",
+    "Strap-Halo-EVT-A-BOM.csv": "fab271a77e44fba2399157847494b3a20168eb4f32a6fd5031b9e6eb7eb53320",
+    "Strap-Halo-EVT-A-CPL.csv": "0b21ea748bbc13b846b5f488e2f61746bf6dbd0640a7488fe720f239027c1c6d",
+    "Strap-Halo-EVT-A-Gerber.zip": "584f01d966620cc8f5d577c992fb69774e2b5da27104ce20f3a53c9d7e4e97db"
+  }
+}
