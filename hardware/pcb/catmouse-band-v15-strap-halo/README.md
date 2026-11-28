@@ -8,6 +8,6 @@
 
 使用 KiCad 自带的 Python 和 `../verify_strap_halo.py` 可在当前保存版本上复跑 ERC、DRC、原理图一致性和固件物理引脚校验。报告同时检查固件的 10 个 `PIN_*`、USB D± 和 BOOT。
 
-KiCad 10.0.8 的[审查汇总](review/audit.json)记录 ERC 0 项、原理图一致性差异 0 项、固件物理引脚 13/13 一致。[DRC 报告](review/drc.json)记录其他规则违规 0 项和布线未连通 62 项。[物料评审表](review/BOM-review.csv)共 38 项，其中 21 项已有嘉立创目录候选，17 项待配料。[贴装坐标评审表](review/CPL-review.csv)包含顶面 74 个贴装位号。
+KiCad 10.0.8 的[审查汇总](review/audit.json)记录 ERC 0 项、原理图一致性差异 0 项、固件物理引脚 13/13 一致。[DRC 报告](review/drc.json)记录其他规则违规 0 项和布线未连通 10 项。[物料评审表](review/BOM-review.csv)共 38 项，其中 21 项已有嘉立创目录候选，17 项待配料。[贴装坐标评审表](review/CPL-review.csv)包含顶面 74 个贴装位号。
 
 主板发板前须完成布线、NFC 弹片与天线尾带选型、USB 实际叠层和 RF 匹配。MCP73831 与 AP2112 保留为参考电源方案，充电温控、终止时的系统负载以及深睡电流须以实际电池和样机确认。
