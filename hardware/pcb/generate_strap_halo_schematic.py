@@ -37,6 +37,18 @@ SOT23 = "Package_TO_SOT_SMD:SOT-23"
 SOT235 = "Package_TO_SOT_SMD:SOT-23-5"
 SOT236 = "Package_TO_SOT_SMD:SOT-23-6"
 
+# Catalog candidates for the engineering BOM. Order availability is checked
+# separately in the manufacturing review.
+CATALOG_LCSC = {
+    "C1": "C5142580", "C2": "C193747", "C6": "C193747", "C23": "C193747",
+    **dict.fromkeys(("C4", "C5", "C9"), "C7419425"),
+    **dict.fromkeys(("C3", "C7", "C8", "C10", "C11", "C12", "C13", "C21", "C22",
+                     "C24", "C25", "C26", "C29", "C30", "C31"), "C387958"),
+    "C16": "C541423", "C17": "C541423", "C18": "C2169042", "C19": "C2169042",
+    "C20": "C599568", "C28": "C669099", "D13": "C2286", "D14": "C2128",
+    "SW1": "C963349", "U3": "C110926", "U6": "C7830",
+}
+
 
 def write_module_symbol():
     effects = "(effects (font (size 1.016 1.016)))"
@@ -99,6 +111,7 @@ def build(library_dir):
     parts = {}
 
     def part(ref, value, symbol, footprint, x, y, nets, *, rot=0, lcsc=None, bom=True):
+        lcsc = lcsc or CATALOG_LCSC.get(ref)
         library, name = symbol.split(":")
         pin_nets = {str(number): net for number, net in nets.items()}
         uuid = sch.place_part(
@@ -216,7 +229,7 @@ def build(library_dir):
     resistor("R14", "100k", 215.9, 226.06, "MOT_G", "GND")
     part("Q2", "AO3400A", "Transistor_FET:AO3400A", SOT23, 236.22, 215.9,
          {1: "MOT_G", 2: "GND", 3: "MOT_NEG"}, lcsc="C20917")
-    part("D14", "1N4148W", "Device:D", "Diode_SMD:D_SOD-323",
+    part("D14", "1N4148WS", "Device:D", "Diode_SMD:D_SOD-323",
          258.445, 211.455, {1: "+BATT", 2: "MOT_NEG"})
     part("J4", "1027 motor wires", "Connector_Generic:Conn_01x02",
          f"{LIBRARY}:Wire_Pads_2x2.54", 281.94, 224.79, {1: "+BATT", 2: "MOT_NEG"}, bom=False)
