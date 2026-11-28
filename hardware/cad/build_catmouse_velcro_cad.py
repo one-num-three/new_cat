@@ -251,7 +251,7 @@ def build_velcro_strap_and_halo_system():
 
 
 def build_velcro_assembly() -> list[base.PartSpec]:
-    print("[VELCRO CAD 1/4] 正在构建 V1.5-Lite 魔术贴简版 16 个 B-Rep 实体零件...")
+    print("[VELCRO CAD 1/4] 正在构建 V1.5-Lite 魔术贴版机电装配体...")
     top_shell = base.build_top_shell()
     bot_shell = base.build_bottom_shell()
     side_btn = base.build_side_button()
@@ -280,6 +280,7 @@ def build_velcro_assembly() -> list[base.PartSpec]:
         base.PartSpec("14", "Velcro_Loop_Pad_Front", "Nylon Velcro Loop (Soft)", 0.65, (0.30, 0.36, 0.46, 1.0), velcro_loop, (0.0, 8.0, -18.0)),
         base.PartSpec("15", "Velcro_Hook_Pad_Rear", "Nylon Velcro Hook (Grip)", 0.70, (0.48, 0.42, 0.34, 1.0), velcro_hook, (0.0, -4.0, -26.0)),
         base.PartSpec("16", "ZIF_Connectors_4Pin", "LCP Ivory White + Contacts", 1.65, (0.94, 0.92, 0.87, 1.0), zif_conns, (0.0, 0.0, 11.0)),
+        base.PartSpec("17", "Pogo_Flex_Interposer", "Copper-polyimide flex", 2.25, (0.91, 0.52, 0.16, 1.0), base.pogo_flex_envelope(), (0.0, 12.0, -8.0)),
     ]
     return parts
 

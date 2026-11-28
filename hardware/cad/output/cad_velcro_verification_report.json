@@ -26,9 +26,9 @@
     "length_y": 78.24,
     "height_z": 70.79
   },
-  "part_count": 16,
+  "part_count": 17,
   "all_brep_valid": true,
-  "total_estimated_mass_g": 35.07,
+  "total_estimated_mass_g": 35.09,
   "mass_target_g": 35.0,
   "mass_pass": false,
   "interference_count": 0,
@@ -40,7 +40,7 @@
       "name": "Top_Shell_NFC",
       "material": "PC+ABS Matte Obsidian",
       "valid_brep": true,
-      "volume_mm3": 2301.26,
+      "volume_mm3": 2300.97,
       "mass_g": 2.65,
       "bbox_mm": {
         "x": [
@@ -73,8 +73,8 @@
       "name": "Bottom_Shell_Pogo",
       "material": "PC+ABS Matte Obsidian",
       "valid_brep": true,
-      "volume_mm3": 2760.75,
-      "mass_g": 3.17,
+      "volume_mm3": 2717.93,
+      "mass_g": 3.13,
       "bbox_mm": {
         "x": [
           -17.0,
@@ -172,12 +172,12 @@
       "name": "Mainboard_4Layer_PCBA",
       "material": "FR4 + SMD Modules",
       "valid_brep": true,
-      "volume_mm3": 1683.03,
-      "mass_g": 4.04,
+      "volume_mm3": 1695.18,
+      "mass_g": 4.07,
       "bbox_mm": {
         "x": [
           -14.2,
-          14.2
+          14.63
         ],
         "y": [
           -17.7,
@@ -271,7 +271,7 @@
       "name": "Pogo_Magnets_Screws",
       "material": "Au Brass + N52 + SS",
       "valid_brep": true,
-      "volume_mm3": 66.26,
+      "volume_mm3": 66.75,
       "mass_g": 0.52,
       "bbox_mm": {
         "x": [
@@ -561,6 +561,39 @@
         0.0,
         0.0,
         11.0
+      ]
+    },
+    {
+      "id": "17",
+      "name": "Pogo_Flex_Interposer",
+      "material": "Copper-polyimide flex",
+      "valid_brep": true,
+      "volume_mm3": 15.08,
+      "mass_g": 0.03,
+      "bbox_mm": {
+        "x": [
+          -4.8,
+          4.8
+        ],
+        "y": [
+          13.8,
+          18.61
+        ],
+        "z": [
+          24.9,
+          29.64
+        ]
+      },
+      "rgba": [
+        0.91,
+        0.52,
+        0.16,
+        1.0
+      ],
+      "explode_vec": [
+        0.0,
+        12.0,
+        -8.0
       ]
     }
   ]

@@ -1,5 +1,7 @@
 """Shared PCB geometry in the Strap-Halo mechanical datum, in millimetres."""
 
+from math import pi, sqrt
+
 PCB_WIDTH = 28.4
 PCB_LENGTH = 35.4
 PCB_CORNER_RADIUS = 6.2
@@ -24,8 +26,55 @@ MINI_SOLDER_ALLOWANCE = 0.10
 NFC_STACK_LIFT = 0.35
 FERRITE_BOTTOM_Z = 33.75 + NFC_STACK_LIFT
 
+BUZZER_CENTER = (10.13, -6.30)
+BUZZER_HEIGHT = 1.90
+BUTTON_CENTER = (12.25, 1.50)
+NFC_CRYSTAL_CENTER = (-12.30, 6.20)
+
 POGO_X = (-3.81, -1.27, 1.27, 3.81)
 POGO_Y = 14.8
+POGO_SIGNALS = ("+5V", "GND", "USB_DN_EXT", "USB_DP_EXT")
+POGO_FLEX_WIDTH = 9.60
+POGO_FLEX_THICKNESS = 0.12
+POGO_FLEX_RADIUS = 1.20
+POGO_FLEX_END_Y = 13.80
+POGO_FLEX_RISER_Y = 18.55
+POGO_FLEX_BOTTOM_Z = 24.96
+POGO_FLEX_TOP_Z = PCB_BOTTOM_Z - POGO_FLEX_THICKNESS / 2 - 0.01
+POGO_FLEX_TANGENT_Y = POGO_FLEX_RISER_Y - POGO_FLEX_RADIUS
+POGO_FLEX_FLAT_LENGTH = (
+    2 * (POGO_FLEX_TANGENT_Y - POGO_FLEX_END_Y)
+    + POGO_FLEX_TOP_Z - POGO_FLEX_BOTTOM_Z - 2 * POGO_FLEX_RADIUS
+    + pi * POGO_FLEX_RADIUS
+)
+
+
+def pogo_flex_envelope():
+    """Sweep the flex through two tangent static bends outside the motor rim."""
+    from build123d import Edge, Face, Plane, Vector, Wire, sweep
+
+    r = POGO_FLEX_RADIUS
+    tangent = POGO_FLEX_TANGENT_Y
+    riser = POGO_FLEX_RISER_Y
+    low = POGO_FLEX_BOTTOM_Z
+    high = POGO_FLEX_TOP_Z
+    end = POGO_FLEX_END_Y
+    legs = (
+        Edge.make_line((0, end, low), (0, tangent, low)),
+        Edge.make_three_point_arc(
+            (0, tangent, low), (0, tangent + r / sqrt(2), low + r - r / sqrt(2)), (0, riser, low + r),
+        ),
+        Edge.make_line((0, riser, low + r), (0, riser, high - r)),
+        Edge.make_three_point_arc(
+            (0, riser, high - r), (0, tangent + r / sqrt(2), high - r + r / sqrt(2)), (0, tangent, high),
+        ),
+        Edge.make_line((0, tangent, high), (0, end, high)),
+    )
+    section = Face.make_rect(
+        POGO_FLEX_WIDTH, POGO_FLEX_THICKNESS,
+        Plane(origin=Vector(0, end, low), x_dir=(1, 0, 0), z_dir=(0, 1, 0)),
+    )
+    return sweep(section, Wire(legs), is_frenet=False)
 
 
 def board_substrate():

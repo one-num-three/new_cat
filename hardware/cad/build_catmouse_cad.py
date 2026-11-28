@@ -56,8 +56,10 @@ from build123d import (
 )
 
 from strap_halo_geometry import (
-    FERRITE_BOTTOM_Z, MINI_CENTER, MINI_MAX_HEIGHT, MINI_NOMINAL,
-    MINI_SOLDER_ALLOWANCE, NFC_STACK_LIFT, PCB_TOP_Z, POGO_X, POGO_Y, board_substrate,
+    BUTTON_CENTER, BUZZER_CENTER, BUZZER_HEIGHT, FERRITE_BOTTOM_Z, MINI_CENTER,
+    MINI_MAX_HEIGHT, MINI_NOMINAL, MINI_SOLDER_ALLOWANCE, NFC_CRYSTAL_CENTER,
+    NFC_STACK_LIFT, PCB_TOP_Z, POGO_FLEX_BOTTOM_Z, POGO_FLEX_END_Y, POGO_FLEX_RISER_Y,
+    POGO_FLEX_THICKNESS, POGO_FLEX_WIDTH, POGO_X, POGO_Y, board_substrate, pogo_flex_envelope,
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -276,7 +278,8 @@ def build_top_shell() -> Part:
             Box(3.6, 10.0, 2.05, mode=Mode.SUBTRACT)
 
         # 右侧 3 道超薄蜂鸣器声学微孔（正对 PCB 蜂鸣器 PKMCS0909E 中心 Y=-5.2mm，朝外发声不被手腕闷音）
-        for sy in (-6.7, -5.2, -3.7):
+        for offset_y in (-1.5, 0.0, 1.5):
+            sy = BUZZER_CENTER[1] + offset_y
             with Locations((POD_W / 2.0 - 0.9, sy, Z_SPLIT + 1.50)):
                 Box(3.2, 0.65, 1.50, mode=Mode.SUBTRACT)
     return bp.part
@@ -304,14 +307,23 @@ def build_bottom_shell() -> Part:
             with Locations((0.0, sy * 18.725, 25.10 + 2.85)):
                 Box(18.4, 1.15, 5.70)
 
+        # The recess follows the flex below the motor and into the forward
+        # guide. Both sides of the T-shaped strap socket retain shoulders.
+        channel_front_y = POGO_FLEX_RISER_Y + 0.2
+        channel_back_y = POGO_FLEX_END_Y - 0.15
+        with Locations((0, (channel_front_y + channel_back_y) / 2, 25.01)):
+            Box(POGO_FLEX_WIDTH + 0.4, channel_front_y - channel_back_y, 0.42, mode=Mode.SUBTRACT)
+        with Locations((0, (17.95 + channel_front_y) / 2, 27.40)):
+            Box(POGO_FLEX_WIDTH + 0.4, channel_front_y - 17.95, 5.08, mode=Mode.SUBTRACT)
+
         # 右侧按键开口（下半部）
         with Locations((POD_W / 2.0 - 0.8, 1.5, Z_SPLIT - 1.00)):
             Box(3.6, 10.0, 2.05, mode=Mode.SUBTRACT)
 
         # 4-pin 镀金磁吸 Pogo 触点沉孔 (移至 +Y 侧 Y=+14.8mm，彻底远离 -Y 侧 2.4GHz BLE 天线净空区！)
-        for px in (-3.81, -1.27, 1.27, 3.81):
-            with Locations((px, 14.8, Z_POD_BOT + 0.45)):
-                Cylinder(radius=0.99, height=1.00, mode=Mode.SUBTRACT)
+        for px in POGO_X:
+            with Locations((px, POGO_Y, Z_POD_BOT + 0.58)):
+                Cylinder(radius=0.99, height=1.25, mode=Mode.SUBTRACT)
 
         # 2× N52 磁铁内嵌盲孔 (位于 +Y 侧 x=±8.5, y=+14.8mm，远离 BLE 天线 >=26mm，底留 0.25mm 防水壁)
         for mx in (-8.5, 8.5):
@@ -401,7 +413,7 @@ def build_mainboard_pcba() -> Compound:
     """
     05_Mainboard_4Layer_PCBA: 严格按 RF/EMC 规范分区的单面贴片(L1) 4 层核心主板布局 (28.4×35.4×1.0mm)：
     - -Y 端 (Y ∈ [-17.7, -11.5])：2.4GHz BLE 天线 4 层全净空区（无铜、无铁氧体、无电池、无磁铁！）
-    - 东侧 (X=+9.6, Y=-5.2)：PKMCS0909E 蜂鸣器直对右侧 3 道声学出音槽
+    - 东侧：PKMCS0909E 蜂鸣器直对右侧 3 道声学出音槽
     - 西北象限 (X=-6.8, Y=+6.2)：PN532 + 27.12MHz 晶振 + 13.56MHz 匹配网络（距 BLE 天线 >18mm！）
     - 中心 (X=+0.5, Y=+4.2)：LIS2DH12TR IMU（贴近质心）
     - 东北象限：MCP73831 + AP2112K-3.3 + Q1/Q2/Q3 电源驱动区
@@ -425,7 +437,7 @@ def build_mainboard_pcba() -> Compound:
     chips.append(p.part)
     # 2b. 27.12MHz NFC 晶振 Y1 (3.2 x 2.5 x 0.80mm，紧邻 PN532 OSCIN/OSCOUT)
     with BuildPart() as p:
-        with Locations((-11.8, 6.2, 30.65 + 0.40)):
+        with Locations((*NFC_CRYSTAL_CENTER, PCB_TOP_Z + 0.40)):
             Box(2.5, 3.2, 0.80)
     chips.append(p.part)
     # 3. LIS2DH12TR IMU (2.0 x 2.0 x 0.90mm，居中抗旋转误触)
@@ -433,10 +445,10 @@ def build_mainboard_pcba() -> Compound:
         with Locations((0.5, 4.2, 30.65 + 0.45)):
             Box(2.0, 2.0, 0.90)
     chips.append(p.part)
-    # 4. PKMCS0909E 超薄贴片蜂鸣器 (9.0 x 9.0 x 1.75mm，X=+9.6 -> X ∈ [+5.1, +14.1]，正对右侧 3 道声学出音槽 Y=-5.2)
+    # 4. PKMCS0909E，声孔中心与 PCB 上实装封装对齐。
     with BuildPart() as p:
-        with Locations((9.6, -5.2, 30.65 + 0.875)):
-            Box(9.0, 9.0, 1.75)
+        with Locations((*BUZZER_CENTER, PCB_TOP_Z + BUZZER_HEIGHT / 2)):
+            Box(9.0, 9.0, BUZZER_HEIGHT)
     chips.append(p.part)
     # 5. PMIC 电源/高边 PMOS 驱动区 (MCP73831 + AP2112K + AO3401A/AO3400A 紧凑阵列，X=+6.9, Y=+7.1)
     for px, py in [(5.2, 5.2), (8.6, 5.2), (5.2, 9.0), (8.6, 9.0)]:
@@ -446,7 +458,7 @@ def build_mainboard_pcba() -> Compound:
         chips.append(p.part)
     # 6. 右侧贴片轻触开关 SW1 (2.6 x 4.2 x 1.60mm，紧邻侧键内顶柱)
     with BuildPart() as p:
-        with Locations((12.5, 1.5, 30.65 + 0.80)):
+        with Locations((*BUTTON_CENTER, PCB_TOP_Z + 0.80)):
             Box(2.6, 4.2, 1.60)
     chips.append(p.part)
 
@@ -530,11 +542,15 @@ def build_vibration_motor() -> Part:
 def build_pogo_magnets_hardware() -> Compound:
     """08_Pogo_Magnets_Screws: 全部位于 +Y 侧（彻底远离 -Y BLE 天线净空区 >=22mm！）。"""
     items = []
-    # 4× 镀金 Pogo 触点 (Phi 1.80 x 0.80mm, Y=+14.8, Z ∈ [23.85, 24.65])
+    # Four exposed contacts with short internal solder tails for the flex.
     for px in POGO_X:
         with BuildPart() as p:
             with Locations((px, POGO_Y, Z_POD_BOT + 0.05 + 0.40)):
                 Cylinder(radius=0.90, height=0.80)
+            tail_bottom = Z_POD_BOT + 0.82
+            tail_top = POGO_FLEX_BOTTOM_Z - POGO_FLEX_THICKNESS / 2 - 0.01
+            with Locations((px, POGO_Y, (tail_bottom + tail_top) / 2)):
+                Cylinder(radius=0.40, height=tail_top - tail_bottom)
         items.append(p.part)
     # 2× N52 钕铁硼磁铁 (Phi 4.00 x 0.90mm, X=±8.5, Y=+14.8, Z ∈ [24.10, 25.00])
     for mx in (-8.5, 8.5):
@@ -788,7 +804,7 @@ def build_strap_and_halo_system():
 
 
 def build_assembly() -> list[PartSpec]:
-    print("[CAD 1/4] 正在构建 16 个 B-Rep 参数化实体零件（含方案A内埋FPC进仓尾带、ZIF翻盖座、T型防水密封锁扣与NFC引出弹片）...")
+    print("[CAD 1/4] 正在构建机电装配体（含双翼灯带与磁吸四线转接）...")
     top_shell = build_top_shell()
     bot_shell = build_bottom_shell()
     side_btn = build_side_button()
@@ -817,6 +833,7 @@ def build_assembly() -> list[PartSpec]:
         PartSpec("14", "Tang_Buckle_Aluminum", "6061-T6 Anodized Dark", 2.70, (0.32, 0.35, 0.40, 1.0), buckle, (0.0, 0.0, -24.0)),
         PartSpec("15", "Silicone_Keeper_Loop", "LSR Silicone 60A Charcoal", 1.14, (0.20, 0.22, 0.25, 1.0), keeper, (0.0, 14.0, -20.0)),
         PartSpec("16", "ZIF_Connectors_4Pin", "LCP Ivory White + Contacts", 1.65, (0.94, 0.92, 0.87, 1.0), zif_conns, (0.0, 0.0, 11.0)),
+        PartSpec("17", "Pogo_Flex_Interposer", "Copper-polyimide flex", 2.25, (0.91, 0.52, 0.16, 1.0), pogo_flex_envelope(), (0.0, 12.0, -8.0)),
     ]
     return parts
 
