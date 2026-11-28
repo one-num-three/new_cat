@@ -5,3 +5,5 @@ This repository contains the CatMouse Band V1.5 hardware design, mechanical inte
 The Strap-Halo and Velcro Lite EVT-A work uses the [revised mechanical interface](hardware/docs/Strap-Halo-EVT-A-机电变更.md).
 
 The [magnetic-contact flex](hardware/pcb/catmouse-band-v15-pogo-flex/README.md) carries 5 V, GND and USB between the case and mainboard, around the vibration motor.
+
+Open the [EVT-A mainboard engineering project](hardware/pcb/catmouse-band-v15-strap-halo/README.md) for the current PCB, schematic and verification status.

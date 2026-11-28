@@ -132,7 +132,7 @@ def build(library_dir):
          f"{LIBRARY}:Pogo_4x2.54_Flat", 30.48, 35.56,
          {1: "+5V", 2: "GND", 3: "USB_DN_EXT", 4: "USB_DP_EXT"}, bom=False)
     part("U4", "MCP73831T-2ACI/OT", "Battery_Management:MCP73831-2-OT",
-         SOT235, 71.12, 40.64, {1: "CHG_STAT", 2: "GND", 3: "+BATT", 4: "+5V", 5: "CHG_PROG"})
+         f"{LIBRARY}:SOT-23-5", 71.12, 40.64, {1: "CHG_STAT", 2: "GND", 3: "+BATT", 4: "+5V", 5: "CHG_PROG"})
     part("J2", "Protected LiPo pack", "Connector_Generic:Conn_01x02",
          f"{LIBRARY}:Wire_Pads_2x2.54", 30.48, 76.2, {1: "+BATT", 2: "GND"}, bom=False)
     part("U5", "AP2112K-3.3TRG1", "Regulator_Linear:AP2112K-3.3",
@@ -208,7 +208,7 @@ def build(library_dir):
     resistor("R19", "10k", 251.46, 151.13, "+3V3", "IMU_SA0")
     capacitor("C21", "100nF", 271.78, 151.13, "+3V3")
     capacitor("C31", "100nF", 271.78, 172.72, "+3V3")
-    part("SW1", "B3U-3000P", "Switch:SW_Push", "Button_Switch_SMD:SW_SPST_B3U-3000P",
+    part("SW1", "B3U-3000P", "Switch:SW_Push", f"{LIBRARY}:SW_SPST_B3U-3000P",
          216.535, 190.5, {1: "BTN_USER", 2: "GND"})
     capacitor("C22", "100nF", 251.46, 190.5, "BTN_USER")
     resistor("R22", "47k", 271.78, 190.5, "+3V3", "BTN_USER")
@@ -224,14 +224,15 @@ def build(library_dir):
     resistor("R16", "100k", 215.9, 266.7, "BUZZ_G", "GND")
     part("Q3", "AO3400A", "Transistor_FET:AO3400A", SOT23, 236.22, 256.54,
          {1: "BUZZ_G", 2: "GND", 3: "BUZZ_NEG"}, lcsc="C20917")
-    part("LS1", "PKMCS0909E4000-R1", "Device:Buzzer", "Buzzer_Beeper:Buzzer_Murata_PKMCS0909E",
+    part("LS1", "PKMCS0909E4000-R1", "Device:Buzzer", f"{LIBRARY}:Buzzer_Murata_PKMCS0909E",
          266.7, 248.92, {1: "+BATT", 2: "BUZZ_NEG"}, lcsc="C910763")
     resistor("R23", "4.7k", 276.86, 270.51, "+BATT", "BUZZ_NEG")
 
     sch.add_box(297.18, 10.16, 408.94, 218.44, "Dual FPC wings, power gating and data")
     part("Q1", "AO3401A", "Transistor_FET:AO3401A", SOT23, 351.79, 35.56,
          {1: "LED_PWR_GATE", 2: "+BATT", 3: "VLED"}, lcsc="C15127")
-    part("U6", "SN74LVC1G07DBVR", "74xGxx:74LVC1G07", SOT235, 320.04, 50.8,
+    part("U6", "SN74LVC1G07DCKR", "74xGxx:74LVC1G07",
+         "Package_TO_SOT_SMD:SOT-353_SC-70-5", 320.04, 50.8,
          {2: "LED_PWR_EN", 3: "GND", 4: "LED_PWR_GATE", 5: "+3V3"})
     resistor("R17", "100k", 332.74, 26.67, "+BATT", "LED_PWR_GATE")
     resistor("R20", "10k", 307.34, 27.94, "+3V3", "LED_PWR_EN")
