@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -50,8 +51,16 @@ def run_checks(cli, directory, board=None):
     evt = flags.split('[env:evt_4layer_pcb]', 1)[1].split('[env:', 1)[0]
     if '-DCATMOUSE_EVT_4LAYER_PCB' not in evt or '-DARDUINO_USB_CDC_ON_BOOT=1' not in evt:
         raise ValueError('Expected the EVT pin map and USB CDC in platformio.ini')
+    si512 = flags.split('[env:evt_strap_halo_si512]', 1)[1].split('[env:', 1)[0]
+    if ('extends = env:evt_4layer_pcb' not in si512 or '${env:evt_4layer_pcb.build_flags}' not in si512
+            or '-DCATMOUSE_NFC_SI512' not in si512):
+        raise ValueError('Expected the Strap-Halo firmware to use the Si512 and the EVT pin map')
     firmware = parse_evt_firmware_pins(config)
     expected = [(key, firmware[key], net) for key, net in FW_MACRO_TO_SCH_NET.items()]
+    irq = re.search(r'\bPIN_NFC_IRQ\s*=\s*(\d+)\s*;', config)
+    if not irq:
+        raise ValueError('Missing firmware PIN_NFC_IRQ')
+    expected.append(('PIN_NFC_IRQ', int(irq.group(1)), 'IO0_EXT'))
     expected += [('USB_D-', 18, 'USB_DN'), ('USB_D+', 19, 'USB_DP'), ('BOOT_STRAP', 9, 'BOOT_SW')]
     pinout = []
     for signal, gpio, expected_net in expected:
@@ -66,13 +75,22 @@ def run_checks(cli, directory, board=None):
     interface_pins = {
         'J1': {1: '+5V', 2: 'GND', 3: 'USB_DN_EXT', 4: 'USB_DP_EXT'},
         'J3': {1: 'NFC_ANT1', 2: 'NFC_ANT2'},
+        'J4': {1: '+BATT', 2: 'MOT_NEG'},
         'J5': {1: 'VLED', 2: 'GND', 3: 'LED_DIN_F', 4: 'LED_DOUT_RET'},
         'J6': {1: 'VLED', 2: 'GND', 3: 'LED_DIN_R'},
+        'C20': {1: 'NFC_RX_AC', 2: 'NFC_RX'},
+        'C32': {1: 'NFC_ANT1', 2: 'GND'},
+        'C33': {1: 'NFC_ANT2', 2: 'GND'},
+        'R12': {1: 'NFC_ANT1', 2: 'NFC_RX_AC'},
+        'R21': {1: 'NFC_VMID', 2: 'NFC_RX'},
         'R24': {1: 'LED_DOUT_RET', 2: 'LED_DIN_R'},
-        'U2': {5: 'NFC_DVDD', 8: 'NFC_DVDD', 16: 'NFC_DVDD', 17: 'GND', 18: 'GND',
-               27: 'I2C_SCL', 28: 'I2C_SDA', 38: 'NFC_RST', 39: 'NFC_DVDD'},
+        'U2': {**dict.fromkeys((1, 2, 3, 9, 12, 15), '+3V3'),
+               **dict.fromkeys((4, 5, 10, 14, 18, 28, 29, 30, 32, 33), 'GND'),
+               6: 'NFC_RST', 11: 'NFC_TX1', 13: 'NFC_TX2', 16: 'NFC_VMID', 17: 'NFC_RX',
+               21: 'NFC_OSCIN', 22: 'NFC_OSCOUT', 23: 'IO0_EXT', 24: 'I2C_SDA', 31: 'I2C_SCL'},
         'U6': {2: 'LED_PWR_EN', 4: 'LED_PWR_GATE'},
         'Q1': {1: 'LED_PWR_GATE', 2: '+BATT', 3: 'VLED'},
+        'Q2': {1: 'MOT_G', 2: 'GND', 3: 'MOT_NEG'},
     }
     interfaces = {}
     for ref, expected_nets in interface_pins.items():
@@ -83,7 +101,7 @@ def run_checks(cli, directory, board=None):
     back_fitted = [fp.GetReference() for fp in bottom
                    if not (fp.GetAttributes() & pcb.FP_EXCLUDE_FROM_POS_FILES)]
     nfc = next(fp for fp in board.GetFootprints() if fp.GetReference() == 'U2')
-    exposed_pad = next(pad for pad in nfc.Pads() if pad.GetNumber() == '41').GetEffectiveShape(pcb.F_Cu)
+    exposed_pad = next(pad for pad in nfc.Pads() if pad.GetNumber() == '33').GetEffectiveShape(pcb.F_Cu)
     stencil_openings = [pad.GetEffectiveShape(pcb.F_Cu) for pad in nfc.Pads()
                         if not pad.GetNumber() and pad.IsOnLayer(pcb.F_Paste)]
     thermal_vias = [via for via in board.GetTracks()

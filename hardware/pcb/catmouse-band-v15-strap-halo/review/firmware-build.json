@@ -1,0 +1,41 @@
+{
+  "command": "pio run -e evt_strap_halo_si512",
+  "status": "success",
+  "board": "esp32-c3-devkitm-1",
+  "platform": "espressif32@6.9.0",
+  "packages": {
+    "framework-arduinoespressif32": "3.20017.241212+sha.dcc1105b",
+    "toolchain-riscv32-esp": "8.4.0+2021r2-patch5",
+    "tool-esptoolpy": "1.40501.0",
+    "Adafruit NeoPixel": "1.15.5",
+    "NimBLE-Arduino": "1.4.3"
+  },
+  "ram_bytes": 25132,
+  "flash_bytes": 589434,
+  "image": {
+    "name": "firmware.bin",
+    "size_bytes": 620112,
+    "sha256": "c9f69e7fd1bca27414c6ec263fe3e6f0216b1a58aae9ec9e30beaf622a2da982"
+  },
+  "sources_sha256_lf": {
+    "platformio.ini": "a1472e9a9b68294410f93c647d65e429fc6f4066c58d8ec5cb70e433ecf33ca6",
+    "include/ble_service.h": "c20dce99b8bf83c31d502d0e3cfc782041a53f5174b380ebc639f797d8450ab8",
+    "include/bus.h": "196b5757e06c6eb6b4d6c8027dfb10f813ea44c21c81b78eba0d026029682c52",
+    "include/config.h": "918f8daa8ace4de19336a2c73cfbab2c1b69aca9f808fd5fc2b0e76d5341ffce",
+    "include/imu.h": "f47b161a804701278de6659b946c975dc92a1e84e4de1658e9246379a1c70c57",
+    "include/nfc_manager.h": "bb8bdc9554e073b37c31c463c202a9a53c614986633ff7f16d3b679406396dde",
+    "include/peripherals.h": "76f32ee6c0dfeae17abbebba7548a1ab5d4ed046a4aac752183dc990f0e0813c",
+    "include/pn532.h": "e551948213aa5defe51e5a79af117c160bbbc37b8df355e632cc26b979a7844c",
+    "include/protocol.h": "c1b1bd20320305868cc62fbfbcb7be7dc4dc4840e70830ceb863b665742cfddc",
+    "include/si512.h": "092d20ab0e03346dc96fb2359e59cdd6a2f8ff7c9285ae2b626f5f4fa06e9703",
+    "src/ble_service.cpp": "5816f8b2ed11b5277a98f6abb2e1b3eca81e80bb100bf56eb9cbabb2755ca572",
+    "src/bus.cpp": "95bca51e1b273eecfae51ab331e84553c51959f8d0694350e2f32cf81b2d284e",
+    "src/imu.cpp": "b9d53e8a23d7d5a016ef98b782e8d03f38fd9c881e93042807b3dfb27d8ebc2a",
+    "src/led_ring.cpp": "ad6c61bd63d9bb48a72fa74bcdbb8ee7bfccfcd72e017a388357a789cecdda9c",
+    "src/main.cpp": "013ae3d98b395370ab1035b00dea2fbf7a09b57f5b9068dfc00a67b9c55a9194",
+    "src/nfc_manager.cpp": "e083d4e7b30fd0c9cbf846e6006eaf673ade764461d2df2f3278070db4c582ea",
+    "src/peripherals.cpp": "1443149656c907a37f3c3abbf0309eb0569b3f0ec074431a920e4d5b233ac4b0",
+    "src/pn532.cpp": "35972e9e5ef1e16c1ab710fa6ac4bdadeb11eab2ab4699bd274ec114ff224645",
+    "src/si512.cpp": "fdce48c744f49f7e7ca42c6a74860daf9882730192f44e828d483bc279a65cc5"
+  }
+}

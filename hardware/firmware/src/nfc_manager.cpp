@@ -4,12 +4,20 @@
 #include <atomic>
 
 #include "config.h"
-#include "pn532.h"
 #include "protocol.h"
+#ifdef CATMOUSE_NFC_SI512
+#include "si512.h"
+#else
+#include "pn532.h"
+#endif
 
 namespace nfc {
 namespace {
+#ifdef CATMOUSE_NFC_SI512
+Si512 pn;
+#else
 PN532 pn;
+#endif
 bool present = false;
 QueueHandle_t evtQ = nullptr;
 QueueHandle_t reqQ = nullptr;

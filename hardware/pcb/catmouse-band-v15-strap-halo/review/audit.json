@@ -113,6 +113,15 @@
       "match": true
     },
     {
+      "signal": "PIN_NFC_IRQ",
+      "gpio": 0,
+      "mini_1_pad": 12,
+      "expected": "IO0_EXT",
+      "schematic": "IO0_EXT",
+      "pcb": "IO0_EXT",
+      "match": true
+    },
+    {
       "signal": "USB_D-",
       "gpio": 18,
       "mini_1_pad": 26,
@@ -143,12 +152,19 @@
   "interface_pinouts_match": {
     "J1": true,
     "J3": true,
+    "J4": true,
     "J5": true,
     "J6": true,
+    "C20": true,
+    "C32": true,
+    "C33": true,
+    "R12": true,
+    "R21": true,
     "R24": true,
     "U2": true,
     "U6": true,
-    "Q1": true
+    "Q1": true,
+    "Q2": true
   },
   "eda_checks_pass": true
 }

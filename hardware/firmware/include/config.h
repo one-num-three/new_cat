@@ -14,7 +14,10 @@ constexpr int PIN_SDA      = 6;   // D4
 constexpr int PIN_SCL      = 7;   // D5
 constexpr int PIN_LED_DATA = 21;  // D6  WS2812B DIN
 constexpr int PIN_BUZZER   = 20;  // D7  无源蜂鸣器
-constexpr int PIN_NFC_RST  = 10;  // D10 / IO10 PN532 ~RSTPD
+constexpr int PIN_NFC_RST  = 10;  // D10 / IO10 NFC NRSTPD
+#ifdef CATMOUSE_NFC_SI512
+constexpr int PIN_NFC_IRQ  = 0;   // Strap-Halo IO0_EXT / TP2
+#endif
 #ifdef CATMOUSE_EVT_4LAYER_PCB
 constexpr int PIN_LED_PWR  = 8;   // IO8 低有效。Strap-Halo 经开漏缓冲驱动 Q1，上电默认断灯。
 constexpr uint32_t I2C_FREQ = 400000;  // 定制 4 层板完整地平面，启用 400kHz Fast Mode

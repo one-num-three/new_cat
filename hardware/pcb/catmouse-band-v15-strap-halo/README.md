@@ -6,10 +6,12 @@
 
 ## 验证与投板状态
 
-使用 KiCad 自带的 Python 和 `../verify_strap_halo.py` 可在当前保存版本上复跑 ERC、DRC、原理图一致性和固件物理引脚校验。报告同时检查固件的 10 个 `PIN_*`、USB D± 和 BOOT。
+在 `hardware/firmware` 中运行 `pio run -e evt_strap_halo_si512` 构建 Si512 主板固件。手环互碰继续使用原有游戏握手，手机使用 Type 4 NDEF 读取绑定链接。J4 接后装 1027 振动马达，由 GPIO5 和 Q2 驱动。 [固件编译记录](review/firmware-build.json)
 
-KiCad 10.0.8 的验收记录为 ERC 0、DRC 0、未连通 0、原理图一致性差异 0，固件物理引脚 13/13 一致。L2 GND 和 L3 3V3 的填铜各为一个连通区域。PN532 的四颗 Ø0.20 mm 接地通孔避开钢网开口。 [审查汇总](review/audit.json) · [DRC 报告](review/drc.json)
+使用 KiCad 自带的 Python 和 `../verify_strap_halo.py` 可复跑 ERC、DRC、原理图一致性和固件物理引脚校验。KiCad 10.0.8 的记录为 ERC 0、DRC 0、未连接 0、原理图一致性差异 0，含新加的 GPIO0 IRQ 在内的固件物理引脚 14/14 一致。L2 GND 和 L3 3V3 的填铜各为一个连通区域。Si512 的四颗 Ø0.20 mm 接地通孔避开钢网开口。 [审查汇总](review/audit.json) · [DRC 报告](review/drc.json)
 
-`fab/` 内的生产文件和检查报告来自同一个保存版。BOM 共 38 组，74 个 SMT 位号均有明确料号，贴装面全部为顶面。 [Gerber 与钻孔](fab/Strap-Halo-EVT-A-Gerber.zip) · [BOM](fab/Strap-Halo-EVT-A-BOM.csv) · [CPL](fab/Strap-Halo-EVT-A-CPL.csv) · [装配图](fab/Strap-Halo-EVT-A-Assembly-Top.pdf) · [工艺说明](fab/FAB-NOTES.md)
+`fab/` 内的生产文件和检查报告来自同一个保存版。BOM 共 37 组，76 个 SMT 位号均有明确料号，全部位于顶面。 [Gerber 与钻孔](fab/Strap-Halo-EVT-A-Gerber.zip) · [BOM](fab/Strap-Halo-EVT-A-BOM.csv) · [CPL](fab/Strap-Halo-EVT-A-CPL.csv) · [装配图](fab/Strap-Halo-EVT-A-Assembly-Top.pdf) · [工艺说明](fab/FAB-NOTES.md)
+
+装机后调谐顶盖线圈，并用两只手环、Android 和 iPhone 验证互碰、绑定和振动。现有 STEP 用作整机外形参考，Si512 封装与晶振位置以本版 KiCad 文件为准。
 
 使用 KiCad 自带的 Python 运行 `../export_strap_halo_fab.py --cli <kicad-cli> --out <导出目录> --review <检查目录>` 可复验并导出。生成器用于重建布局基线，后续布线从已提交的 KiCad 工程开始。

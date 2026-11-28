@@ -355,82 +355,86 @@
       "assembly": false
     },
     "U2": {
-      "symbol_uuid": "fa47f2e3-7eee-4f91-82c7-c2aef2d4ac4a",
-      "footprint": "Package_DFN_QFN:HVQFN-40-1EP_6x6mm_P0.5mm_EP4.1x4.1mm",
-      "value": "PN5321A3HN/C106,55",
+      "symbol_uuid": "a214121c-28ab-4cfb-bbf5-65071d1f398d",
+      "footprint": "CatMouse_StrapHalo:Si512_QFN-32-1EP_5x5mm_P0.5mm_EP3.5x3.5mm",
+      "value": "Si512",
       "nets": {
-        "1": "GND",
-        "3": "GND",
-        "4": "NFC_TX1",
-        "5": "NFC_DVDD",
-        "6": "NFC_TX2",
-        "7": "GND",
-        "8": "NFC_DVDD",
-        "9": "NFC_VMID",
-        "10": "NFC_RX",
-        "11": "GND",
-        "14": "NFC_OSCIN",
-        "15": "NFC_OSCOUT",
-        "16": "NFC_DVDD",
-        "17": "GND",
+        "1": "+3V3",
+        "2": "+3V3",
+        "3": "+3V3",
+        "4": "GND",
+        "5": "GND",
+        "6": "NFC_RST",
+        "9": "+3V3",
+        "10": "GND",
+        "11": "NFC_TX1",
+        "12": "+3V3",
+        "13": "NFC_TX2",
+        "14": "GND",
+        "15": "+3V3",
+        "16": "NFC_VMID",
+        "17": "NFC_RX",
         "18": "GND",
-        "23": "+3V3",
-        "27": "I2C_SCL",
-        "28": "I2C_SDA",
-        "38": "NFC_RST",
-        "39": "NFC_DVDD",
-        "40": "+3V3",
-        "41": "GND"
+        "21": "NFC_OSCIN",
+        "22": "NFC_OSCOUT",
+        "23": "IO0_EXT",
+        "24": "I2C_SDA",
+        "28": "GND",
+        "29": "GND",
+        "30": "GND",
+        "31": "I2C_SCL",
+        "32": "GND",
+        "33": "GND"
       },
-      "lcsc": "C28925",
+      "lcsc": "C2916909",
       "assembly": true
     },
     "C9": {
-      "symbol_uuid": "c0d7f984-cd07-4e8f-992f-7488e9dac69c",
+      "symbol_uuid": "e2bc7443-1381-4ac3-ab48-31ec83d94b85",
       "footprint": "Capacitor_SMD:C_0603_1608Metric",
       "value": "4.7uF",
       "nets": {
-        "1": "NFC_DVDD",
+        "1": "+3V3",
         "2": "GND"
       },
       "lcsc": "C19666",
       "assembly": true
     },
     "C10": {
-      "symbol_uuid": "7875f949-44b0-452c-88b3-3feadf67f9d2",
+      "symbol_uuid": "7722027e-cf03-49ac-9eed-f682bec9aabd",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "100nF",
       "nets": {
-        "1": "NFC_DVDD",
+        "1": "+3V3",
         "2": "GND"
       },
       "lcsc": "C5137468",
       "assembly": true
     },
     "C11": {
-      "symbol_uuid": "682fc686-d912-417c-a8a4-9779a76f74a5",
+      "symbol_uuid": "a1f6d219-1261-4ea1-b0e0-ea17aa733021",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "100nF",
       "nets": {
-        "1": "NFC_DVDD",
+        "1": "+3V3",
         "2": "GND"
       },
       "lcsc": "C5137468",
       "assembly": true
     },
     "C12": {
-      "symbol_uuid": "08e4283a-48be-48dc-bbe3-da8cccc5245a",
+      "symbol_uuid": "ae288dcf-3238-4c6e-92e7-e986e97ba08f",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "100nF",
       "nets": {
-        "1": "NFC_DVDD",
+        "1": "+3V3",
         "2": "GND"
       },
       "lcsc": "C5137468",
       "assembly": true
     },
     "C13": {
-      "symbol_uuid": "c12e9ce3-6f89-4e7a-921b-d4b781a0594c",
+      "symbol_uuid": "2ec1cdd5-4c01-4af6-abcf-fc7f91549593",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "100nF",
       "nets": {
@@ -441,18 +445,18 @@
       "assembly": true
     },
     "C28": {
-      "symbol_uuid": "bb03759c-8072-4814-8a91-a2e13e7b7735",
+      "symbol_uuid": "e1503099-6bef-4c64-a8e8-78305d968ade",
       "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "value": "10uF",
       "nets": {
-        "1": "NFC_DVDD",
+        "1": "+3V3",
         "2": "GND"
       },
       "lcsc": "C32635",
       "assembly": true
     },
     "C29": {
-      "symbol_uuid": "0371b857-e240-496e-b2ce-aa3585dc2fd4",
+      "symbol_uuid": "b39ec2f2-f270-4a06-aacc-95c99b7cf19a",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "100nF",
       "nets": {
@@ -463,7 +467,7 @@
       "assembly": true
     },
     "C30": {
-      "symbol_uuid": "11047046-5a82-4847-bcbe-1ebb2fe499ab",
+      "symbol_uuid": "a9f90eb2-b5a5-4e79-9cfa-8394d6fd8da1",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "100nF",
       "nets": {
@@ -474,7 +478,7 @@
       "assembly": true
     },
     "R11": {
-      "symbol_uuid": "93279415-b9d8-4613-95f7-7b52b4f5461f",
+      "symbol_uuid": "148107e3-1e24-4040-8fa8-93689100a29e",
       "footprint": "Resistor_SMD:R_0402_1005Metric",
       "value": "100k",
       "nets": {
@@ -485,7 +489,7 @@
       "assembly": true
     },
     "Y1": {
-      "symbol_uuid": "e0d7c20b-0754-483d-b196-4c609d5d0051",
+      "symbol_uuid": "f6e375a1-fb46-4500-a532-f2cd7a596bbb",
       "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
       "value": "27.12MHz CL=12pF",
       "nets": {
@@ -498,7 +502,7 @@
       "assembly": true
     },
     "C14": {
-      "symbol_uuid": "2ae5ca7e-3615-4e09-81e8-2a7a8ed037d5",
+      "symbol_uuid": "9670ad42-7d0a-46aa-9b48-2707f4a5ca10",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "22pF",
       "nets": {
@@ -509,7 +513,7 @@
       "assembly": true
     },
     "C15": {
-      "symbol_uuid": "dc9eaca4-58f9-434e-86a9-1995e62b82ae",
+      "symbol_uuid": "cab5729d-cd4f-4f44-bb76-665eaa6d385a",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "22pF",
       "nets": {
@@ -520,7 +524,7 @@
       "assembly": true
     },
     "L1": {
-      "symbol_uuid": "7b568739-2b13-4c04-9bf3-2f7e7db6345f",
+      "symbol_uuid": "865c9032-cd77-47e1-8889-8dfec855d045",
       "footprint": "Inductor_SMD:L_0603_1608Metric",
       "value": "560nH",
       "nets": {
@@ -531,7 +535,7 @@
       "assembly": true
     },
     "C16": {
-      "symbol_uuid": "dda6c663-b391-4a4b-abe2-7a516befccf4",
+      "symbol_uuid": "d0b553cc-c553-4632-a15e-6db0ef86d34e",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "150pF C0G",
       "nets": {
@@ -542,7 +546,7 @@
       "assembly": true
     },
     "C18": {
-      "symbol_uuid": "31f5ce96-cbe2-4a5b-bbd4-db89459d25f8",
+      "symbol_uuid": "d06f887b-f96e-4ccc-bc13-c2c8ec3c0a06",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "47pF C0G",
       "nets": {
@@ -553,7 +557,7 @@
       "assembly": true
     },
     "L2": {
-      "symbol_uuid": "a2357e3b-18ff-4e98-92d8-71101b4c5751",
+      "symbol_uuid": "39c9d53c-c477-455c-a329-95a51a53938f",
       "footprint": "Inductor_SMD:L_0603_1608Metric",
       "value": "560nH",
       "nets": {
@@ -564,7 +568,7 @@
       "assembly": true
     },
     "C17": {
-      "symbol_uuid": "bfa8762b-3288-49cf-82db-7b29977ef665",
+      "symbol_uuid": "1b775718-9934-4c6f-84a3-458512f8022a",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "150pF C0G",
       "nets": {
@@ -575,7 +579,7 @@
       "assembly": true
     },
     "C19": {
-      "symbol_uuid": "0dd97459-b27a-42cb-bcc9-753cfffb4e15",
+      "symbol_uuid": "1a80e001-11a9-431f-af7f-8f5c2b53c660",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "47pF C0G",
       "nets": {
@@ -586,7 +590,7 @@
       "assembly": true
     },
     "J3": {
-      "symbol_uuid": "db01f63e-da97-4fc1-b86e-16dcdf06aa03",
+      "symbol_uuid": "80cba009-cdb9-4a4f-8d28-df63caec6502",
       "footprint": "CatMouse_StrapHalo:NFC_Spring_2x2.00",
       "value": "J_NFC_SPRING",
       "nets": {
@@ -597,7 +601,7 @@
       "assembly": false
     },
     "C20": {
-      "symbol_uuid": "fdaf5a06-e4a9-4f24-ad80-d10bcc2c0262",
+      "symbol_uuid": "239d903f-bd7a-49ca-9512-0d3eb35752d1",
       "footprint": "Capacitor_SMD:C_0402_1005Metric",
       "value": "1nF",
       "nets": {
@@ -608,18 +612,18 @@
       "assembly": true
     },
     "R12": {
-      "symbol_uuid": "0fb246cc-7467-4967-a631-21ece3e19e21",
+      "symbol_uuid": "57810593-4295-46f0-bbbd-4bbc070c789e",
       "footprint": "Resistor_SMD:R_0402_1005Metric",
-      "value": "2.7k",
+      "value": "10k",
       "nets": {
-        "1": "NFC_EMC1",
+        "1": "NFC_ANT1",
         "2": "NFC_RX_AC"
       },
-      "lcsc": "C25885",
+      "lcsc": "C191123",
       "assembly": true
     },
     "R21": {
-      "symbol_uuid": "f22f3e93-6afc-4521-b460-61fc9c0d9fa8",
+      "symbol_uuid": "9489ec1b-5241-4ee3-955c-3c4f1ae19695",
       "footprint": "Resistor_SMD:R_0402_1005Metric",
       "value": "1k",
       "nets": {
@@ -979,6 +983,28 @@
         "4": "NC"
       },
       "lcsc": "C424650",
+      "assembly": true
+    },
+    "C32": {
+      "symbol_uuid": "bd1adc5f-3398-4fdd-962b-16a50c0ef7d7",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "value": "150pF C0G",
+      "nets": {
+        "1": "NFC_ANT1",
+        "2": "GND"
+      },
+      "lcsc": "C541423",
+      "assembly": true
+    },
+    "C33": {
+      "symbol_uuid": "b5d69122-3c35-4eaf-bd68-001984ed974b",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "value": "150pF C0G",
+      "nets": {
+        "1": "NFC_ANT2",
+        "2": "GND"
+      },
+      "lcsc": "C541423",
       "assembly": true
     }
   }

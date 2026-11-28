@@ -11,6 +11,16 @@ DIRECTORY = Path(__file__).resolve().with_name(PROJECT)
 LIBRARY = "CatMouse_StrapHalo"
 MODULE = "ESP32-C3-MINI-1-N4X"
 CHARGER = "ETA4054S2F"
+NFC = "Si512"
+NFC_FOOTPRINT = f"{LIBRARY}:Si512_QFN-32-1EP_5x5mm_P0.5mm_EP3.5x3.5mm"
+# I2C=1, EA=0 and ADR[2:0]=0 select the 7-bit address 0x28.
+NFC_NETS = {
+    1: "+3V3", 2: "+3V3", 3: "+3V3", 4: "GND", 5: "GND", 6: "NFC_RST",
+    9: "+3V3", 10: "GND", 11: "NFC_TX1", 12: "+3V3", 13: "NFC_TX2", 14: "GND",
+    15: "+3V3", 16: "NFC_VMID", 17: "NFC_RX", 18: "GND",
+    21: "NFC_OSCIN", 22: "NFC_OSCOUT", 23: "IO0_EXT", 24: "I2C_SDA",
+    28: "GND", 29: "GND", 30: "GND", 31: "I2C_SCL", 32: "GND", 33: "GND",
+}
 
 # Espressif v2.2, table 3-1. GPIOs in config.h are not package pin numbers.
 MINI_GPIO_TO_PAD = {
@@ -55,13 +65,37 @@ CATALOG_LCSC = {
     **dict.fromkeys(("R8", "R21"), "C11702"),
     **dict.fromkeys(("R9", "R10"), "C25764"),
     **dict.fromkeys(("R11", "R14", "R16", "R17"), "C25741"),
-    "R12": "C25885", "R13": "C25076", "R15": "C25076",
+    "R12": "C191123", "R13": "C25076", "R15": "C25076",
     "R18": "C25104", "R24": "C25104", "R22": "C324767", "R23": "C25900",
+    "C32": "C541423", "C33": "C541423",
 }
 
 
 def write_local_symbols():
     effects = "(effects (font (size 1.016 1.016)))"
+    # The symbol shows the functions used with the I2C interface selected.
+    nfc_left = [
+        (1, "I2C", "input"), (2, "PVDD", "power_in"), (3, "DVDD", "power_in"),
+        (6, "NRSTPD", "input"), (23, "IRQ", "output"), (24, "SDA", "bidirectional"),
+        (31, "SCL", "bidirectional"), (32, "EA", "input"), (28, "ADR2", "input"),
+        (29, "ADR1", "input"), (30, "ADR0", "input"), (25, "ADR5 / D1", "bidirectional"),
+        (26, "ADR4 / D2", "bidirectional"), (27, "ADR3 / D3", "bidirectional"),
+        (4, "DVSS", "power_in"), (5, "PVSS", "power_in"), (33, "EP", "power_in"),
+    ]
+    nfc_right = [
+        (11, "TX1", "output"), (12, "TVDD", "power_in"), (13, "TX2", "output"),
+        (10, "TVSS", "power_in"), (14, "TVSS", "power_in"), (15, "AVDD", "power_in"),
+        (16, "VMID", "power_out"), (17, "RX", "input"), (18, "AVSS", "power_in"),
+        (21, "OSCIN", "input"), (22, "OSCOUT", "output"), (9, "SVDD", "power_in"),
+        (7, "MFIN", "input"), (8, "MFOUT", "output"), (19, "AUX1", "output"),
+        (20, "AUX2", "output"),
+    ]
+    nfc_pins = "\n".join(
+        f'      (pin {kind} line (at {x:g} {20.32 - 2.54 * index:g} {angle}) (length 2.54) '
+        f'(name "{name}" {effects}) (number "{number}" {effects}))'
+        for side, x, angle in ((nfc_left, -17.78, 0), (nfc_right, 17.78, 180))
+        for index, (number, name, kind) in enumerate(side)
+    )
     pins = []
     for index, gpio in enumerate(MINI_GPIO_TO_PAD):
         number = MINI_GPIO_TO_PAD[gpio]
@@ -127,6 +161,22 @@ def write_local_symbols():
         (name "VIN" {effects}) (number "4" {effects}))
       (pin input line (at -10.16 -2.54 0) (length 2.54)
         (name "ISET" {effects}) (number "5" {effects}))))
+  (symbol "{NFC}"
+    (pin_names (offset 0.508))
+    (exclude_from_sim no) (in_bom yes) (on_board yes)
+    (property "Reference" "U" (at 0 25.4 0) {effects})
+    (property "Value" "{NFC}" (at 0 22.86 0) {effects})
+    (property "Footprint" "{NFC_FOOTPRINT}" (at 0 0 0) {effects} (hide yes))
+    (property "Datasheet" "https://www.njzkwiot.com/html/chip-Si512.html"
+      (at 0 0 0) {effects} (hide yes))
+    (property "Description" "13.56 MHz NFC reader and card emulator"
+      (at 0 0 0) {effects} (hide yes))
+    (symbol "{NFC}_0_1"
+      (rectangle (start -15.24 22.86) (end 15.24 -22.86)
+        (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol "{NFC}_1_1"
+{nfc_pins}
+    ))
 )
 '''
     (DIRECTORY / f"{LIBRARY}.kicad_sym").write_text(content, encoding="utf-8")
@@ -215,18 +265,12 @@ def build(library_dir):
         part(ref, net, "Connector:TestPoint", "TestPoint:TestPoint_Pad_D1.5mm",
              x, 111.76, {1: net}, bom=False)
 
-    sch.add_box(10.16, 129.54, 182.88, 284.48, "PN532 C106 I2C and 13.56 MHz antenna")
-    part("U2", "PN5321A3HN/C106,55", "RF_NFC:PN5321A3HN_C1xx",
-         "Package_DFN_QFN:HVQFN-40-1EP_6x6mm_P0.5mm_EP4.1x4.1mm", 62.23, 197.23,
-         {1: "GND", 3: "GND", 4: "NFC_TX1", 5: "NFC_DVDD", 6: "NFC_TX2", 7: "GND",
-          8: "NFC_DVDD", 9: "NFC_VMID", 10: "NFC_RX", 11: "GND", 14: "NFC_OSCIN",
-          15: "NFC_OSCOUT", 16: "NFC_DVDD", 17: "GND", 18: "GND", 23: "+3V3",
-          27: "I2C_SCL", 28: "I2C_SDA", 38: "NFC_RST", 39: "NFC_DVDD", 40: "+3V3", 41: "GND"},
-         lcsc="C28925")
+    sch.add_box(10.16, 129.54, 182.88, 284.48, "Si512 I2C (0x28) and 13.56 MHz antenna")
+    part("U2", NFC, f"{LIBRARY}:{NFC}", NFC_FOOTPRINT, 57.15, 194.31, NFC_NETS, lcsc="C2916909")
     for index, (ref, value, net, package) in enumerate((
-        ("C9", "4.7uF", "NFC_DVDD", C0603), ("C10", "100nF", "NFC_DVDD", C0402),
-        ("C11", "100nF", "NFC_DVDD", C0402), ("C12", "100nF", "NFC_DVDD", C0402),
-        ("C13", "100nF", "NFC_VMID", C0402), ("C28", "10uF", "NFC_DVDD", C0805),
+        ("C9", "4.7uF", "+3V3", C0603), ("C10", "100nF", "+3V3", C0402),
+        ("C11", "100nF", "+3V3", C0402), ("C12", "100nF", "+3V3", C0402),
+        ("C13", "100nF", "NFC_VMID", C0402), ("C28", "10uF", "+3V3", C0805),
         ("C29", "100nF", "+3V3", C0402), ("C30", "100nF", "+3V3", C0402),
     )):
         capacitor(ref, value, 20.32 + 21.08 * (index % 8), 266.7, net, package)
@@ -242,10 +286,11 @@ def build(library_dir):
              111.76, y, {1: f"NFC_TX{suffix}", 2: emc}, rot=90)
         capacitor(f"C{15 + suffix}", "150pF C0G", 132.08, y, emc)
         part(f"C{17 + suffix}", "47pF C0G", "Device:C", C0402, 149.86, y, {1: emc, 2: ant}, rot=90)
+        capacitor(f"C{31 + suffix}", "150pF C0G", 171.45, y, ant)
     part("J3", "J_NFC_SPRING", "Connector_Generic:Conn_01x02",
-         f"{LIBRARY}:NFC_Spring_2x2.00", 165.1, 198.12, {1: "NFC_ANT1", 2: "NFC_ANT2"}, bom=False)
+         f"{LIBRARY}:NFC_Spring_2x2.00", 171.45, 244.0, {1: "NFC_ANT1", 2: "NFC_ANT2"}, bom=False)
     part("C20", "1nF", "Device:C", C0402, 123.19, 215.9, {1: "NFC_RX_AC", 2: "NFC_RX"}, rot=90)
-    resistor("R12", "2.7k", 143.51, 215.9, "NFC_EMC1", "NFC_RX_AC", rot=90)
+    resistor("R12", "10k", 143.51, 215.9, "NFC_ANT1", "NFC_RX_AC", rot=90)
     resistor("R21", "1k", 167.64, 226.06, "NFC_VMID", "NFC_RX")
 
     sch.add_box(187.96, 129.54, 292.10, 284.48, "Motion, side button, motor and piezo")

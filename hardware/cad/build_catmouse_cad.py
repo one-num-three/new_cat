@@ -378,7 +378,7 @@ def build_side_button() -> Part:
 
 
 def build_nfc_coil_ferrite() -> Compound:
-    """04_NFC_FPC_Coil_Ferrite: 25×24.5mm 13.56MHz 环形 NFC 线圈 + 0.20mm 铁氧体 + C 型下弯引出触点排线（直达主板 PN532 匹配弹片座 J_NFC_SPRING!）。"""
+    """04_NFC_FPC_Coil_Ferrite 包含 25 × 24.5 mm 线圈、0.20 mm 铁氧体和连接 J_NFC_SPRING 的 C 型尾带。"""
     # 铁氧体后缘仍为 Y = -10.0 mm，平移顶盖线圈叠层给模组留出垂直净空。
     with BuildPart() as bp_fer:
         with BuildSketch(Plane.XY.offset(FERRITE_BOTTOM_Z)):
@@ -414,7 +414,7 @@ def build_mainboard_pcba() -> Compound:
     05_Mainboard_4Layer_PCBA: 严格按 RF/EMC 规范分区的单面贴片(L1) 4 层核心主板布局 (28.4×35.4×1.0mm)：
     - -Y 端 (Y ∈ [-17.7, -11.5])：2.4GHz BLE 天线 4 层全净空区（无铜、无铁氧体、无电池、无磁铁！）
     - 东侧：PKMCS0909E 蜂鸣器直对右侧 3 道声学出音槽
-    - 西北象限 (X=-6.8, Y=+6.2)：PN532 + 27.12MHz 晶振 + 13.56MHz 匹配网络（距 BLE 天线 >18mm！）
+    - 西北象限 (X=-6.8, Y=+6.2) 布置 Si512、27.12 MHz 晶振和 13.56 MHz 匹配网络。
     - 中心 (X=+0.5, Y=+4.2)：LIS2DH12TR IMU（贴近质心）
     - 东北象限：MCP73831 + AP2112K-3.3 + Q1/Q2/Q3 电源驱动区
     - L4 底层纯平面（0 贴片突起，仅磁吸 Pogo 焊盘与产测点，防止挤压锂电池！）
@@ -430,12 +430,12 @@ def build_mainboard_pcba() -> Compound:
         with Locations((*MINI_CENTER, PCB_TOP_Z + module_height / 2)):
             Box(*MINI_NOMINAL[:2], module_height)
     chips.append(p.part)
-    # 2. PN5321A3HN 双模 NFC 芯片 (HVQFN-40, 6.0 x 6.0 x 0.85mm)
+    # 2. Si512 QFN-32，5 × 5 mm，本体最大高度 0.80 mm，加 0.10 mm 贴装余量。
     with BuildPart() as p:
-        with Locations((-6.8, 6.2, 30.65 + 0.425)):
-            Box(6.0, 6.0, 0.85)
+        with Locations((-6.8, 6.2, PCB_TOP_Z + 0.45)):
+            Box(5.0, 5.0, 0.90)
     chips.append(p.part)
-    # 2b. 27.12MHz NFC 晶振 Y1 (3.2 x 2.5 x 0.80mm，紧邻 PN532 OSCIN/OSCOUT)
+    # 2b. 27.12 MHz 晶振 Y1，紧邻 Si512 的 OSCIN 和 OSCOUT。
     with BuildPart() as p:
         with Locations((*NFC_CRYSTAL_CENTER, PCB_TOP_Z + 0.40)):
             Box(2.5, 3.2, 0.80)

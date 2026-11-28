@@ -147,9 +147,10 @@ bool connected() { return gConnected.load(); }
 bool takeJustSubscribed() { return gJustConnected.exchange(false); }
 
 bool notify(const uint8_t* data, uint8_t len) {
-  if (!gConnected.load() || !gEvtChr) return false;
+  if (!gConnected.load() || !gEvtChr || gEvtChr->getSubscribedCount() == 0) return false;
   gEvtChr->setValue(data, len);
-  return gEvtChr->notify();
+  gEvtChr->notify();
+  return true;
 }
 
 void updateInfo(const InfoSnapshot& info) {

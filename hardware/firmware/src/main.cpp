@@ -544,7 +544,11 @@ void setup() {
   bool nfcOk = nfc::begin(bandId, evtQ);
   nfc::setBindUrl(activeBindUrl);
   nfc::setIdentity(curRole, curTeam, curSession);
+#ifdef CATMOUSE_NFC_SI512
+  Serial.printf("[HW] NFC Si512:    %s\n", nfcOk ? "OK" : "MISSING");
+#else
   Serial.printf("[HW] NFC PN532:    %s\n", nfcOk ? "OK" : "MISSING");
+#endif
 
   curBattMv = battery::readMv();
   curBattPct = battery::percent(curBattMv);
