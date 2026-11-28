@@ -467,48 +467,48 @@ def build_mainboard_pcba() -> Compound:
 
 def build_zif_connectors_and_contacts() -> Compound:
     """
-    16_ZIF_Connectors_4Pin: 方案 A 主板端高对比乳白色 LCP 精密电连接器组：
-    - J_LED_F (0.0, +14.6): 前翼 4-pin 0.5mm 间距翻盖式 FPC ZIF 插座（+Y 侧开真实插口，前翼 FPC 排线深入插入 1.4mm!）
-    - J_LED_R (-11.2, -5.8): 后翼 4-pin 0.5mm 间距翻盖式 FPC ZIF 插座（-Y 侧开真实插口，西侧绕行后翼 FPC 深入插入 1.4mm!）
-    - J_NFC_SPRING (-6.8, +11.4): 13.56MHz NFC 线圈 2-pin 双弹片接触座（与顶盖 NFC 铜质下弯排线压接）
+    16_ZIF_Connectors_4Pin: 方案 A 主板端高对比乳白色 LCP 精密电连接器组（严格对齐 EVT-A Hirose FH19C-4S-0.5SH(10) 封装）：
+    - J_LED_F (0.0, +14.6): Hirose FH19C-4S-0.5SH(10) 4-pin 0.5mm 底接触 ZIF 翻盖座（4.0×2.6×0.95mm，+Y 开口直插 2.50×0.20mm 补强舌！）
+    - J_LED_R (-11.2, -5.8): Hirose FH19C-4S-0.5SH(10) 4-pin 0.5mm 底接触 ZIF 翻盖座（-Y 开口直插西侧绕行 2.50×0.20mm 补强舌！）
+    - J_NFC_SPRING (-6.8, +11.4): 13.56MHz NFC 线圈 2-pin 2.00mm 针距双弹片接触座（与顶盖 NFC 铜质下弯排线压接）
     """
     items = []
 
-    # 1. J_LED_F: 前翼 4-pin 0.5mm FPC ZIF 翻盖座 (居中于 X=0.0, Y=+14.6, Z ∈ [30.67, 31.82])
+    # 1. J_LED_F: Hirose FH19C-4S-0.5SH(10) 前翼 ZIF 翻盖座 (居中于 X=0.0, Y=+14.6, Z ∈ [30.67, 31.62])
     with BuildPart() as bp_jf:
-        # 白色 LCP 主壳体 (5.4 x 3.2 x 1.15 mm)
-        with Locations((0.0, 14.6, 30.67 + 0.575)):
-            Box(5.4, 3.2, 1.15)
-        # 两侧贴片固定焊耳 (Ear tabs)
-        for sx in (-2.95, 2.95):
-            with Locations((sx, 14.2, 30.67 + 0.25)):
-                Box(0.50, 1.6, 0.50)
-        # 后侧压紧翻盖锁扣条 (Flip-lock actuator bar, Z ∈ [31.82, 32.12])
-        with Locations((0.0, 13.45, 31.82 + 0.15)):
-            Box(4.4, 0.85, 0.30)
-        # +Y 侧真实 FPC 插入槽口 (宽 2.80 × 深 1.85 × 高 0.48mm，Z ∈ [30.91, 31.39]，与 FPC 排线 0 碰撞咬合!)
-        with Locations((0.0, 15.325, 31.15)):
-            Box(2.80, 1.85, 0.48, mode=Mode.SUBTRACT)
+        # 白色 LCP 主壳体 (4.00 x 2.60 x 0.95 mm，与 KiCad FH19C-4S-0.5SH 封装 1:1 对齐)
+        with Locations((0.0, 14.6, 30.67 + 0.475)):
+            Box(4.00, 2.60, 0.95)
+        # 两侧金属固定焊耳 (MP tabs)
+        for sx in (-2.10, 2.10):
+            with Locations((sx, 15.35, 30.67 + 0.225)):
+                Box(0.45, 0.80, 0.45)
+        # 后侧压紧翻盖锁扣条 (Flip-lock actuator bar, Z ∈ [31.62, 31.86])
+        with Locations((0.0, 13.65, 31.62 + 0.12)):
+            Box(3.20, 0.70, 0.24)
+        # +Y 侧真实 FPC 插入槽口 (宽 2.66 × 深 1.80 × 高 0.36mm，Z ∈ [30.90, 31.26]，容下 2.50×0.20mm 补强接触舌 0 碰撞!)
+        with Locations((0.0, 15.05, 31.08)):
+            Box(2.66, 1.80, 0.36, mode=Mode.SUBTRACT)
     items.append(bp_jf.part)
 
-    # 2. J_LED_R: 后翼 4-pin 0.5mm FPC ZIF 翻盖座 (位于西侧 X=-11.2, Y=-5.8, Z ∈ [30.67, 31.82]，口朝 -Y 直迎西侧绕行 FPC!)
+    # 2. J_LED_R: Hirose FH19C-4S-0.5SH(10) 后翼 ZIF 翻盖座 (位于西侧 X=-11.2, Y=-5.8, Z ∈ [30.67, 31.62]，口朝 -Y!)
     with BuildPart() as bp_jr:
-        # 白色 LCP 主壳体 (4.6 x 3.2 x 1.15 mm -> X ∈ [-13.5, -8.9], 距 ESP32(-8.3) 净空 0.60mm!)
-        with Locations((-11.2, -5.8, 30.67 + 0.575)):
-            Box(4.6, 3.2, 1.15)
-        # 两侧贴片固定焊耳
-        for sx in (-13.75, -8.65):
-            with Locations((sx, -5.4, 30.67 + 0.25)):
-                Box(0.50, 1.6, 0.50)
+        # 白色 LCP 主壳体 (4.00 x 2.60 x 0.95 mm -> X ∈ [-13.2, -9.2], 距 ESP32(-8.3) 净空 0.90mm!)
+        with Locations((-11.2, -5.8, 30.67 + 0.475)):
+            Box(4.00, 2.60, 0.95)
+        # 两侧金属固定焊耳
+        for sx in (-13.30, -9.10):
+            with Locations((sx, -6.55, 30.67 + 0.225)):
+                Box(0.45, 0.80, 0.45)
         # 后侧 (+Y) 压紧翻盖锁扣条
-        with Locations((-11.2, -4.65, 31.82 + 0.15)):
-            Box(3.8, 0.85, 0.30)
-        # -Y 侧真实 FPC 插入槽口 (宽 2.80 × 深 1.85 × 高 0.48mm，Z ∈ [30.91, 31.39])
-        with Locations((-11.2, -6.525, 31.15)):
-            Box(2.80, 1.85, 0.48, mode=Mode.SUBTRACT)
+        with Locations((-11.2, -4.85, 31.62 + 0.12)):
+            Box(3.20, 0.70, 0.24)
+        # -Y 侧真实 FPC 插入槽口 (宽 2.66 × 深 1.80 × 高 0.36mm，Z ∈ [30.90, 31.26])
+        with Locations((-11.2, -6.25, 31.08)):
+            Box(2.66, 1.80, 0.36, mode=Mode.SUBTRACT)
     items.append(bp_jr.part)
 
-    # 3. J_NFC_SPRING: NFC 线圈 2-pin 弹片接触底座 (X=-6.8, Y=+11.4, Z ∈ [30.67, 31.32])
+    # 3. J_NFC_SPRING: NFC 线圈 2-pin 2.00mm 针距弹片接触底座 (X=-6.8, Y=+11.4, Z ∈ [30.67, 31.32])
     with BuildPart() as bp_jnfc:
         with Locations((-6.8, 11.4, 30.67 + 0.22)):
             Box(4.2, 2.4, 0.44)
@@ -689,22 +689,25 @@ def build_strap_and_halo_system():
     fpc_front_wing = make_swept_band(lg_front_spine, FPC_W, fpc_in, fpc_out, corner_r=0.0)
     fpc_rear_wing = make_swept_band(lg_rear_spine, FPC_W, fpc_in, fpc_out, corner_r=0.0)
 
-    # 4a. 前翼进仓 4 线回环 FPC 尾带（宽 2.2mm × 厚 0.16mm，从前腕带光学槽平滑穿过 T 型硅胶密封头并深入插入 J_LED_F 槽口 1.4mm!）
+    # 4a. 前翼进仓 4 线回环 FPC 尾带 + 末端 Hirose FH19C 标准 2.50×0.20×3.60mm PI 补强接触舌（深入插入 J_LED_F 1.55mm!）
     fpc_front_tail_pts = [
         Vector(0.0, 23.25, 27.55),
         Vector(0.0, 21.85, 27.85),
         Vector(0.0, 20.20, 29.10),
         Vector(0.0, 18.70, 30.25),
-        Vector(0.0, 17.65, 31.05),
-        Vector(0.0, 16.40, 31.15),
-        Vector(0.0, 14.80, 31.15),
+        Vector(0.0, 17.65, 30.98),
+        Vector(0.0, 16.40, 31.08),
     ]
     fpc_front_tail = make_swept_band(fpc_front_tail_pts, 2.2, -0.08, 0.08, corner_r=0.0)
+    with BuildPart() as bp_ftongue:
+        with Locations((0.0, 16.15, 31.08)):
+            Box(2.50, 3.60, 0.20)  # Y ∈ [14.35, 17.95], Z ∈ [30.98, 31.18]，符合 Hirose 2.50±0.05 × 0.20±0.03 × ≥3.50mm
+    fpc_front_tongue = bp_ftongue.part
     # 在前翼硅胶腕带与 T 型密封头中布尔切出精密内埋 FPC 穿线隧道（留足单边 >=0.25mm 间隙，保证 0.000 mm³ 碰撞！）
     front_tunnel_cut = make_swept_band(fpc_front_tail_pts[:5], 2.8, -0.34, 0.34, corner_r=0.0)
     strap_front = strap_front - front_tunnel_cut
 
-    # 4b. 后翼进仓 4 线可展开 FPC 尾带（三段零扭曲真实 FPC：腕带内横向折弯绕向西侧 X=-9.65 -> 穿西侧防水口进仓 -> 沿西走廊直插 J_LED_R 槽口 1.65mm!）
+    # 4b. 后翼进仓 4 线可展开 FPC 尾带 + 末端 Hirose FH19C 标准 2.50×0.20×3.60mm PI 补强接触舌（深入插入 J_LED_R 1.55mm!）
     rear_dogleg_strap_xy = [
         (0.00, -23.15),
         (-1.60, -22.65),
@@ -718,24 +721,31 @@ def build_strap_and_halo_system():
         Vector(-9.65, -20.75, 28.10),
         Vector(-9.65, -19.65, 29.40),
         Vector(-9.65, -18.40, 30.40),
-        Vector(-9.65, -17.35, 31.05),
-        Vector(-9.65, -16.65, 31.15),
+        Vector(-9.65, -17.35, 30.98),
+        Vector(-9.65, -16.65, 31.08),
     ]
     fpc_rear_seg_c = make_swept_band(rear_sbend_pts, 2.0, -0.08, 0.08, corner_r=0.0)
 
     rear_dogleg_pod_xy = [
         (-9.65, -16.45),
         (-11.20, -14.65),
-        (-11.20, -6.75),
+        (-11.20, -8.35),
     ]
-    fpc_rear_seg_d = make_flat_xy_ribbon(rear_dogleg_pod_xy, 2.0, 31.07, 31.23)
+    fpc_rear_seg_d = make_flat_xy_ribbon(rear_dogleg_pod_xy, 2.0, 31.00, 31.16)
+    with BuildPart() as bp_rtongue:
+        with Locations((-11.20, -7.35, 31.08)):
+            Box(2.50, 3.60, 0.20)  # Y ∈ [-9.15, -5.55], Z ∈ [30.98, 31.18]，深入 J_LED_R 槽口 1.55mm!
+    fpc_rear_tongue = bp_rtongue.part
 
     # 在后翼硅胶腕带肩部与西侧防水密封塞内布尔切出精密 FPC 穿线隧道（确保 0.000 mm³ 碰撞！）
     rear_tunnel_b = make_flat_xy_ribbon(rear_dogleg_strap_xy, 2.6, 27.20, 27.90)
     rear_tunnel_c = make_swept_band(rear_sbend_pts[:4], 2.5, -0.34, 0.34, corner_r=0.0)
     strap_rear = strap_rear - rear_tunnel_b - rear_tunnel_c
 
-    led_bodies = [fpc_front_wing, fpc_front_tail, fpc_rear_wing, fpc_rear_seg_b, fpc_rear_seg_c, fpc_rear_seg_d]
+    led_bodies = [
+        fpc_front_wing, fpc_front_tail, fpc_front_tongue,
+        fpc_rear_wing, fpc_rear_seg_b, fpc_rear_seg_c, fpc_rear_seg_d, fpc_rear_tongue,
+    ]
     led_h = 0.62
     for spine_pts in (lg_front_spine, lg_rear_spine):
         idxs = np.linspace(2, len(spine_pts) - 3, 6).astype(int)

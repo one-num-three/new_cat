@@ -30,7 +30,7 @@
   },
   "part_count": 17,
   "all_brep_valid": true,
-  "total_estimated_mass_g": 33.09,
+  "total_estimated_mass_g": 33.06,
   "mass_target_g": 38.0,
   "mass_pass": true,
   "interference_count": 0,
@@ -438,11 +438,11 @@
       "name": "LED_FPC_12xWS2812B",
       "material": "Polyimide FPC + 12 LEDs",
       "valid_brep": true,
-      "volume_mm3": 125.0,
+      "volume_mm3": 127.52,
       "mass_g": 0.28,
       "bbox_mm": {
         "x": [
-          -12.2,
+          -12.45,
           2.25
         ],
         "y": [
@@ -451,7 +451,7 @@
         ],
         "z": [
           -21.46,
-          31.25
+          31.22
         ]
       },
       "rgba": [
@@ -537,20 +537,20 @@
       "name": "ZIF_Connectors_4Pin",
       "material": "LCP Ivory White + Contacts",
       "valid_brep": true,
-      "volume_mm3": 40.65,
-      "mass_g": 0.07,
+      "volume_mm3": 22.95,
+      "mass_g": 0.04,
       "bbox_mm": {
         "x": [
-          -14.0,
-          3.2
+          -13.53,
+          2.33
         ],
         "y": [
-          -7.4,
-          16.2
+          -7.1,
+          15.9
         ],
         "z": [
           30.67,
-          32.12
+          31.86
         ]
       },
       "rgba": [
