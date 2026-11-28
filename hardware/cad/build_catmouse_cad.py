@@ -55,6 +55,11 @@ from build123d import (
     sweep,
 )
 
+from strap_halo_geometry import (
+    FERRITE_BOTTOM_Z, MINI_CENTER, MINI_MAX_HEIGHT, MINI_NOMINAL,
+    MINI_SOLDER_ALLOWANCE, NFC_STACK_LIFT, PCB_TOP_Z, POGO_X, POGO_Y, board_substrate,
+)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CAD_OUT = ROOT / "cad" / "output"
 PARTS_DIR = CAD_OUT / "parts"
@@ -69,7 +74,7 @@ POD_L = 42.0          # 主机长度 (Y)
 POD_R = 9.5           # 鹅卵石大圆角半径
 Z_POD_BOT = 23.80     # 主机底面 Z
 Z_SPLIT = 30.80       # 上下壳合模分型面 Z
-Z_POD_TOP = 35.60     # 主机顶面 Z (总厚 11.80mm)
+Z_POD_TOP = 35.60 + NFC_STACK_LIFT  # 保留顶盖基准壁厚，增加 MINI-1 上方净空
 WALL_SIDE = 1.80      # 主机侧壁厚
 WALL_TOP = 1.20       # 顶盖 NFC 区壁厚
 WALL_BOT = 1.30       # 底壳贴肤壁厚
@@ -233,7 +238,7 @@ def make_flat_xy_ribbon(
 
 def build_top_shell() -> Part:
     """01_Top_Shell_NFC: 哑光深灰 PC+ABS 极简鹅卵石顶壳，带盲触猫爪+NFC波纹凹雕、右侧按键切口与蜂鸣器声学槽。"""
-    h = Z_POD_TOP - Z_SPLIT  # 4.80mm
+    h = Z_POD_TOP - Z_SPLIT
     with BuildPart() as bp:
         with BuildSketch(Plane.XY.offset(Z_SPLIT)):
             RectangleRounded(POD_W, POD_L, POD_R)
@@ -248,7 +253,7 @@ def build_top_shell() -> Part:
         # 挖空内部电子与 NFC 线圈腔体 (侧壁 1.8mm，顶盖 NFC 窗厚 1.20mm)
         cav_w = POD_W - 2 * WALL_SIDE
         cav_l = POD_L - 2 * WALL_SIDE
-        cav_h = (Z_POD_TOP - WALL_TOP) - Z_SPLIT  # 3.60mm -> 顶至 Z=34.40
+        cav_h = (Z_POD_TOP - WALL_TOP) - Z_SPLIT
         with BuildSketch(Plane.XY.offset(Z_SPLIT - 0.05)):
             RectangleRounded(cav_w, cav_l, POD_R - WALL_SIDE)
         extrude(amount=cav_h + 0.05, mode=Mode.SUBTRACT)
@@ -362,17 +367,17 @@ def build_side_button() -> Part:
 
 def build_nfc_coil_ferrite() -> Compound:
     """04_NFC_FPC_Coil_Ferrite: 25×24.5mm 13.56MHz 环形 NFC 线圈 + 0.20mm 铁氧体 + C 型下弯引出触点排线（直达主板 PN532 匹配弹片座 J_NFC_SPRING!）。"""
-    # 铁氧体隔磁片 Y ∈ [-10.0, +14.5], Z ∈ [33.75, 33.95] -> 距 BLE 天线净空区 (-11.5) 留足 1.50mm RF 隔离带！
+    # 铁氧体后缘仍为 Y = -10.0 mm，平移顶盖线圈叠层给模组留出垂直净空。
     with BuildPart() as bp_fer:
-        with BuildSketch(Plane.XY.offset(33.75)):
+        with BuildSketch(Plane.XY.offset(FERRITE_BOTTOM_Z)):
             with Locations((0.0, 2.25)):
                 RectangleRounded(25.0, 24.5, 5.0)
         extrude(amount=0.20)
     ferrite = bp_fer.part
 
-    # 铜质多匝环形 NFC FPC 线圈 Z ∈ [34.00, 34.25]
+    # 铜质多匝环形 NFC FPC 线圈
     with BuildPart() as bp_coil:
-        with BuildSketch(Plane.XY.offset(34.00)):
+        with BuildSketch(Plane.XY.offset(34.00 + NFC_STACK_LIFT)):
             with Locations((0.0, 2.25)):
                 RectangleRounded(24.6, 24.1, 4.8)
                 RectangleRounded(17.2, 16.7, 3.0, mode=Mode.SUBTRACT)
@@ -381,10 +386,10 @@ def build_nfc_coil_ferrite() -> Compound:
 
     # 铜质 C 型柔性引出尾带（宽 3.0mm × 厚 0.18mm，在 X=-6.8 处从线圈 +Y 外缘绕过铁氧体边沿下弯至主板 J_NFC_SPRING 弹片座正上方！）
     nfc_tail_pts = [
-        Vector(-6.8, 13.80, 34.12),
-        Vector(-6.8, 14.85, 34.04),
-        Vector(-6.8, 15.35, 33.25),
-        Vector(-6.8, 14.65, 32.15),
+        Vector(-6.8, 13.80, 34.12 + NFC_STACK_LIFT),
+        Vector(-6.8, 14.85, 34.04 + NFC_STACK_LIFT),
+        Vector(-6.8, 15.35, 33.25 + NFC_STACK_LIFT),
+        Vector(-6.8, 14.65, 32.15 + NFC_STACK_LIFT / 2),
         Vector(-6.8, 13.00, 31.52),
         Vector(-6.8, 11.40, 31.49),
     ]
@@ -403,23 +408,15 @@ def build_mainboard_pcba() -> Compound:
     - L4 底层纯平面（0 贴片突起，仅磁吸 Pogo 焊盘与产测点，防止挤压锂电池！）
     - 注：前/后 FPC ZIF 翻盖座 (J_LED_F / J_LED_R) 与 NFC 弹片座 (J_NFC_SPRING) 独立建模为 16_ZIF_Connectors_4Pin 高对比零件！
     """
-    # FR4 基板 Z ∈ [29.65, 30.65]
-    with BuildPart() as bp_pcb:
-        with BuildSketch(Plane.XY.offset(29.65)):
-            RectangleRounded(28.4, 35.4, 6.2)
-        extrude(amount=1.00)
-        # 避让 2× M2 螺丝定位柱 (x=±12.6, y=+11.0)
-        for sx in (-12.6, 12.6):
-            with Locations((sx, 11.0, 30.15)):
-                Cylinder(radius=2.1, height=1.4, mode=Mode.SUBTRACT)
-    pcb = bp_pcb.part
+    pcb = board_substrate()
 
-    # 单面 L1 关键芯片与模块 (全部 Z ∈ [30.65, 33.00]，距上方铁氧体 33.75 净空 >= 0.75mm!)
+    # 单面 L1 关键芯片与模块。MINI-1 使用原厂最大高度加贴装余量。
     chips = []
-    # 1. ESP32-C3-MINI-1 模组 (中心 X=-1.7, Y=-9.2 -> X ∈ [-8.3, +4.9]，天线端探至 Y=-17.5，西侧留足 >=1.9mm 给后翼 FPC 走廊!)
+    # 1. ESP32-C3-MINI-1 模组，天线伸出主板挖空区。
+    module_height = MINI_MAX_HEIGHT + MINI_SOLDER_ALLOWANCE
     with BuildPart() as p:
-        with Locations((-1.7, -9.2, 30.65 + 1.15)):
-            Box(13.2, 16.6, 2.30)
+        with Locations((*MINI_CENTER, PCB_TOP_Z + module_height / 2)):
+            Box(*MINI_NOMINAL[:2], module_height)
     chips.append(p.part)
     # 2. PN5321A3HN 双模 NFC 芯片 (HVQFN-40, 6.0 x 6.0 x 0.85mm)
     with BuildPart() as p:
@@ -534,9 +531,9 @@ def build_pogo_magnets_hardware() -> Compound:
     """08_Pogo_Magnets_Screws: 全部位于 +Y 侧（彻底远离 -Y BLE 天线净空区 >=22mm！）。"""
     items = []
     # 4× 镀金 Pogo 触点 (Phi 1.80 x 0.80mm, Y=+14.8, Z ∈ [23.85, 24.65])
-    for px in (-3.81, -1.27, 1.27, 3.81):
+    for px in POGO_X:
         with BuildPart() as p:
-            with Locations((px, 14.8, Z_POD_BOT + 0.05 + 0.40)):
+            with Locations((px, POGO_Y, Z_POD_BOT + 0.05 + 0.40)):
                 Cylinder(radius=0.90, height=0.80)
         items.append(p.part)
     # 2× N52 钕铁硼磁铁 (Phi 4.00 x 0.90mm, X=±8.5, Y=+14.8, Z ∈ [24.10, 25.00])
