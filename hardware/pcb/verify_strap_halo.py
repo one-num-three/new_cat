@@ -81,6 +81,18 @@ def run_checks(cli, directory):
     bottom = [fp for fp in board.GetFootprints() if fp.GetLayer() == pcb.B_Cu]
     back_fitted = [fp.GetReference() for fp in bottom
                    if not (fp.GetAttributes() & pcb.FP_EXCLUDE_FROM_POS_FILES)]
+    nfc = next(fp for fp in board.GetFootprints() if fp.GetReference() == 'U2')
+    exposed_pad = next(pad for pad in nfc.Pads() if pad.GetNumber() == '41').GetEffectiveShape(pcb.F_Cu)
+    stencil_openings = [pad.GetEffectiveShape(pcb.F_Cu) for pad in nfc.Pads()
+                        if not pad.GetNumber() and pad.IsOnLayer(pcb.F_Paste)]
+    thermal_vias = [via for via in board.GetTracks()
+                    if isinstance(via, pcb.PCB_VIA) and via.GetNetname() == 'GND'
+                    and via.GetViaType() == pcb.VIATYPE_THROUGH
+                    and exposed_pad.Collide(via.GetPosition())]
+    thermal_drills_outside_paste = all(
+        not opening.Collide(via.GetPosition(), via.GetDrillValue() // 2)
+        for opening in stencil_openings for via in thermal_vias
+    )
     rf_areas = [area for area in board.Zones() if area.GetZoneName() == 'BLE antenna no copper']
     rf_keepout = len(rf_areas) == 1 and all(
         area.GetIsRuleArea()
@@ -99,6 +111,8 @@ def run_checks(cli, directory):
         'thickness_mm': pcb.ToMM(board.GetDesignSettings().GetBoardThickness()),
         'bottom_assembly_components': back_fitted,
         'rf_keepout_all_four_layers': rf_keepout,
+        'nfc_exposed_pad_ground_vias': len(thermal_vias),
+        'nfc_exposed_pad_drills_outside_paste': thermal_drills_outside_paste,
         'erc': dict(Counter(v['severity'] for v in erc_issues)),
         'drc': dict(Counter(v['severity'] for v in drc_issues)),
         'drc_types': dict(Counter(v['type'] for v in drc_issues)),
@@ -111,6 +125,7 @@ def run_checks(cli, directory):
     audit['eda_checks_pass'] = (
         all(pin['match'] for pin in pinout) and all(interfaces.values())
         and audit['copper_layers'] == 4 and audit['thickness_mm'] == 1 and not back_fitted and rf_keepout
+        and len(thermal_vias) >= 4 and thermal_drills_outside_paste
         and not any(audit[key] for key in ('erc', 'drc', 'unconnected_items', 'schematic_parity_issues'))
     )
     return audit, erc_report, drc_report
