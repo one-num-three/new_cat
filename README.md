@@ -1,0 +1,3 @@
+# CatMouse Band hardware
+
+This repository contains the CatMouse Band V1.5 hardware design, mechanical interface, and EVT firmware. The starting snapshot was copied from the CatMouse Band hardware scratch checkout on 2026-11-28. See [the mechanical interface](hardware/docs/PCB与3D结构协同布局规范.md) and [the legacy 40 × 46 mm reference design](hardware/pcb/catmouse-band-v15/README.md).
