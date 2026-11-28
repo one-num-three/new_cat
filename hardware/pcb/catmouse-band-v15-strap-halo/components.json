@@ -60,7 +60,7 @@
         "1": "CHG_PROG",
         "2": "GND"
       },
-      "lcsc": "C25744",
+      "lcsc": "C191123",
       "assembly": true
     },
     "R8": {
@@ -93,7 +93,7 @@
         "1": "+5V",
         "2": "GND"
       },
-      "lcsc": "C7419425",
+      "lcsc": "C19666",
       "assembly": true
     },
     "C5": {
@@ -104,7 +104,7 @@
         "1": "+BATT",
         "2": "GND"
       },
-      "lcsc": "C7419425",
+      "lcsc": "C19666",
       "assembly": true
     },
     "C6": {
@@ -115,7 +115,7 @@
         "1": "+3V3",
         "2": "GND"
       },
-      "lcsc": "C193747",
+      "lcsc": "C85713",
       "assembly": true
     },
     "C7": {
@@ -126,7 +126,7 @@
         "1": "+3V3",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "R9": {
@@ -159,7 +159,7 @@
         "1": "BATT_ADC",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "U1": {
@@ -218,7 +218,7 @@
         "1": "+3V3",
         "2": "ESP_EN"
       },
-      "lcsc": "C25744",
+      "lcsc": "C191123",
       "assembly": true
     },
     "C1": {
@@ -240,7 +240,7 @@
         "1": "+3V3",
         "2": "GND"
       },
-      "lcsc": "C193747",
+      "lcsc": "C85713",
       "assembly": true
     },
     "C3": {
@@ -251,7 +251,7 @@
         "1": "+3V3",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "R2": {
@@ -262,7 +262,7 @@
         "1": "+3V3",
         "2": "BOOT_SW"
       },
-      "lcsc": "C25744",
+      "lcsc": "C191123",
       "assembly": true
     },
     "R3": {
@@ -393,7 +393,7 @@
         "1": "NFC_DVDD",
         "2": "GND"
       },
-      "lcsc": "C7419425",
+      "lcsc": "C19666",
       "assembly": true
     },
     "C10": {
@@ -404,7 +404,7 @@
         "1": "NFC_DVDD",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "C11": {
@@ -415,7 +415,7 @@
         "1": "NFC_DVDD",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "C12": {
@@ -426,7 +426,7 @@
         "1": "NFC_DVDD",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "C13": {
@@ -437,7 +437,7 @@
         "1": "NFC_VMID",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "C28": {
@@ -448,7 +448,7 @@
         "1": "NFC_DVDD",
         "2": "GND"
       },
-      "lcsc": "C669099",
+      "lcsc": "C32635",
       "assembly": true
     },
     "C29": {
@@ -459,7 +459,7 @@
         "1": "+3V3",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "C30": {
@@ -470,7 +470,7 @@
         "1": "+3V3",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "R11": {
@@ -604,7 +604,7 @@
         "1": "NFC_RX_AC",
         "2": "NFC_RX"
       },
-      "lcsc": "C599568",
+      "lcsc": "C307441",
       "assembly": true
     },
     "R12": {
@@ -657,7 +657,7 @@
         "1": "+3V3",
         "2": "IMU_SA0"
       },
-      "lcsc": "C25744",
+      "lcsc": "C191123",
       "assembly": true
     },
     "C21": {
@@ -668,7 +668,7 @@
         "1": "+3V3",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "C31": {
@@ -679,7 +679,7 @@
         "1": "+3V3",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "SW1": {
@@ -701,7 +701,7 @@
         "1": "BTN_USER",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "R22": {
@@ -830,13 +830,13 @@
     "Q1": {
       "symbol_uuid": "19ec7a5c-80bf-44d5-872a-6a7e7ece5fb6",
       "footprint": "Package_TO_SOT_SMD:SOT-23",
-      "value": "AO3401A",
+      "value": "DMP2035U-7",
       "nets": {
         "1": "LED_PWR_GATE",
         "2": "+BATT",
         "3": "VLED"
       },
-      "lcsc": "C15127",
+      "lcsc": "C110499",
       "assembly": true
     },
     "U6": {
@@ -871,7 +871,7 @@
         "1": "+3V3",
         "2": "LED_PWR_EN"
       },
-      "lcsc": "C25744",
+      "lcsc": "C191123",
       "assembly": true
     },
     "C23": {
@@ -882,7 +882,7 @@
         "1": "VLED",
         "2": "GND"
       },
-      "lcsc": "C193747",
+      "lcsc": "C85713",
       "assembly": true
     },
     "C24": {
@@ -893,7 +893,7 @@
         "1": "+3V3",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "U7": {
@@ -919,7 +919,7 @@
         "1": "VLED",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "C26": {
@@ -930,7 +930,7 @@
         "1": "+3V3",
         "2": "GND"
       },
-      "lcsc": "C387958",
+      "lcsc": "C5137468",
       "assembly": true
     },
     "R18": {

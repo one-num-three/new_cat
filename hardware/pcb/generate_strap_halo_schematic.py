@@ -39,16 +39,16 @@ SOT236 = "Package_TO_SOT_SMD:SOT-23-6"
 
 # Catalog assignments for the EVT-A assembly BOM.
 CATALOG_LCSC = {
-    "C1": "C5142580", "C2": "C193747", "C6": "C193747", "C23": "C193747",
-    **dict.fromkeys(("C4", "C5", "C9"), "C7419425"),
+    "C1": "C5142580", "C2": "C85713", "C6": "C85713", "C23": "C85713",
+    **dict.fromkeys(("C4", "C5", "C9"), "C19666"),
     **dict.fromkeys(("C3", "C7", "C8", "C10", "C11", "C12", "C13", "C21", "C22",
-                     "C24", "C25", "C26", "C29", "C30", "C31"), "C387958"),
+                     "C24", "C25", "C26", "C29", "C30", "C31"), "C5137468"),
     "C16": "C541423", "C17": "C541423", "C18": "C2169042", "C19": "C2169042",
-    "C20": "C599568", "C28": "C669099", "D13": "C2286", "D14": "C2128",
+    "C20": "C307441", "C28": "C32635", "D13": "C2286", "D14": "C2128",
     "SW1": "C963349", "U3": "C110926", "U6": "C7830",
     "C14": "C70464", "C15": "C70464", "D15": "C7519",
     "L1": "C502009", "L2": "C502009", "U4": "C424093", "U7": "C7843", "Y1": "C337682",
-    **dict.fromkeys(("R1", "R2", "R7", "R19", "R20"), "C25744"),
+    **dict.fromkeys(("R1", "R2", "R7", "R19", "R20"), "C191123"),
     **dict.fromkeys(("R3", "R4"), "C25890"),
     **dict.fromkeys(("R5", "R6"), "C25092"),
     **dict.fromkeys(("R8", "R21"), "C11702"),
@@ -251,8 +251,8 @@ def build(library_dir):
     resistor("R23", "4.7k", 276.86, 270.51, "+BATT", "BUZZ_NEG")
 
     sch.add_box(297.18, 10.16, 408.94, 218.44, "Dual FPC wings, power gating and data")
-    part("Q1", "AO3401A", "Transistor_FET:AO3401A", SOT23, 351.79, 35.56,
-         {1: "LED_PWR_GATE", 2: "+BATT", 3: "VLED"}, lcsc="C15127")
+    part("Q1", "DMP2035U-7", "Transistor_FET:Q_PMOS_GSD", SOT23, 351.79, 35.56,
+         {1: "LED_PWR_GATE", 2: "+BATT", 3: "VLED"}, lcsc="C110499")
     part("U6", "SN74LVC1G07DCKR", "74xGxx:74LVC1G07",
          "Package_TO_SOT_SMD:SOT-353_SC-70-5", 320.04, 50.8,
          {2: "LED_PWR_EN", 3: "GND", 4: "LED_PWR_GATE", 5: "+3V3"})
