@@ -13,6 +13,7 @@ class Store {
     await this.query('CREATE TABLE IF NOT EXISTS commands (match_id UUID NOT NULL, actor_id UUID NOT NULL, command_id UUID NOT NULL, result JSONB NOT NULL, PRIMARY KEY(match_id, actor_id, command_id))');
     await this.query('CREATE TABLE IF NOT EXISTS match_results (match_id UUID PRIMARY KEY, room_id UUID NOT NULL, result JSONB NOT NULL)');
     await this.query('CREATE TABLE IF NOT EXISTS operation_commands (scope TEXT NOT NULL, actor_id UUID NOT NULL, command_id UUID NOT NULL, digest TEXT NOT NULL, result JSONB NOT NULL, PRIMARY KEY(scope, actor_id, command_id))');
+    await this.query('CREATE TABLE IF NOT EXISTS supply_awards (match_id UUID NOT NULL, actor_id UUID NOT NULL, window_no INTEGER NOT NULL CHECK(window_no >= 0), PRIMARY KEY(match_id,actor_id,window_no))');
     await this.query('CREATE TABLE IF NOT EXISTS match_track_points (match_id UUID NOT NULL, player_id UUID NOT NULL, bucket BIGINT NOT NULL, sampled_at BIGINT NOT NULL, recorded_at BIGINT NOT NULL, lat DOUBLE PRECISION NOT NULL, lng DOUBLE PRECISION NOT NULL, accuracy DOUBLE PRECISION NOT NULL, segment INTEGER NOT NULL, phase TEXT NOT NULL, PRIMARY KEY(match_id,player_id,bucket))');
     await this.query('CREATE INDEX IF NOT EXISTS match_track_expiry ON match_track_points (recorded_at)');
   }

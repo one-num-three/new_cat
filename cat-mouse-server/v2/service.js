@@ -3,6 +3,7 @@ const registration=require('../shared/geo-registration');
 const venueImages=require('../shared/venue-images.js').concat([require('../shared/native-venue')]);
 const venueGeometry=require('../shared/venue-boundary');
 const visibility=require('./visibility'),tracks=require('./tracks');
+const supply=require('./supply-zones');
 const { preset, targetFor, distance, nextRoundRules, visionFor } = require('./rules');
 const { hash, isUuid } = require('./store');
 const fail = code => { const e = new Error(code); e.code = code; throw e; };
@@ -88,6 +89,7 @@ class Service {
     if(input.mapRevision!==undefined&&input.mapRevision!==image.sha256)fail('MAP_REVISION_MISMATCH');
     const venue=venueGeometry.normalize(input.venue,image);
     room.state.venue=venue;room.state.mapRevision=image.sha256;room.state.venueRevision=(room.state.venueRevision||0)+1;room.state.version++;room.state.members.forEach(p=>{p.ready=false;});
+    delete room.state.supplyConfig;
     if(mapChanged||room.state.mapCalibration&&!registration.project(venue,room.state.mapCalibration,image.id))room.state.mapCalibration=null;
     const saved={version:room.state.version,venue};
     room.state.venueCommands=[...(room.state.venueCommands||[]),{id:input.commandId,digest,result:saved}].slice(-16);
@@ -158,6 +160,7 @@ class Service {
     if (!m.participants.some(p => p.role === 'cat' && ['active', 'joining'].includes(p.status))) return true;
     if (m.phase === 'PAUSED') return m.pauseReason !== 'server_restart' && m.pauseUsedMs + now - m.pausedAt >= room.state.rules.pauseBudgetMs;
     if (now >= m.endsAt) return true;
+    if (supply.windowDue(m,now)) return true;
     if (m.participants.some(p => p.status === 'active' && (!this.positions.get(positionKey(room.id, p.id)) || now - this.positions.get(positionKey(room.id, p.id)).receivedAt > 30000 || now - (this.lastSeen.get(p.id) || 0) > 30000))) return true;
     if (m.phase === 'CHASING' && m.intelBucket !== Math.floor(now / room.state.rules.intelMs)) return true;
     return false;
@@ -204,6 +207,53 @@ class Service {
     const result={rules:nextRoundRules(rules),version:room.state.version};await this.saveReceipt(db,scope,actor,input.commandId,digest,result);return result;
   });}
   exportTracks(matchId,actor,scope='self'){return tracks.read(this.store,matchId,actor,scope,this.now());}
+  async setSupply(id,actor,input) {
+    return this.mutate(id,actor,async(room,db)=>{
+      if(room.owner_id!==actor)fail('FORBIDDEN');
+      const actions=['enable','disable','addHere','remove'];
+      if(!input || !actions.includes(input.action) || !validUuid(input.commandId) ||
+         !Number.isSafeInteger(input.expectedVersion))fail('INVALID_COMMAND');
+      const allowed=['commandId','expectedVersion','action'];
+      if(input.action==='addHere')allowed.push('walkableConfirmed');
+      if(input.action==='remove'){allowed.push('siteId');if(!validUuid(input.siteId))fail('INVALID_COMMAND');}
+      if(Object.keys(input).some(k=>!allowed.includes(k)))fail('INVALID_COMMAND');
+      const digest=hash(JSON.stringify([input.action,input.expectedVersion,input.siteId,input.walkableConfirmed]));
+      const scope='supply-setup:'+room.id;
+      const prior=await this.receipt(db,scope,actor,input.commandId,digest);if(prior)return prior;
+      const s=room.state;
+      if(s.match&&!terminal(s.match))fail('IN_PROGRESS');
+      if(s.version!==input.expectedVersion)fail('VERSION_CONFLICT');
+      const config=s.supplyConfig||{enabled:false,sites:[]};
+      supply.edit(config,input,s.venue,this.fresh(actor,room.id,s.venueRevision||0),this.now());
+      s.supplyConfig=config;s.version++;s.members.forEach(p=>{p.ready=false;});
+      const result={version:s.version};
+      await this.saveReceipt(db,scope,actor,input.commandId,digest,result);return result;
+    });
+  }
+  async useSupply(id,actor,input) {
+    return this.mutate(id,actor,async(room,db)=>{
+      if(!input || Object.keys(input).some(k=>!['matchId','commandId','level','chargeWindow'].includes(k)) ||
+         !validUuid(input.matchId)||!validUuid(input.commandId)||!Number.isInteger(input.level)||
+         input.level<1||input.level>3||!Number.isSafeInteger(input.chargeWindow)||input.chargeWindow<0)fail('INVALID_COMMAND');
+      const m=room.state.match;
+      if(!m||input.matchId!==m.id)fail('MATCH_CHANGED');
+      const scope='supply-use:'+m.id,digest=hash(JSON.stringify([m.id,input.level,input.chargeWindow]));
+      const prior=await this.receipt(db,scope,actor,input.commandId,digest);if(prior)return prior;
+      const p=m.participants.find(player=>player.id===actor);
+      const result=supply.use(m,p,input.level,this.now(),input.chargeWindow);
+      room.state.version++;await this.saveReceipt(db,scope,actor,input.commandId,digest,result);return result;
+    });
+  }
+  supplyWindow(room) {
+    const m=room.state.match,now=this.now();
+    if(!supply.windowDue(m,now))return;
+    const positions=new Map();
+    for(const p of m.participants) {
+      const fix=this.fresh(p.id,room.id,room.state.venueRevision||0);
+      if(p.status==='active'&&fix)positions.set(p.id,fix);
+    }
+    supply.rotate(m,positions,now);room.state.version++;
+  }
   view(room, actor) {
     const s = room.state, m = s.match, me = m?.participants.find(p => p.id === actor);
     const roster = s.members.map(p => ({ id: p.id, nickname: p.nickname, ready: p.ready, isOwner: p.id === room.owner_id, role: m?.participants.find(x => x.id === p.id)?.role || null, status: m?.participants.find(x => x.id === p.id)?.status || null, presence: this.now()-(this.lastSeen.get(p.id)||0)<=15000?'online':'reconnecting' }));
@@ -211,6 +261,9 @@ class Service {
     const vision=visionFor(m?.rulesVersion);
     if(!m||terminal(m))base.rules=nextRoundRules(s.rules);
     base.settings=!m||terminal(m)||vision?{mouseTeamVision:false}:s.settings||{mouseTeamVision:false};
+    const config=s.supplyConfig;
+    base.supplySetup={version:supply.VERSION,enabled:!!config?.enabled,siteCount:config?.sites.length||0};
+    if((!m||terminal(m)) && room.owner_id===actor)base.supplySetup.sites=config?.sites||[];
     if (!m) return base;
     base.match.settings=m.settings||{mouseTeamVision:false};base.match.trackVersion=m.trackVersion||null;
     base.match.rulesVersion=m.rulesVersion||s.rules.version;
@@ -223,6 +276,7 @@ class Service {
       const pos=this.fresh(p.id,room.id,s.venueRevision||0);if(pos)positions.set(p.id,pos);
     }
     const mine=positions.get(actor);
+    if(m.supply)base.supply=supply.privateView(m,me,mine,this.now());
     if (mine) base.visiblePositions.push({ id: actor, ...coordinate(mine) });
     for (const p of m.participants) {
       if (p.id === actor || p.status !== 'active') continue;
@@ -250,6 +304,14 @@ class Service {
       if(input?.matchId!==undefined){const m=room.state.match,p=m?.participants.find(p=>p.id===actor);if(!m||m.id!==input.matchId||terminal(m)||!['active','joining'].includes(p?.status))return {accepted:false,warning:'TRACKING_STOPPED',tracking:tracking()};}
       if (room.state.match && !terminal(room.state.match) && room.state.match.participants.find(p=>p.id===actor)?.status==='captured') fail('CAPTURED');
       if (room.state.match && !terminal(room.state.match) && room.state.match.participants.find(p=>p.id===actor)?.status==='left') fail('LEFT_MATCH');
+      // A fresh low-quality report interrupts an existing visit even if ordinary
+      // location validation rejects the fix. Keep its coordinates out of the store.
+      if(room.state.match?.supply && input.matchId===room.state.match.id && Number.isFinite(accuracy) && accuracy>50 &&
+         Number.isFinite(sampledAt) && Math.abs(this.now()-sampledAt)<=5000) {
+        const old=this.positions.get(positionKey(room.id,actor));
+        if(old && sampledAt>=old.sampledAt)committed=()=>{delete old.supplyStay;old.supplyInvalidAt=Math.max(old.supplyInvalidAt||0,sampledAt);};
+        return {accepted:false,warning:'INVALID_LOCATION',tracking:tracking()};
+      }
       if (![lat, lng, accuracy, sampledAt, sampleSeq].every(Number.isFinite) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || accuracy < 0 || accuracy > 50 || !Number.isInteger(sampleSeq) || coordinateSystem !== 'gcj02' || sampledAt > this.now() + 2000 || this.now() - sampledAt > 10000) fail('INVALID_LOCATION');
       const key=positionKey(room.id,actor),revision=room.state.venueRevision||0,rawPrev=this.positions.get(key),prev=(rawPrev?.venueRevision||0)===revision?rawPrev:null,rawOutside=this.outside.get(key),lastOutside=(rawOutside?.venueRevision||0)===revision?rawOutside:null;if(lastOutside&&sampledAt<=lastOutside.sampledAt)fail('STALE_LOCATION'); if (prev && (sampledAt < prev.sampledAt || sampleSeq <= prev.sampleSeq && this.now()-prev.receivedAt<=5000)) fail('STALE_LOCATION');
       if (prev) {
@@ -272,6 +334,14 @@ class Service {
       if(input.matchId===m?.id)await tracks.record(db,room,actor,{lat,lng,accuracy,sampledAt},this.now());
       const anchor = prev?.anchor && (this.now() - prev.anchor.at < 10000) ? prev.anchor : { lat, lng, at: this.now() };
       const point={lat,lng,accuracy,sampledAt,sampleSeq,receivedAt:this.now(),venueRevision:revision,anchor};
+      if(prev?.supplyInvalidAt>=sampledAt)point.supplyInvalidAt=prev.supplyInvalidAt;
+      if(m?.supply && m.phase==='CHASING' && this.now()<m.endsAt && input.matchId===m.id && m.supply.zone &&
+         m.participants.some(p=>p.id===actor&&p.status==='active')) {
+        const stay=supply.observe(m,actor,point,lastOutside?null:prev?.supplyStay);
+        if(stay && stay.confirmedMs>=supply.DWELL) {
+          if(await supply.award(db,m,actor))room.state.version++;
+        } else if(stay) point.supplyStay=stay;
+      }
       committed=()=>{this.outside.delete(key);this.positions.set(key,point);};
       if(m?.phase==='CHASING'&&visionFor(m.rulesVersion)){
         if(m.participants.some(p=>p.id===actor&&p.role==='mouse'&&p.status==='active'))this.recordRangeClue(room,actor,point);
@@ -299,7 +369,8 @@ class Service {
     const initialTarget = Number.isInteger(s.rules.target) && s.rules.target >= 1 && s.rules.target <= s.rules.mice ? s.rules.target : targetFor(s.rules.mice);
     const targetRatio = Number.isInteger(s.rules.target) && s.rules.target !== targetFor(s.rules.mice) ? initialTarget / s.rules.mice : 0.6;
     const now = this.now(), m = { id: crypto.randomUUID(), phase: 'HIDING', endsAt: now + s.rules.hidingMs, lastTickAt:now, participants: rotated.map((p, i) => ({ id: p.id, role: i < s.rules.cats ? 'cat' : 'mouse', status: 'active' })), target: initialTarget, targetRatio, captured: 0, eventSeq: 0, publicEvents: [], tokens: {}, usedTokens: {}, pauseUsedMs: 0 };
-    m.startedAt=now;m.rulesVersion=s.rules.version;m.hidingMs=s.rules.hidingMs;m.trackVersion='tracks-v1';m.trackSegment=0;m.settings={mouseTeamVision:false};m.venue=structuredClone(s.venue);m.mapCalibration=structuredClone(s.mapCalibration||null);m.initialTeams={cats:s.rules.cats,mice:s.rules.mice};m.joinPolicy='reinforce-v2';m.targetMouseCount=s.rules.mice;s.match = m; s.history.push(m.id); if (s.history.length > 50) s.history = s.history.slice(-50); s.version++; await this.event(db, m, 'START', { phase: m.phase }); return this.view(room, actor);
+    if(s.supplyConfig?.enabled)m.supply=supply.begin(s.supplyConfig,s.rules.chasingMs);
+    m.startedAt=now;m.rulesVersion=s.rules.version;m.hidingMs=s.rules.hidingMs;m.trackVersion='tracks-v1';m.trackSegment=0;m.settings={mouseTeamVision:false,...(m.supply?{supplyRules:supply.VERSION}:{})};m.venue=structuredClone(s.venue);m.mapCalibration=structuredClone(s.mapCalibration||null);m.initialTeams={cats:s.rules.cats,mice:s.rules.mice};m.joinPolicy='reinforce-v2';m.targetMouseCount=s.rules.mice;s.match = m; s.history.push(m.id); if (s.history.length > 50) s.history = s.history.slice(-50); s.version++; await this.event(db, m, 'START', { phase: m.phase }); return this.view(room, actor);
   }); }
   async event(db, m, kind, payload) { if(kind==='PAUSE'||kind==='RESUME')m.trackSegment=(m.trackSegment||0)+1;m.eventSeq++; const e = { seq: m.eventSeq, kind, payload, at: this.now() }; m.publicEvents.push(e); if(m.publicEvents.length>32)m.publicEvents=m.publicEvents.slice(-32); await db.query('INSERT INTO events VALUES ($1,$2,$3,$4,$5)', [m.id, e.seq, kind, JSON.stringify(payload), e.at]); }
   async settleDepletedTeams(room, db) {
@@ -335,9 +406,11 @@ class Service {
     }
     const rangeMatch=visionFor(m.rulesVersion);
     if (m.phase === 'CHASING'&&!rangeMatch) this.refreshIntel(room);
+    if(m.phase==='CHASING')this.supplyWindow(room);
     if (this.now() < m.endsAt) return;
     if (m.phase === 'HIDING') {
       m.phase = 'CHASING'; m.endsAt += room.state.rules.chasingMs; room.state.version++;
+      this.supplyWindow(room);
       if(rangeMatch){
         for(const p of m.participants){
           if(p.role!=='mouse'||p.status!=='active')continue;

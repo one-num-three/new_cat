@@ -1,5 +1,9 @@
 # 猫鼠行动接手指南
 
+## 步行补给功能分支
+
+本机在 `codex/feature-supply-zones` 配套开发小程序与后端。用下方方法启动后，检查 `/api/version` 中的 `capabilities.supplyZones` 为 `supply-v1`。用两人本地配置可以验证领取和使用，标准试点继续使用 8 人场。 [现场设置和三级道具](balance/items-v1/SUPPLY.md) · [数据库、安全与负载验证](balance/items-v1/SUPPLY-VERIFICATION.md)
+
 ## 当前可复现版本
 
 - GitHub 仓库 `one-num-three/new_cat`，维护分支 `codex/general-native-map`。本机导入微信开发者工具的目录是 `D:\cat-mouse-miniprogram\wechat-current`，其他机器导入各自检出的仓库根目录。

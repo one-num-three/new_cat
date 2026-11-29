@@ -1,4 +1,6 @@
 @import "../../utils/pixel-theme.wxss";
+.supplyRoomNote{display:flex;align-items:center;gap:6px;padding:5px;font-size:calc(13px * var(--font-scale,1));line-height:1.45;color:#28564e}
+.sdvNight .supplyRoomNote{color:#b9eddd}
 
 page{
   height:100%;

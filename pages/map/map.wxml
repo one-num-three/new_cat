@@ -124,6 +124,7 @@
   </view>
 
   <view class="mapTools" aria-label="地图辅助工具">
+    <button wx:if="{{supply}}" class="edgeButton" data-tab="supply" bindtap="openDrawer" aria-label="查看步行补给与道具"><pixel-glyph kind="cube" size="18" color="#12766e"/><text class="toolLabel">{{supply.held?'已领取':supply.inZone?supply.confirmedSeconds+' / 10':'补给'}}</text></button>
     <button class="edgeButton {{vibeOn?'vibeActive':'vibeMuted'}}" hover-class="sdvPressed" bindtap="toggleVibe" aria-label="{{vibeOn?'关闭震动提醒':'开启震动提醒'}}">
       <pixel-glyph kind="{{vibeOn?'bell':'bellOff'}}" size="18" color="{{vibeOn?'#2c6122':'#7c522b'}}" />
       <text class="toolLabel">{{vibeOn?'提醒':'静音'}}</text>
@@ -234,6 +235,7 @@
       <pixel-glyph kind="clock" size="14" color="#3b1d0b" />
       <text>动态</text>
     </button>
+    <button wx:if="{{supply}}" data-tab="supply" class="{{drawerTab==='supply'?'selected':''}}" bindtap="selectDrawerTab"><text>道具</text></button>
     <button data-tab="rules" class="{{drawerTab==='rules'?'selected':''}}" bindtap="selectDrawerTab">
       <pixel-glyph kind="settings" size="14" color="#3b1d0b" />
       <text>设置</text>
@@ -241,6 +243,15 @@
   </view>
   <scroll-view scroll-y class="drawerBody">
     <view class="drawerContent">
+      <view wx:if="{{drawerTab==='supply' && supply}}" class="supplyInventory">
+        <view class="supplyHeading"><text>{{supply.name}}</text><text class="sdvBadge sdvBadgeGreen">{{supply.points}} 点</text></view>
+        <text>{{supply.status}}</text>
+        <text class="supplyHint">{{supply.kind==='quiet'?'暂时隐藏你的猫位置，关闭对手因你触发的近距提醒。':'暂时隐藏你的鼠位置和大致位置圆。'}} 目视与现场扫码仍然有效。</text>
+        <button wx:if="{{supply.zone}}" class="sdvBtn sdvBtnPaper sdvBtnSm" bindtap="focusSupply">在实时地图查看补给 · {{supply.waveSeconds}} 秒后关闭</button>
+        <text class="supplyHint">每个 2 分钟时段每人可领一次，最多持有一件。点数只在使用时扣除。{{supply.cooldownSeconds?'可再次使用还需 '+supply.cooldownSeconds+' 秒。':''}}</text>
+        <button wx:for="{{supply.levels}}" wx:key="level" class="sdvBtn sdvBtnPaper sdvBtnSm" data-level="{{item.level}}" bindtap="useItem" disabled="{{!item.enabled||supplyBusy}}">使用 {{item.level}} 级 · {{item.seconds}} 秒 · {{item.cost}} 点</button>
+        <text wx:if="{{supplyError}}" class="sdvError" role="alert">{{supplyError}}</text>
+      </view>
       <view wx:if="{{drawerTab==='team'}}" class="squadColumns">
         <view class="squad catsGroup">
           <view class="squadHead"><image src="/assets/sdv-v1/hud-cat.png" mode="aspectFit" /><text>猫队 {{cats.length}}人</text></view>

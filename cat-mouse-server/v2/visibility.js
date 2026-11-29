@@ -1,6 +1,7 @@
 'use strict';
 const {randomInt}=require('node:crypto');
 const {distance,RANGE_VISION}=require('./rules');
+const {masked}=require('./supply-zones');
 const RANGE_M=120;
 // 只从当前有效、存活且未退出的鼠推导共享视野，绝不先广播全员坐标。
 function mouseSight(service,room,viewer,participants){
@@ -39,7 +40,7 @@ function rangeSight(match, viewer, positions, now, vision) {
  const clues=isCat?new Map((match.intel||[]).map(clue=>[clue.id,clue])):null;
  const canShowClue=isCat&&team.every(Boolean);
  for(const p of active){
-  if(p.role===viewer.role)continue;
+  if(p.role===viewer.role||masked(match,p.id,now))continue;
   const pos=positions.get(p.id);if(!pos)continue;
   const nearby=!!origin&&distance(origin,pos)<=range;
   if(nearby||observers.some(observer=>distance(observer,pos)<=range)){

@@ -119,6 +119,7 @@ function buy(p, t, level) {
       p.caughtAt !== null || t < 0 || t >= CHASE || t < p.readyAt ||
       p.used >= 3 || p.earned - p.spent < PRICES[level]) return false;
   if (p.item === 'gold' && (p.used || t + 4 + ITEMS.gold.duration[level] > CHASE - 30)) return false;
+  if(p.supplyRound&&!p.supplyRound.spend(p,level,t))return false;
   p.spent += PRICES[level]; p.used++; p.level = level;
   p.from = t + (p.item === 'gold' ? 4 : 0);
   p.until = p.from + ITEMS[p.item].duration[level];
@@ -242,9 +243,16 @@ function chooseRoad(p, view, allies, map, seed, t, attention) {
 }
 function advance(p, view, allies, map, scene, seed, t) {
   if (p.lock || (p.role === 'cat' && t < 0)) return;
+  const goal=p.supplyRound?.destination(p,view,t);
+  if(goal==='stay')return;
+  if(goal!==undefined && (goal===p.node&&p.node===p.next || Math.hypot(p.x-map.nodes[goal].x,p.y-map.nodes[goal].y)<=p.supplyRound.stopDistance))return;
   let distance = p.speed * STEP;
   while (distance > 1e-8) {
-    if (p.node === p.next) p.next = chooseRoad(p, view, allies, map, seed, t, scene.attention);
+    if (p.node === p.next) {
+      if(goal===p.node)return;
+      p.next=goal===undefined ? chooseRoad(p,view,allies,map,seed,t,scene.attention)
+        : map.nodes[p.node].links.find(n=>map.steps[n][goal]<map.steps[p.node][goal]);
+    }
     const dest = map.nodes[p.next], dx = dest.x - p.x, dy = dest.y - p.y;
     const left = Math.abs(dx) + Math.abs(dy), move = Math.min(distance, left);
     p.x += Math.sign(dx) * move; p.y += Math.sign(dy) * move;
@@ -287,6 +295,7 @@ function simulate(seed, scenario = {}, variant = FIXED) {
   const scene = { ...STANDARD, ...scenario }, config = { ...FIXED, ...variant };
   const map = grid(scene.nodes, scene.spacing, scene.bridges);
   const players = makePlayers(seed, scene, config, map);
+  const supplyRound=config.zones?require('./supply-trial.cjs').create(players,map,scene,config,seed,noise,CHASE):null;
   const cats = players.filter(p => p.role === 'cat'), mice = players.filter(p => p.role === 'mouse');
   const effects = emptyEffects(), target = scene.target ?? targetFor(scene.mice);
   let captures = 0, end = CHASE, first = null;
@@ -300,6 +309,7 @@ function simulate(seed, scenario = {}, variant = FIXED) {
     if (n) for (const cat of cats) for (const mouse of mice) {
       if (mouse.caughtAt === t) cat.memory.delete(mouse.id);
     }
+    if(t>=0&&supplyRound)supplyRound.sample(t);
     startLocks(cats, live, t, scene.scan);
     const team = teamSignals(cats, live, seed, t, effects);
     const views = players.map(p => p.caughtAt === null ?
@@ -316,7 +326,7 @@ function simulate(seed, scenario = {}, variant = FIXED) {
   return { win: captures >= target ? 1 : 0, end, captures, first, effects,
     goldContacts: mice.filter(p => p.protectedContact).length,
     players: players.map(p => ({ id: p.id, role: p.role, band: p.band, item: p.item, earned: p.earned,
-      spent: p.spent, uses: p.used, tiers: p.plan.slice(0, p.used), caught: p.caughtAt !== null ? 1 : 0,
+      ...(supplyRound?{awards:p.awards}:{}),spent: p.spent, uses: p.used, tiers: p.plan.slice(0, p.used), caught: p.caughtAt !== null ? 1 : 0,
       catches: p.catches, seconds: p.caughtAt ?? end })) };
 }
 module.exports = { rule, HIDE, CHASE, STEP, ITEMS, PRICES, STANDARD, NO_ITEMS, FIXED, ORDERS,

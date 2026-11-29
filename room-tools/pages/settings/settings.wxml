@@ -37,6 +37,17 @@
         <text class="settingsCopy">关闭：仅周边提醒，不显精确坐标</text>
       </view>
 
+      <view wx:if="{{supplySetup}}" class="sdvPaperCard settingsCard supplySettings">
+        <view class="settingsCardHead"><text class="sdvIconTitle">步行补给</text><text class="sdvBadge {{supplySetup.enabled?'sdvBadgeGreen':'sdvBadgeGray'}}">{{supplySetup.enabled?'已开启':'已关闭'}}</text></view>
+        <text class="settingsCopy">追逐时经过补给点，手机确认你在圈内才显示青色圆。直径 100 米，停稳 10 秒即可领取本阵营道具。每人独立领取。</text>
+        <text class="settingsNote">已登记 {{supplySetup.siteCount}} 处。每 2 分钟选一处。登记前请从集合点走到现场，确认通路和停留空间。</text>
+        <map wx:if="{{supplyCircles.length}}" class="supplySurveyMap" latitude="{{supplyCenter.lat}}" longitude="{{supplyCenter.lng}}" include-points="{{supplyCircles}}" circles="{{supplyCircles}}" scale="16" />
+        <block wx:if="{{canManageSupply}}">
+          <view wx:for="{{supplySetup.sites}}" wx:key="id" class="settingsCardHead"><text class="settingsNote">步行点 {{index+1}} · {{item.lat}}, {{item.lng}}</text><button class="sdvBtn sdvBtnPaper sdvBtnSm" data-action="remove" data-site-id="{{item.id}}" bindtap="changeSupply" disabled="{{saving||loading}}">移除</button></view>
+          <button class="sdvBtn sdvBtnPaper sdvBtnSm" data-action="addHere" bindtap="changeSupply" disabled="{{saving||loading||supplySetup.siteCount>=8}}">登记我所在的步行点</button>
+          <button class="sdvBtn sdvBtnGreen sdvBtnSm" data-action="{{supplySetup.enabled?'disable':'enable'}}" bindtap="changeSupply" disabled="{{saving||loading||!supplySetup.siteCount}}">{{supplySetup.enabled?'关闭步行补给':'开启步行补给'}}</button>
+        </block>
+      </view>
       <view class="sdvPaperCard settingsCard">
         <view class="sdvIconTitle">
           <map-icon kind="route" size="18" color="#2c6122" />

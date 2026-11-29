@@ -226,6 +226,7 @@
             </view>
           </view>
         </view>
+        <view wx:if="{{supplyEnabled}}" class="supplyRoomNote"><map-icon kind="cube" size="15" color="#16756e"/><text>步行补给已开启 · 青色圈内停稳 10 秒领取</text></view>
       </view>
 
       <view class="sdvWoodCard rosterCard">

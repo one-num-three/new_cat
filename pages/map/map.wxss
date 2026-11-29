@@ -1,4 +1,9 @@
 @import "../../utils/pixel-theme.wxss";
+.supplyInventory{display:flex;flex-direction:column;gap:8px;line-height:1.45;padding:8px;color:var(--sdv-ink,#332012)}
+.sdvNight .supplyInventory{color:#faecd0}
+.supplyHeading{display:flex;align-items:center;justify-content:space-between}
+.supplyInventory button{margin:0;width:100%;white-space:normal;height:auto;min-height:38px}
+.supplyHint{font-size:calc(13px * var(--font-scale,1))}
 
 .mapPage{
   position:relative;

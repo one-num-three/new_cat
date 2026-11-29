@@ -29,4 +29,5 @@
 .geo-venue .geoLabel{background:#fff2cc;border-color:#8a4d12;color:#4f2710}
 .geoRegion{position:absolute;border:2.5px dashed #e27b20;background:rgba(244,162,54,.2);box-shadow:0 0 0 1.5px rgba(255,253,246,.58),inset 0 0 0 1px rgba(79,39,16,.28);box-sizing:border-box;border-radius:50%;pointer-events:none;filter:var(--venue-overlay-filter,none)}
 .geoPin{display:block;width:24px;height:24px;line-height:24px;text-align:center;background:#e87f24;color:#fffdf6;border:2px solid #4f2710;border-radius:50%;font-size:12px;pointer-events:none}
+.venueBoundaryLine.supplyRingLine{background:#16847b;height:4px;border-color:#bdf6e5}
 .venueBoundaryLine{position:absolute;height:3px;background:#4a943b;border-top:1px solid #fffdf6;border-bottom:1px solid #fffdf6;transform-origin:0 50%;pointer-events:none;box-sizing:border-box;filter:var(--venue-overlay-filter,none)}
