@@ -1,5 +1,9 @@
 # 猫鼠行动 · 微信试点
 
+## 接手当前小程序
+
+维护分支为 `codex/general-native-map`。2026-11-29 的后端试点规则为 `pilot-0.5`，微信开发版为 `0.6.3`。接手从仓库根目录导入微信开发者工具，按指南检出运行资源、启动后端并验证共享视野。下方各日期条目保留当时的状态。 [接手指南](cat-mouse-server/HANDOFF.md) · [发布与试点](RELEASE.md) · [工作记录](WORK_LOG.md)
+
 ## 小程序星露谷 16-bit UI 改版与上线前合规补齐（2026-11-27，前端本地完成）
 
 完成微信小程序全页面视觉重构与上线前合规打磨（主包与 `room-tools` / `field-editor` 等现有分包，不改动服务端规则或 `hardware/`）：
@@ -203,27 +207,15 @@ GitHub同步保留源码、测试和必要原件；本机密钥、数据库、�
 
 ## 本地启动
 
-需要 Node.js 22+。服务端默认使用持久化的嵌入式 PostgreSQL（PGlite），数据目录为 `cat-mouse-server/data/`。两身份工程验收时，在 PowerShell 中运行：
-
-```powershell
-cd D:\cat-mouse-miniprogram\cat-mouse-server
-npm ci
-$env:NODE_ENV='test'
-$env:ENABLE_LOCAL_TEST_IDENTITIES='true'
-npm start
-```
-
-访问 `http://127.0.0.1:4000/health` 和 `/ready`。`/api/v2/session/test` 只在上述显式本地测试模式启用。切回真实微信登录时，清除这两个环境变量，在服务端配置 `WECHAT_APP_ID`、`WECHAT_APP_SECRET`，并将小程序 `utils/config.js` 的 `localTestIdentities` 改为 `false`。正式部署必须配置 `DATABASE_URL`；没有它，`NODE_ENV=production` 会拒绝启动。
-
-微信开发者工具导入仓库根目录。当前 `project.config.json` 已填写试点 AppID；`utils/config.js` 指向 `https://seu-link.fit/catmouse` 和 `wss://seu-link.fit/catmouse`，并使用真实 `wx.login`，不会请求测试身份接口。测试身份模式仅用于上面的隔离本地服务端验收；若要从小程序连接本地服务，需临时修改 `utils/config.js`，测试结束后恢复当前公网配置。2026-10-11 已巡检开发工具 390×753 视口的调试台及 14 个页面/状态，并修正实际渲染问题；真实登录、手机定位/扫码、小屏和大字体仍待真机验证。
+使用 Node.js 22。在当前仓库的 `cat-mouse-server/` 安装锁定依赖并启动后端。小程序导入当前仓库根目录，本机模拟器可连接回环测试服务，真机使用已配置的 HTTPS 和 WSS。 [本地启动命令](cat-mouse-server/HANDOFF.md#本地启动后端) · [微信端联调](cat-mouse-server/HANDOFF.md#微信端调试)
 
 ## 开发版界面调试台
 
 以开发版在微信开发者工具打开小程序首页，点击「打开界面调试台」；也可在工具顶部编译模式下拉框选择「界面调试台」或任一状态并重新编译。`project.config.json` 已登记 16 个编译模式（调试台 + 14 个页面/状态 + 玄武湖导览）。可单独打开首页、创建、房间准备、猫/鼠追逐地图、近距预警、躲藏、动态码、被捕、暂停、断线、两种胜利和取消。调试台使用显著的「界面预览」标记与固定样例数据；动态码为不可扫描的占位图。进入预览不会调用会话、房间、定位、相机、WebSocket 或定时同步，也不会改动真实对局。预览内的创建、准备和开局只在界面本地切换或跳转，返回后可选择下一项；真实流程仍从首页正常按钮进入。该入口仅在小程序 `envVersion=develop` 出现，体验版/正式版直接打开预览链接会回到首页。
 
-本地两身份流程：各自建立测试会话 → 一个创建 2 人工程房间 → 另一人输入房间码加入 → 两人定位准备 → 房主开始 → 30 秒躲藏 → 鼠展示 15 秒动态码 → 猫扫码 → 两端看到猫胜。正式预设仍为 6–12 人，8 人为 2 猫 6 鼠。
+本地两身份流程为建立测试会话、创建 2 人工程房间、用房间码加入、两人定位准备和房主开始。新局躲藏 60 秒，追逐时鼠展示有效期 15 秒的动态码，猫近距扫码后两端同步结算。默认预设包含 6–12 人，8 人预设为 2 猫 6 鼠。
 
-### 不移动桌面窗口的自动巡检
+### 2026-10 · 不移动桌面窗口的自动巡检记录
 
 用户已在本机 IDE 开启服务端口。开发工具保持现有分屏；以下命令只控制小程序路由，不上传或发布，也不调整窗口。先 `cd cat-mouse-server; npm ci; cd ..` 安装开发依赖，正式镜像继续 `npm ci --omit=dev`。
 
@@ -239,9 +231,9 @@ node scripts/replica-interaction.cjs "$env:TEMP\cat-mouse-faithful-v2\interactio
 
 ## 规则与架构
 
-- 30 秒躲藏、6 分钟追逐。猫达到开局鼠人数 60% 向上取整的抓捕目标即胜；截止时未达目标则鼠胜。取消不计胜负。
-- 猫每 30 秒得到存活鼠约 50 米区域线索；鼠在猫进入约 120 米范围时只收到近距预警，不收到猫坐标；被捕者只看公开状态。客户端不会收到全员精确坐标。
-- 停下扫码是抓捕动作。服务端绑定对局、鼠身份和 15 秒有效期，原子消费；最近 5 秒、精度 ≤25 米、距离 ≤50 米的 GPS 仅作辅助校验，线下仍需近距确认。
+- `pilot-0.5` 新局躲藏 60 秒、追逐 6 分钟。猫达到服务端记录的捕鼠目标即胜，截止未达目标则鼠胜，取消不计胜负。默认目标按鼠人数的 60% 向上取整，房主可在准备阶段设置目标。
+- 猫队追逐期共享 300 米内发现的鼠，鼠队全程共享 200 米内发现的猫。猫队没有某只鼠的精准点且满足全部猫的距离和定位条件时共享同一个圆。被捕者只查看公开状态。 [视野规则及回归](cat-mouse-server/README.md#试点规则-pilot-05)
+- 停下扫码是抓捕动作。服务端绑定对局、鼠身份和 15 秒有效期，并原子消费凭据。GPS 辅助校验采用最近 5 秒的位置，报告精度和双方距离均须在 50 米内。
 - 房间、会话、命令结果、事件、历史结果存 PostgreSQL；最新位置只在单进程内存。重启后进行中对局暂停，必须重新采集位置，由房主恢复。
 - REST `/api/v2` 承担可靠命令；原生 WebSocket `/api/v2/live` 推送逐人授权快照。断线降级为单飞轮询。旧 `server.js` 留作审计来源，不是启动入口，也不随发布包复制。
 - 地图页 WebSocket 断开后继续每 2 秒读取授权快照，并按退避间隔重连；正常连接每 1 秒推送一次授权快照，离页清理重试、心跳和定位。定位事件最短约 2 秒上报一次，事件缺失时约 3 秒补采样；真正的定位回调频率、精度和端到端可见延迟仍需真机验证。
@@ -249,14 +241,14 @@ node scripts/replica-interaction.cjs "$env:TEMP\cat-mouse-faithful-v2\interactio
 ## 验证
 
 ```powershell
-cd D:\cat-mouse-miniprogram\cat-mouse-server
-npm test
-cd ..
-node cat-mouse-server/v2/load60.cjs reports/2026-10-09/evidence/load60-location-fast-local.json
-powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1
+Set-Location cat-mouse-server
+npm ci
+node --test v2/range-vision.test.js v2/client.test.js v2/map-first.test.js
+Set-Location ..
+node scripts/check-package-budget.cjs
 ```
 
-自动化测试涵盖身份、权限、人数、动态码、时间、并发、可见性、数据库写失败、重启恢复和旧结果保留。60 人脚本包含每 2 秒位置上报、状态读取、WebSocket 推送及部分重连；默认仍是本地嵌入式数据库仿真，不代表真机、公网或自有服务器容量。当前证据与未执行项目见 [WORK_LOG.md](WORK_LOG.md)。部署和真机试点见 [RELEASE.md](RELEASE.md)。
+视野、客户端及包体检查可在稀疏检出中运行。完整 `npm test` 还需要历史设计、脚本和证据文件。60 人脚本使用本地嵌入式数据库模拟位置上报、状态读取和重连。真实场地和公网负载分别验收。 [测试与证据](WORK_LOG.md) · [部署与真机试点](RELEASE.md)
 
 
 ## 2026-10-13 全页字体与可配置人数

@@ -1,5 +1,7 @@
 # 猫鼠行动服务端
 
+[接手指南](HANDOFF.md)包含当前维护分支、本地启动、前端联调、视野代码入口和真机验收步骤。
+
 单进程 Express + 原生 WebSocket。`npm start` 启动 `v2/server.js`；旧 `server.js` 只供追溯审计，不再接管服务。环境变量见 `.env.example`，本地运行和试点说明见仓库根目录 `README.md` 与 `RELEASE.md`。
 
 本地默认用持久化 PGlite；生产用 `DATABASE_URL` 连接 PostgreSQL。`/health` 检查进程，`/ready` 检查数据库查询。测试身份仅在 `NODE_ENV=test` 与 `ENABLE_LOCAL_TEST_IDENTITIES=true` 同时设置时可创建；真实微信登录需要服务端持有 AppID 与密钥。
