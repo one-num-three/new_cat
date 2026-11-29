@@ -6,7 +6,7 @@ const isUuid = x => typeof x === 'string' && UUID_RE.test(x);
 class Store {
   constructor({ url, dataDir }) { this.url = url; this.dataDir = dataDir; this.embedded = !url; this.queue = Promise.resolve(); }
   async init() {
-    this.db = this.embedded ? new PGlite(this.dataDir || './data') : new Pool({ connectionString: this.url, ...(process.env.PGPASSWORD ? { password: process.env.PGPASSWORD } : {}), max: 8 });
+    this.db = this.embedded ? new PGlite(this.dataDir || './data') : new Pool({ connectionString: this.url, ...(process.env.PGPASSWORD ? { password: process.env.PGPASSWORD } : {}), max: 8, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000, query_timeout: 10000 });
     await this.query('CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id UUID NOT NULL, expires_at BIGINT NOT NULL)');
     await this.query('CREATE TABLE IF NOT EXISTS rooms (id UUID PRIMARY KEY, code TEXT UNIQUE NOT NULL, owner_id UUID NOT NULL, state JSONB NOT NULL)');
     await this.query('CREATE TABLE IF NOT EXISTS events (match_id UUID NOT NULL, seq INTEGER NOT NULL, kind TEXT NOT NULL, payload JSONB NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY(match_id, seq))');

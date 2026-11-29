@@ -13,19 +13,20 @@ async function createServer(options = {}) {
   if (localTest && env.HOST && !['127.0.0.1','localhost','::1'].includes(env.HOST)) throw new Error('LOCAL_TEST_MUST_BIND_LOOPBACK');
   const store = new Store({ url: env.DATABASE_URL, dataDir: env.DATA_DIR || './data' }); await store.init();
   const service = new Service(store, { localTest, now: options.now }); await service.recover();await tracks.purge(store,service.now());await store.purgeExpired(service.now());
-  const app = express(); app.disable('x-powered-by'); app.set('trust proxy', 'loopback'); app.use(express.json({ limit: '16kb' }));
+  const app = express(); app.disable('x-powered-by'); app.set('trust proxy', 'loopback, linklocal, uniquelocal'); app.use(express.json({ limit: '16kb' }));
+  app.use((err, _req, res, next) => { if (!err) return next(); const tooLarge = err.type === 'entity.too.large' || err.status === 413; res.status(tooLarge ? 413 : 400).json({ error: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON' }); });
   app.use((req,res,next)=>{req.requestId=crypto.randomUUID();res.set('X-Request-Id',req.requestId);if(req.path.startsWith('/api/')){res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');}const started=Date.now();res.on('finish',()=>{if(env.NODE_ENV==='test' || res.statusCode<400 && (req.method==='GET' || req.path.endsWith('/location')))return;console.log(JSON.stringify({requestId:req.requestId,method:req.method,path:req.path,status:res.statusCode,elapsedMs:Date.now()-started}));});next();});
-  const buckets=new Map(),inviteQrCache=new Map();
-  const rateLimit=(key,limit,windowMs)=>{const now=service.now(),b=buckets.get(key);if(!b||now>=b.resetAt){buckets.set(key,{count:1,resetAt:now+windowMs});return;}if(++b.count>limit){const e=new Error('RATE_LIMITED');e.code='RATE_LIMITED';throw e;}};
+  const buckets=new Map(),inviteQrCache=new Map(),MAX_BUCKETS=10000;
+  const rateLimit=(key,limit,windowMs)=>{const now=service.now(),b=buckets.get(key);if(!b||now>=b.resetAt){if(!b&&buckets.size>=MAX_BUCKETS){for(const [k,v] of buckets)if(now>=v.resetAt)buckets.delete(k);while(buckets.size>=MAX_BUCKETS)buckets.delete(buckets.keys().next().value);}buckets.set(key,{count:1,resetAt:now+windowMs});return;}if(++b.count>limit){const e=new Error('RATE_LIMITED');e.code='RATE_LIMITED';throw e;}};
   app.get('/health', (_, res) => res.json({ ok: true }));
   app.get('/ready', async (_, res) => { try { await store.query('SELECT 1'); res.json({ ready: true }); } catch { res.status(503).json({ ready: false }); } });
-  app.get('/api/version', (_, res) => res.json({ version:'0.6.1',rulesVersion:'pilot-0.3',supportedRuleVersions:['pilot-0.2','pilot-0.3'],capabilities:{nativeMapVenues:true,mapCalibration:true,customTeams:true,multiVenueMaps:true,polygonVenues:true,mapCatalog:true,roomInvites:true,createCommands:true,captureProtocol:'capture-v1',lateJoin:'reinforce-v2',dynamicCaptureTarget:'joined-mice-60-v1',roundReadiness:'fresh-v1',snapshotViewer:true,matchBoundLocation:true,mouseTeamVision:'vision-share-v1',trackExport:'tracks-v1',trackHighlights:'track-highlights-v1'} }));
+  app.get('/api/version', (_, res) => res.json({ version:'0.6.1',rulesVersion:'pilot-0.3',supportedRuleVersions:['pilot-0.2','pilot-0.3'],capabilities:{nativeMapVenues:true,mapCalibration:true,customTeams:true,lobbyTeamEdit:true,deleteRoom:true,customTarget:true,multiVenueMaps:true,polygonVenues:true,mapCatalog:true,roomInvites:true,createCommands:true,captureProtocol:'capture-v1',lateJoin:'reinforce-v2',dynamicCaptureTarget:'joined-mice-60-v1',roundReadiness:'fresh-v1',snapshotViewer:true,matchBoundLocation:true,mouseTeamVision:'vision-share-v1',trackExport:'tracks-v1',trackHighlights:'track-highlights-v1'} }));
   app.get('/api/v2/maps',(_,res)=>res.json(maps.list()));
   const route = fn => async (req, res) => { try { res.json(await fn(req)); } catch (e) { const raw = e.code || e.message || 'INTERNAL',code=/^[A-Z0-9_]+$/.test(raw)?raw:'INTERNAL'; if(code==='INTERNAL'&&env.NODE_ENV!=='test')console.error(JSON.stringify({requestId:req.requestId,error:e?.code||e?.name||'Error',message:String(e?.message||'').slice(0,160)})); res.status(code === 'UNAUTHENTICATED' ? 401 : code === 'FORBIDDEN' || code === 'NOT_MEMBER' ? 403 : code === 'RATE_LIMITED' ? 429 : code === 'INTERNAL' ? 500 : 400).json({ error: code }); } };
   const auth = async req => { const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1]; const id = await store.session(token); if (!id) { const e = new Error('UNAUTHENTICATED'); e.code = 'UNAUTHENTICATED'; throw e; } service.touch(id); return id; };
   app.post('/api/v2/session/test', route(async req => { if (!localTest) throw new Error('FORBIDDEN'); return store.createSession(); }));
   app.post('/api/v2/session/wechat', route(async req => {
-    rateLimit('wx:' + (req.ip || 'unknown'), 20, 60000);
+    rateLimit('wx:' + (req.ip || 'unknown'), 120, 60000);
     if (!env.WECHAT_APP_ID || !env.WECHAT_APP_SECRET || typeof req.body?.code !== 'string' || !/^[A-Za-z0-9_-]{4,128}$/.test(req.body.code)) throw new Error('LOGIN_UNAVAILABLE');
     const q = new URLSearchParams({ appid: env.WECHAT_APP_ID, secret: env.WECHAT_APP_SECRET, js_code: req.body.code, grant_type: 'authorization_code' });
     const r = await fetch('https://api.weixin.qq.com/sns/jscode2session?' + q, { signal: AbortSignal.timeout(5000) });
@@ -42,7 +43,7 @@ async function createServer(options = {}) {
     return { loggedOut: true };
   }));
   app.post('/api/v2/rooms', route(async req => { const actor = await auth(req); rateLimit('create:' + actor, 15, 60000); return service.create(actor, req.body); }));
-  app.post('/api/v2/rooms/:id/join', route(async req => service.join(req.params.id, await auth(req), req.body?.nickname)));
+  app.post('/api/v2/rooms/:id/join', route(async req => { const actor = await auth(req); rateLimit('join:' + actor, 60, 60000); return service.join(req.params.id, actor, req.body?.nickname); }));
   app.get('/api/v2/rooms/:id', route(async req => service.read(req.params.id, await auth(req))));
   app.get('/api/v2/rooms/:id/invite',route(async req=>{
     const actor=await auth(req);rateLimit('invite:'+actor,30,60000);
@@ -55,8 +56,9 @@ async function createServer(options = {}) {
   app.put('/api/v2/rooms/:id/calibration',route(async req=>service.calibrate(req.params.id,await auth(req),req.body)));
   app.put('/api/v2/rooms/:id/venue',route(async req=>service.setVenue(req.params.id,await auth(req),req.body)));
   app.put('/api/v2/rooms/:id/settings',route(async req=>service.setSettings(req.params.id,await auth(req),req.body)));
-  app.get('/api/v2/matches/:id/tracks',route(async req=>service.exportTracks(req.params.id,await auth(req),req.query.scope||'self')));
-  app.post('/api/v2/rooms/:id/location', route(async req => service.location(req.params.id, await auth(req), req.body)));
+  app.put('/api/v2/rooms/:id/teams',route(async req=>{const actor=await auth(req);rateLimit('teams:'+actor,30,60000);return service.setTeams(req.params.id,actor,req.body);}));
+  app.get('/api/v2/matches/:id/tracks',route(async req=>{const actor=await auth(req);rateLimit('tracks:'+actor,30,60000);return service.exportTracks(req.params.id,actor,req.query.scope||'self');}));
+  app.post('/api/v2/rooms/:id/location', route(async req => { const actor = await auth(req); rateLimit('loc:' + actor, 180, 60000); return service.location(req.params.id, actor, req.body); }));
   app.post('/api/v2/rooms/:id/ready', route(async req => service.ready(req.params.id, await auth(req), req.body?.ready)));
   app.post('/api/v2/rooms/:id/start', route(async req => service.start(req.params.id, await auth(req))));
   app.post('/api/v2/rooms/:id/token', route(async req => {
@@ -65,12 +67,18 @@ async function createServer(options = {}) {
     const png = await require('qrcode').toBuffer(JSON.stringify(qr.capture(data)), { type: 'png', margin: 3, width: 360 });
     return { ...data,serverTime:service.now(),qrPngBase64: png.toString('base64') };
   }));
-  app.post('/api/v2/rooms/:id/capture', route(async req => service.capture(req.params.id, await auth(req), req.body)));
+  app.post('/api/v2/rooms/:id/capture', route(async req => { const actor = await auth(req); rateLimit('capture:' + actor, 60, 60000); return service.capture(req.params.id, actor, req.body); }));
   app.post('/api/v2/rooms/:id/pause', route(async req => service.pause(req.params.id, await auth(req), req.body?.reason)));
   app.post('/api/v2/rooms/:id/resume', route(async req => service.resume(req.params.id, await auth(req))));
   app.post('/api/v2/rooms/:id/cancel', route(async req => service.cancel(req.params.id, await auth(req))));
   app.post('/api/v2/rooms/:id/kick', route(async req => service.kick(req.params.id, await auth(req), req.body?.playerId)));
   app.post('/api/v2/rooms/:id/leave', route(async req => service.leave(req.params.id, await auth(req))));
+  app.delete('/api/v2/rooms/:id', route(async req => {
+    const actor = await auth(req);
+    const res = await service.deleteRoom(req.params.id, actor);
+    for (const ws of wss.clients) if (ws.roomId === res.roomId) try { ws.close(1000, 'room deleted'); } catch {}
+    return { deleted: true };
+  }));
   app.get('/api/v2/matches/:id/result', route(async req => {
     const actor=await auth(req);
     if(!isUuid(req.params.id))throw Error('RESULT_NOT_FOUND');
@@ -81,21 +89,35 @@ async function createServer(options = {}) {
   }));
   app.use((req,res)=>res.status(404).json({error:'NOT_FOUND'}));
   const server = http.createServer(app), wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  server.headersTimeout = 15000; server.requestTimeout = 15000; server.keepAliveTimeout = 5000;
   server.on('upgrade', async (req, socket, head) => {
+    socket.on('error', () => { try { socket.destroy(); } catch {} });
+    const upTimer = setTimeout(() => { try { socket.destroy(); } catch {} }, 10000);
+    upTimer.unref?.();
     try {
+      if (wss.clients.size >= (Number(env.MAX_WS_CLIENTS) || 1000)) throw Error();
       const origin = req.headers.origin;
-      if (origin && !/^https:\/\/servicewechat\.com(?:\/|$)|^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$|^https:\/\/seu-link\.fit(?::\d+)?$/i.test(origin)) throw Error();
+      const originOk = !origin || (env.ALLOWED_ORIGIN && origin === env.ALLOWED_ORIGIN) || /^https:\/\/servicewechat\.com(?:\/|$)|^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$|^https:\/\/seu-link\.fit(?::\d+)?$/i.test(origin);
+      if (!originOk) throw Error();
       const url = new URL(req.url, 'http://localhost'); if (url.pathname !== '/api/v2/live') throw Error();
       const token=/^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1];
       const actor = await store.session(token), roomId = url.searchParams.get('room');
       if (!actor || !roomId) throw Error();
+      rateLimit('ws:' + actor, 60, 60000);
       const existing = [...wss.clients].filter(c => c.actor === actor && c.readyState === 1);
       while (existing.length >= 3) { try { existing.shift().close(1008, 'too many connections'); } catch {} }
       await service.read(roomId, actor);
+      if (socket.destroyed) return;
       wss.handleUpgrade(req, socket, head, ws => { ws.actor = actor; ws.roomId = roomId; ws.token=token; wss.emit('connection', ws); });
-    } catch { socket.destroy(); }
+    } catch { try { socket.destroy(); } catch {} }
+    finally { clearTimeout(upTimer); }
   });
-  wss.on('connection', ws => { service.touch(ws.actor); ws.on('message', raw => { if(raw.length<=16&&raw.toString()==='PING'){service.touch(ws.actor);ws.send('PONG');} }); ws.send(JSON.stringify({ type: 'CONNECTED' })); });
+  wss.on('connection', ws => {
+    ws.on('error', () => { try { ws.terminate(); } catch {} });
+    service.touch(ws.actor);
+    ws.on('message', raw => { if(raw.length<=16&&raw.toString()==='PING'){service.touch(ws.actor);if(ws.readyState===1)ws.send('PONG');} });
+    if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'CONNECTED' }));
+  });
   let pushing=false;
   const timer = setInterval(async () => {
     if(pushing)return;pushing=true;
@@ -130,7 +152,10 @@ async function createServer(options = {}) {
     if (ticking) return; ticking = true;
     try {
       const rows = await store.query("SELECT id,owner_id FROM rooms WHERE state->'match' IS NOT NULL AND state->'match'->>'phase' NOT IN ('FINISHED','CANCELLED')");
-      for (const room of rows.rows) await service.advanceRoom(room.id, room.owner_id);
+      for (const room of rows.rows) {
+        try { await service.advanceRoom(room.id, room.owner_id); }
+        catch (e) { if (env.NODE_ENV !== 'test') console.error('room clock error', room.id, e?.code || e?.message); }
+      }
       const now = service.now();
       for (const [k, b] of buckets) if (now >= b.resetAt) buckets.delete(k);
       if(now-lastTrackPurge>=3600000){await tracks.purge(store,now);await store.purgeExpired(now);service.pruneMemory();lastTrackPurge=now;}

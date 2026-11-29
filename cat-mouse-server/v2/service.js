@@ -23,10 +23,10 @@ class Service {
   }
   async create(actor, input) {
     if(!input||typeof input!=='object'||Array.isArray(input))fail('INVALID_CONFIG');
-    const keys = Object.keys(input); if (keys.some(k => !['total', 'cats', 'mice', 'venue', 'nickname', 'mapId', 'venueFormat','commandId','mapRevision'].includes(k))) fail('INVALID_CONFIG');
+    const keys = Object.keys(input); if (keys.some(k => !['total', 'cats', 'mice', 'target', 'venue', 'nickname', 'mapId', 'venueFormat','commandId','mapRevision'].includes(k))) fail('INVALID_CONFIG');
     if(input.commandId!==undefined&&!validUuid(input.commandId))fail('INVALID_COMMAND');
-    const custom = keys.includes('cats') || keys.includes('mice');
-    const rules = preset(input.total, this.localTest, custom ? {cats:input.cats,mice:input.mice} : undefined);
+    const custom = keys.includes('cats') || keys.includes('mice') || keys.includes('target');
+    const rules = preset(input.total, this.localTest, custom ? {cats:input.cats,mice:input.mice,...(input.target!==undefined?{target:input.target}:{})} : undefined);
     const v = input.venue;
     if (!v) fail('INVALID_VENUE');
     if(Object.prototype.hasOwnProperty.call(v,'boundary')&&input.venueFormat!=='polygon-v1'||input.venueFormat!==undefined&&input.venueFormat!=='polygon-v1')fail('INVALID_CONFIG');
@@ -71,7 +71,7 @@ class Service {
   }
   async setVenue(id,actor,input){let changed;const result=await this.mutate(id,actor,room=>{
     if(room.owner_id!==actor)fail('FORBIDDEN');
-    if(!input||Object.keys(input).some(k=>!['commandId','expectedVersion','venue','mapRevision'].includes(k))||!validUuid(input.commandId))fail('INVALID_COMMAND');
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['commandId','expectedVersion','venue','mapRevision'].includes(k))||!validUuid(input.commandId))fail('INVALID_COMMAND');
     const digest=hash(JSON.stringify({expectedVersion:input.expectedVersion,venue:input.venue,mapRevision:input.mapRevision})),prior=(room.state.venueCommands||[]).find(c=>c.id===input.commandId);
     if(prior){if(prior.digest!==digest)fail('COMMAND_CONFLICT');return prior.result;}
     if(room.state.match&&!terminal(room.state.match))fail('IN_PROGRESS');
@@ -90,7 +90,7 @@ class Service {
   async calibrate(id,actor,input){return this.mutate(id,actor,async room=>{
     if(room.owner_id!==actor)fail('FORBIDDEN');
     if(room.state.venue.mapId==='native-gcj02-v1')fail('CALIBRATION_IMAGE_OR_CRS');
-    if(!input||Object.keys(input).some(k=>!['commandId','expectedVersion','imageId','imageSha256','crs','points'].includes(k))||!validUuid(input.commandId))fail('INVALID_CALIBRATION');
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['commandId','expectedVersion','imageId','imageSha256','crs','points'].includes(k))||!validUuid(input.commandId))fail('INVALID_CALIBRATION');
     if(input.imageId!==(room.state.venue.mapId||'xuanwu-v4'))fail('CALIBRATION_IMAGE_OR_CRS');
     const digest=hash(JSON.stringify({expectedVersion:input.expectedVersion,imageId:input.imageId,imageSha256:input.imageSha256,crs:input.crs,points:input.points}));
     const prior=(room.state.calibrationCommands||[]).find(x=>x.id===input.commandId);
@@ -129,7 +129,9 @@ class Service {
           s.rules={...s.rules,total:s.members.length,cats:cats+(role==='cat'?1:0),mice:m.participants.filter(p=>p.role==='mouse').length};
           // Count every admitted mouse once, including captured/left/joining players.
           // Disconnecting or rejoining must never lower or repeatedly grow the target.
-          m.targetMouseCount=s.rules.mice;m.target=targetFor(m.targetMouseCount);
+          const ratio=Number.isFinite(m.targetRatio)&&m.targetRatio>0?m.targetRatio:0.6;
+          m.targetMouseCount=s.rules.mice;
+          m.target=Math.max(m.target,Math.min(m.targetMouseCount,Math.ceil(m.targetMouseCount*ratio-1e-9)));
           await this.event(db,m,'JOIN',{playerId:actor,role,previousTarget,target:m.target,cats:s.rules.cats,mice:s.rules.mice});
         }
         await this.store.save(db, room);
@@ -166,19 +168,33 @@ class Service {
     const m = unlocked?.state?.match;
     if (!m || terminal(m)) return;
     if (this.needsTick(unlocked) || (m.phase !== 'PAUSED' && this.now() - (m.lastTickAt || 0) >= 5000)) {
-      const actor = unlocked.owner_id || ownerId;
-      return this.mutate(id, actor, room => this.view(room, actor));
+      const actor = unlocked.state.members.find(p => p.id === unlocked.owner_id)?.id || unlocked.state.members[0]?.id || unlocked.owner_id || ownerId;
+      if (!actor) return;
+      try { return await this.mutate(id, actor, room => this.view(room, actor)); }
+      catch (e) { if (e?.code === 'ROOM_NOT_FOUND' || e?.code === 'NOT_MEMBER') return; throw e; }
     }
   }
   async setSettings(id,actor,input){return this.mutate(id,actor,async(room,db)=>{
     if(room.owner_id!==actor)fail('FORBIDDEN');
-    if(!input||Object.keys(input).some(k=>!['commandId','expectedVersion','mouseTeamVision'].includes(k))||!validUuid(input.commandId)||typeof input.mouseTeamVision!=='boolean')fail('INVALID_CONFIG');
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['commandId','expectedVersion','mouseTeamVision'].includes(k))||!validUuid(input.commandId)||typeof input.mouseTeamVision!=='boolean')fail('INVALID_CONFIG');
     const digest=hash(JSON.stringify({expectedVersion:input.expectedVersion,mouseTeamVision:input.mouseTeamVision})),scope='room-settings:'+room.id;
     const prior=await this.receipt(db,scope,actor,input.commandId,digest);if(prior)return prior;
     if(room.state.match&&!terminal(room.state.match))fail('IN_PROGRESS');
     if(input.expectedVersion!==room.state.version)fail('VERSION_CONFLICT');
     room.state.settings={mouseTeamVision:input.mouseTeamVision};room.state.members.forEach(p=>{p.ready=false;});room.state.version++;
     const result={settings:room.state.settings,version:room.state.version};await this.saveReceipt(db,scope,actor,input.commandId,digest,result);return result;
+  });}
+  async setTeams(id,actor,input){return this.mutate(id,actor,async(room,db)=>{
+    if(room.owner_id!==actor)fail('FORBIDDEN');
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['commandId','expectedVersion','total','cats','mice','target'].includes(k))||!validUuid(input.commandId))fail('INVALID_CONFIG');
+    const digest=hash(JSON.stringify({expectedVersion:input.expectedVersion,total:input.total,cats:input.cats,mice:input.mice,target:input.target})),scope='room-teams:'+room.id;
+    const prior=await this.receipt(db,scope,actor,input.commandId,digest);if(prior)return prior;
+    if(room.state.match&&!terminal(room.state.match))fail('IN_PROGRESS');
+    if(input.expectedVersion!==room.state.version)fail('VERSION_CONFLICT');
+    const rules=preset(input.total,false,{cats:input.cats,mice:input.mice,...(input.target!==undefined?{target:input.target}:{})});
+    if(rules.total<room.state.members.length)fail('BELOW_ROSTER');
+    room.state.rules=rules;room.state.baseRules=structuredClone(rules);room.state.version++;
+    const result={rules:room.state.rules,version:room.state.version};await this.saveReceipt(db,scope,actor,input.commandId,digest,result);return result;
   });}
   exportTracks(matchId,actor,scope='self'){return tracks.read(this.store,matchId,actor,scope,this.now());}
   view(room, actor) {
@@ -207,7 +223,8 @@ class Service {
     let committed;
     return this.mutate(id, actor, async (room, db) => {
       this.touch(actor);
-      const { lat, lng, accuracy, sampledAt, sampleSeq, coordinateSystem } = input || {};
+      if (!input || typeof input !== 'object' || Array.isArray(input)) fail('INVALID_LOCATION');
+      const { lat, lng, accuracy, sampledAt, sampleSeq, coordinateSystem } = input;
       const tracking=()=>{const m=room.state.match,p=m?.participants.find(p=>p.id===actor);return {matchId:m?.id||null,phase:m?.phase||null,status:p?.status||null,serverTime:this.now(),version:room.state.version,endsAt:m?.endsAt||null};};
       if(input?.matchId!==undefined){const m=room.state.match,p=m?.participants.find(p=>p.id===actor);if(!m||m.id!==input.matchId||terminal(m)||!['active','joining'].includes(p?.status))return {accepted:false,warning:'TRACKING_STOPPED',tracking:tracking()};}
       if (room.state.match && !terminal(room.state.match) && room.state.match.participants.find(p=>p.id===actor)?.status==='captured') fail('CAPTURED');
@@ -255,8 +272,10 @@ class Service {
     for (let i = shuffled.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
     const previousCats=new Set(s.match?.participants.filter(p=>p.role==='cat').map(p=>p.id)||[]);
     const rotated=[...shuffled.filter(p=>!previousCats.has(p.id)),...shuffled.filter(p=>previousCats.has(p.id))];
-    const now = this.now(), m = { id: crypto.randomUUID(), phase: 'HIDING', endsAt: now + s.rules.hidingMs, lastTickAt:now, participants: rotated.map((p, i) => ({ id: p.id, role: i < s.rules.cats ? 'cat' : 'mouse', status: 'active' })), target: targetFor(s.rules.mice), captured: 0, eventSeq: 0, publicEvents: [], tokens: {}, usedTokens: {}, pauseUsedMs: 0 };
-    m.startedAt=now;m.trackVersion='tracks-v1';m.trackSegment=0;m.settings=structuredClone(s.settings||{mouseTeamVision:false});m.venue=structuredClone(s.venue);m.mapCalibration=structuredClone(s.mapCalibration||null);m.initialTeams={cats:s.rules.cats,mice:s.rules.mice};m.joinPolicy='reinforce-v2';m.targetMouseCount=s.rules.mice;s.match = m; s.history.push(m.id); s.version++; await this.event(db, m, 'START', { phase: m.phase }); return this.view(room, actor);
+    const initialTarget = Number.isInteger(s.rules.target) && s.rules.target >= 1 && s.rules.target <= s.rules.mice ? s.rules.target : targetFor(s.rules.mice);
+    const targetRatio = Number.isInteger(s.rules.target) && s.rules.target !== targetFor(s.rules.mice) ? initialTarget / s.rules.mice : 0.6;
+    const now = this.now(), m = { id: crypto.randomUUID(), phase: 'HIDING', endsAt: now + s.rules.hidingMs, lastTickAt:now, participants: rotated.map((p, i) => ({ id: p.id, role: i < s.rules.cats ? 'cat' : 'mouse', status: 'active' })), target: initialTarget, targetRatio, captured: 0, eventSeq: 0, publicEvents: [], tokens: {}, usedTokens: {}, pauseUsedMs: 0 };
+    m.startedAt=now;m.trackVersion='tracks-v1';m.trackSegment=0;m.settings=structuredClone(s.settings||{mouseTeamVision:false});m.venue=structuredClone(s.venue);m.mapCalibration=structuredClone(s.mapCalibration||null);m.initialTeams={cats:s.rules.cats,mice:s.rules.mice};m.joinPolicy='reinforce-v2';m.targetMouseCount=s.rules.mice;s.match = m; s.history.push(m.id); if (s.history.length > 50) s.history = s.history.slice(-50); s.version++; await this.event(db, m, 'START', { phase: m.phase }); return this.view(room, actor);
   }); }
   async event(db, m, kind, payload) { if(kind==='PAUSE'||kind==='RESUME')m.trackSegment=(m.trackSegment||0)+1;m.eventSeq++; const e = { seq: m.eventSeq, kind, payload, at: this.now() }; m.publicEvents.push(e); if(m.publicEvents.length>32)m.publicEvents=m.publicEvents.slice(-32); await db.query('INSERT INTO events VALUES ($1,$2,$3,$4,$5)', [m.id, e.seq, kind, JSON.stringify(payload), e.at]); }
   async settleDepletedTeams(room, db) {
@@ -317,12 +336,13 @@ class Service {
   }); }
   async capture(id, actor, input) { return this.mutate(id, actor, async (room, db) => {
     const m = room.state.match; if (!m) fail('NO_MATCH');
-    const commandId = input?.commandId; if (!validUuid(commandId)) fail('INVALID_COMMAND');
+    if (!input || typeof input !== 'object' || Array.isArray(input)) fail('INVALID_COMMAND');
+    const commandId = input.commandId; if (!validUuid(commandId)) fail('INVALID_COMMAND');
     const digest=hash(JSON.stringify({matchId:input.matchId,token:input.token})),scope='capture:'+m.id;
     const receipt=await this.receipt(db,scope,actor,commandId,digest);if(receipt)return receipt;
     const prior = await db.query('SELECT result FROM commands WHERE match_id=$1 AND actor_id=$2 AND command_id=$3', [m.id, actor, commandId]);
     if (prior.rows[0]) return prior.rows[0].result;
-    if (input.matchId !== m.id || typeof input.token !== 'string') fail('INVALID_TOKEN');
+    if (input.matchId !== m.id || typeof input.token !== 'string' || !input.token || input.token.length > 128) fail('INVALID_TOKEN');
     if (m.phase !== 'CHASING' || this.now()>=m.endsAt) fail('NOT_CHASING');
     const cat = m.participants.find(p => p.id === actor); if (cat?.role !== 'cat' || cat.status !== 'active') fail('FORBIDDEN');
     const tokenHash=hash(input.token);
@@ -367,8 +387,26 @@ class Service {
     if (base && s.rules.total > base.total) {
       const total = Math.max(base.total, s.members.length);
       const cats = Math.max(1, Math.min(total - 1, Math.round(total * base.cats / base.total)));
-      s.rules = { ...s.rules, total, cats, mice: total - cats };
+      const mice = total - cats;
+      const target = base.target && base.mice ? Math.max(1, Math.min(mice, Math.ceil(mice * base.target / base.mice - 1e-9))) : targetFor(mice);
+      s.rules = { ...s.rules, total, cats, mice, ...(s.rules.target !== undefined ? { target } : {}) };
     }
+  }
+  async deleteRoom(id, actor) {
+    let deleted;
+    return this.mutate(id, actor, async (room, db) => {
+      if (room.owner_id !== actor) fail('FORBIDDEN');
+      if (room.state.match && !terminal(room.state.match)) fail('IN_PROGRESS');
+      deleted = { id: room.id, members: room.state.members.map(p => p.id) };
+      room._deleted = true;
+      await db.query('DELETE FROM rooms WHERE id=$1', [room.id]);
+      return { deleted: true, roomId: room.id };
+    }, () => {
+      if (deleted) for (const memberId of deleted.members) {
+        this.positions.delete(positionKey(deleted.id, memberId));
+        this.outside.delete(positionKey(deleted.id, memberId));
+      }
+    });
   }
   async kick(id, actor, targetId) {
     let kickedRoomId;

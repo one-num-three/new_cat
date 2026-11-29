@@ -4,9 +4,11 @@ const targetFor = mice => Math.ceil(mice * .6);
 function preset(n, localTest = false, teams) {
   if (teams !== undefined) {
     if (!Number.isInteger(n) || n < 2 || n > 60) throw new Error('INVALID_PRESET');
-    const { cats, mice } = teams;
+    const { cats, mice, target: customTarget } = teams;
     if (!Number.isInteger(cats) || !Number.isInteger(mice) || cats < 1 || mice < 1 || cats + mice !== n) throw new Error('INVALID_TEAMS');
-    return { ...RULES, version:'pilot-0.3', total:n, cats, mice };
+    if (customTarget !== undefined && (!Number.isInteger(customTarget) || customTarget < 1 || customTarget > mice)) throw new Error('INVALID_TARGET');
+    const target = customTarget !== undefined ? customTarget : targetFor(mice);
+    return { ...RULES, version:'pilot-0.3', total:n, cats, mice, target };
   }
   if (!Number.isInteger(n) || !(n >= 6 && n <= 12 || localTest && n === 2)) throw new Error('INVALID_PRESET');
   return { total: n, cats: n === 2 ? 1 : catsFor(n), mice: n - (n === 2 ? 1 : catsFor(n)), ...RULES };

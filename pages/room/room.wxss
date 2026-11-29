@@ -32,76 +32,28 @@ page{
   box-sizing:border-box;
 }
 
-.createBody{
+.createBody,.readyBody{
   flex:1;
   min-height:0;
-  padding:6rpx 22rpx 0;
+  width:100%;
   display:flex;
   flex-direction:column;
+  box-sizing:border-box;
   overflow:hidden;
-  box-sizing:border-box;
 }
 
-.createMain{
-  flex:1;
-  min-height:0;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
+.createBody{
+  padding:10rpx 22rpx 10rpx;
   gap:10rpx;
-  padding:4rpx 0 4rpx;
-  box-sizing:border-box;
+  justify-content:space-between;
 }
 
-.readyScroll{
-  flex:1;
-  min-height:0;
-  width:100%;
-  height:100%;
+.readyBody{
+  padding:8rpx 20rpx 8rpx;
+  gap:8rpx;
 }
 
-.readyInner{
-  min-height:100%;
-  padding:8rpx 22rpx 0;
-  display:flex;
-  flex-direction:column;
-  box-sizing:border-box;
-}
-
-.readyMainStack{
-  flex:1;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  gap:18rpx;
-  padding:8rpx 0 10rpx;
-  box-sizing:border-box;
-}
-
-.roomFenceDock{
-  flex:none;
-  display:flex;
-  flex-direction:column;
-  line-height:0;
-  font-size:0;
-  pointer-events:none;
-  margin-top:0;
-}
-
-.roomFenceDock .sdvMeadowFooter{
-  display:block;
-  width:100%;
-  margin-top:0;
-  flex:none;
-}
-
-.readyInner .meadowFooterStage{
-  margin-top:0;
-  flex:none;
-  padding-top:12px;
-}
-
-.createHeroCard{
+.createHeroCard,.readyHeroCard{
   flex:0 1 auto;
   min-height:0;
   display:flex;
@@ -112,60 +64,70 @@ page{
 
 .createHeroMedia{
   flex:0 1 auto;
-  min-height:42px;
-  max-height:calc((var(--vh,100vh) - var(--nav-height,64px)) * 0.17);
+  min-height:44px;
+  max-height:calc((var(--vh,100vh) - var(--nav-height,64px)) * 0.145);
   overflow:hidden;
   display:flex;
   align-items:center;
 }
 
-.createHeroImg{
+.readyHeroMedia{
+  flex:0 1 auto;
+  min-height:44px;
+  max-height:calc((var(--vh,100vh) - var(--nav-height,64px)) * 0.128);
+  overflow:hidden;
+  display:flex;
+  align-items:flex-end;
+}
+
+.createHeroImg,.readyHeroImg{
   flex:none;
   display:block;
   width:100%;
-  aspect-ratio:750 / 234!important;
+  aspect-ratio:375 / 117!important;
   height:auto!important;
   image-rendering:pixelated;
 }
 
-.stepCard,.inviteCard,.rosterCard{
-  padding:10rpx 12rpx;
-  display:flex;
-  flex-direction:column;
-  gap:12rpx;
-}
-
-.createMain .stepCard{
+.stepCard,.inviteCard,.ruleSummaryCard,.rosterCard{
   flex:none;
-  padding:8rpx 10rpx;
-  gap:8rpx;
-}
-
-.createMain .presetRow .sdvPill{
-  min-height:32px;
-  padding:4px 6px;
-}
-
-.summaryRibbon{
-  padding:8rpx 12rpx;
-  background:rgba(251,227,176,.92);
-  border:2px solid #7b3c14;
-  border-radius:0;
-  box-shadow:inset 0 1px 0 #fff3d6;
+  padding:12rpx 14rpx;
   display:flex;
   flex-direction:column;
+  gap:10rpx;
+}
+
+.inviteCard,.ruleSummaryCard{
+  padding:6rpx 12rpx;
+  gap:6rpx;
+}
+
+.createBody .stepCard{
+  padding:10rpx 14rpx;
   gap:8rpx;
-  box-sizing:border-box;
+}
+
+.venueStepCard{
+  flex:0 1 auto;
+  min-height:0;
+  max-height:none;
+}
+
+.venueStepCard .venuePreviewRow{
+  flex:none;
+  min-height:0;
+  align-items:stretch;
 }
 
 .createParamBar{
+  margin-top:0;
   flex:none;
   display:flex;
   align-items:center;
   justify-content:center;
   flex-wrap:wrap;
   gap:2rpx;
-  padding:2rpx 8rpx;
+  padding:4rpx 10rpx;
   text-align:center;
   font-size:calc(23rpx * var(--font-scale,1));
   line-height:1.35;
@@ -175,7 +137,7 @@ page{
 .createParamBtn{
   width:100%!important;
   margin:0;
-  min-height:30px;
+  min-height:32px;
 }
 
 .createParamBtn::after{border:0}
@@ -190,62 +152,12 @@ page{
   line-height:1.25;
 }
 
-.sdvInfoChipTap{
-  border-color:#4a943b;
-}
-
 .stepHeader,.inviteTopRow,.rosterHeading,.summaryHead{
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:10rpx;
   flex-wrap:wrap;
-}
-
-.presetRow{margin:0}
-
-.teamSpriteStrip{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10rpx;
-  padding:5rpx 8px;
-  background:#fff2d4;
-  border:2px solid #b58447;
-  border-radius:0;
-  box-shadow:inset 0 2px 0 #fff9e8;
-}
-
-.teamSpriteGroup{
-  display:flex;
-  align-items:center;
-  gap:8rpx;
-  flex:1;
-  min-width:0;
-}
-
-.teamSpriteItem{
-  display:flex;
-  align-items:center;
-  gap:6rpx;
-  flex:none;
-  min-width:0;
-}
-
-.teamSpriteIcon{
-  width:38rpx;
-  height:38rpx;
-  flex:none;
-}
-
-.teamSpriteText{
-  font-size:calc(25rpx * var(--font-scale,1));
-  color:#332012;
-  white-space:nowrap;
-}
-
-.customIconBtn{
-  flex:none;
 }
 
 .teamInputs{
@@ -255,20 +167,46 @@ page{
 }
 
 .teamField{
-  position:relative;
   min-width:0;
 }
 
-.teamField text{
-  display:block;
-  font-size:calc(24rpx * var(--font-scale,1));
-  margin-bottom:6rpx;
-  color:#5e4c3c;
+.teamFieldHead{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5rpx;
+  margin-bottom:4rpx;
+  min-height:26rpx;
 }
 
-.teamField input{
+.teamFieldIcon{
+  width:28rpx;
+  height:28rpx;
+  flex:none;
+  image-rendering:pixelated;
+}
+
+.teamFieldTitle{
+  font-size:calc(24rpx * var(--font-scale,1));
+  color:#3b1d0b;
+  white-space:nowrap;
+}
+
+.teamFieldSub{
+  font-size:calc(20rpx * var(--font-scale,1));
+  color:#7c522b;
+  white-space:nowrap;
+}
+
+.teamInputBox{
+  position:relative;
   width:100%;
-  height:40px;
+  height:34px;
+}
+
+.teamInputBox input{
+  width:100%;
+  height:34px;
   border:2px solid #4f2710;
   border-radius:0;
   background:#fff3d6;
@@ -276,25 +214,151 @@ page{
   text-align:center;
   font-family:CatMouseFusionUI,ParkReplicaUI,sans-serif;
   font-weight:400;
-  font-size:20px;
+  font-size:18px;
   color:transparent;
 }
 
-.teamField input.editing{color:#332012}
+.teamInputBox input.editing{color:#332012}
 
-.teamField .teamValue{
+.teamInputBox .teamValue{
   position:absolute;
+  top:2px;
   left:2px;
   right:2px;
   bottom:2px;
-  height:36px;
-  line-height:36px;
-  margin:0;
+  line-height:30px;
   text-align:center;
   font-family:CatMouseFusionUI,ParkReplicaUI,sans-serif;
-  font-size:20px;
+  font-size:18px;
   color:#332012;
   pointer-events:none;
+}
+
+.teamInputBox .teamPlaceholder{
+  font-size:calc(24rpx * var(--font-scale,1));
+  color:#8c6b43;
+}
+
+.teamSuggestBar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8rpx;
+  padding:6rpx 10rpx;
+  background:#fff2d4;
+  border:2px solid #b58447;
+  border-radius:0;
+  box-shadow:inset 0 2px 0 #fff9e8;
+}
+
+.teamSuggestCopy{
+  flex:1 1 118px;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:2rpx;
+}
+
+.teamSuggestLabel{
+  font-size:calc(20rpx * var(--font-scale,1));
+  line-height:1.25;
+  color:#7c522b;
+}
+
+.teamSuggestRange{
+  font-size:calc(22rpx * var(--font-scale,1));
+  line-height:1.25;
+  color:#3b1d0b;
+}
+
+.teamSuggestBtns{
+  display:flex;
+  align-items:center;
+  gap:6rpx;
+  flex:none;
+  flex-wrap:nowrap;
+}
+
+.teamFillBtn,.teamTestBtn{
+  min-height:28px;
+  padding:2px 6px;
+  font-size:calc(20rpx * var(--font-scale,1));
+  white-space:nowrap;
+}
+
+.targetControlRow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8rpx;
+  padding:6rpx 10rpx;
+  background:#fff2d4;
+  border:2px solid #b58447;
+  border-radius:0;
+  box-shadow:inset 0 2px 0 #fff9e8;
+}
+
+.targetControlInfo{
+  flex:1 1 92px;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:2rpx;
+}
+
+.targetControlLabel{
+  font-size:calc(23rpx * var(--font-scale,1));
+  line-height:1.25;
+  color:#3b1d0b;
+}
+
+.targetControlHint{
+  font-size:calc(19rpx * var(--font-scale,1));
+  line-height:1.25;
+  color:#7c522b;
+}
+
+.targetStepper{
+  display:flex;
+  align-items:center;
+  gap:5rpx;
+  flex:none;
+  flex-wrap:nowrap;
+}
+
+.targetStepBtn{
+  width:28px!important;
+  min-width:28px;
+  height:28px;
+  min-height:28px;
+  padding:0!important;
+  font-size:16px;
+  line-height:1;
+}
+
+.targetInputBox{
+  width:44px;
+  height:28px;
+  flex:none;
+}
+
+.targetInputBox input{
+  height:28px;
+  font-size:16px;
+}
+
+.targetInputBox .teamValue{
+  line-height:24px;
+  font-size:16px;
+}
+
+.targetResetBtn{
+  min-height:28px;
+  padding:2px 6px;
+  font-size:calc(20rpx * var(--font-scale,1));
+  white-space:nowrap;
 }
 
 .roomInlineError,.roomError{flex:none;margin:0}
@@ -306,8 +370,8 @@ page{
   display:flex;
   align-items:center;
   gap:8rpx;
-  min-height:36px;
-  padding:4px 10px;
+  min-height:32px;
+  padding:3px 10px;
   background:#fff3d6;
   border:2px solid #7b3c14;
   border-radius:0;
@@ -334,7 +398,7 @@ page{
 .venuePreviewRow{
   display:flex;
   align-items:stretch;
-  gap:16rpx;
+  gap:14rpx;
 }
 
 .venuePreviewCopy{
@@ -342,7 +406,8 @@ page{
   min-width:0;
   display:flex;
   flex-direction:column;
-  justify-content:center;
+  justify-content:space-between;
+  gap:8rpx;
 }
 
 .venueState{
@@ -376,14 +441,17 @@ page{
 .venueHint{display:block;margin-top:2rpx;font-size:calc(22rpx * var(--font-scale,1));line-height:1.35;color:#5e4c3c;overflow-wrap:anywhere}
 
 .venueRangeBtn{
-  margin-top:8rpx;
-  align-self:flex-start;
+  width:100%!important;
+  margin:0!important;
+  align-self:stretch;
   gap:6px;
+  min-height:32px;
+  padding:2px 10px;
 }
 
 .venueGuide{
   position:relative;
-  flex:0 0 108px;
+  flex:0 0 100px;
   min-width:0;
   padding:5rpx;
   background:#fff2d4;
@@ -396,16 +464,16 @@ page{
   justify-content:center;
 }
 
-.venueGuideImage{display:block;width:100%;height:104rpx}
-.venueGuideLoading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6rpx;height:104rpx;font-size:22rpx;color:#5e3616;text-align:center}
+.venueGuideImage{display:block;width:100%;height:100%;min-height:76rpx;max-height:108rpx}
+.venueGuideLoading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6rpx;height:100%;min-height:76rpx;font-size:22rpx;color:#5e3616;text-align:center}
 
 .codeRow{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  flex-wrap:wrap;
-  gap:12rpx;
-  padding:10rpx 14rpx;
+  flex-wrap:nowrap;
+  gap:8rpx;
+  padding:4rpx 10rpx;
   background:#f2cf94;
   border:2px solid #7b3c14;
   border-radius:0;
@@ -415,7 +483,7 @@ page{
 .roomCode{
   flex:1 1 auto;
   min-width:0;
-  font-size:calc(32rpx * var(--font-scale,1));
+  font-size:calc(30rpx * var(--font-scale,1));
   line-height:1.2;
   letter-spacing:0;
   font-variant-numeric:tabular-nums;
@@ -426,41 +494,162 @@ page{
 .codeIconGroup{
   display:flex;
   align-items:center;
-  gap:10px;
+  gap:6px;
   flex:none;
+}
+
+.codeIconGroup .sdvIconBtnSm{
+  width:30px!important;
+  min-width:30px;
+  height:30px;
+  min-height:30px;
 }
 
 .codeShareBtn{
   width:auto!important;
   flex:none;
-  min-height:36px;
-  height:36px;
-  padding:0 10px;
-  font-size:calc(13px * var(--font-scale,1));
+  min-height:30px;
+  height:30px;
+  padding:0 8px;
+  font-size:calc(12px * var(--font-scale,1));
   gap:4px;
 }
 
-.summaryVenueWrap{
+.sdvBadgeAction{
+  width:auto!important;
+  min-height:0;
+  margin:0;
+  gap:6rpx;
+  font-family:CatMouseFusionUI,ParkReplicaUI,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-weight:400;
+  line-height:1.25;
+}
+
+.venueInfoPlate{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12rpx;
+  padding:5rpx 10rpx;
+  background:#fff2d4;
+  border:2px solid #b58447;
+  border-radius:0;
+  box-shadow:inset 0 2px 0 #fff9e8;
+}
+
+.venueInfoNameWrap{
+  display:flex;
+  align-items:center;
+  gap:8rpx;
   flex:1;
   min-width:0;
 }
 
-.summaryVenue{
-  font-size:calc(26rpx * var(--font-scale,1));
+.venueInfoName{
+  font-size:calc(25rpx * var(--font-scale,1));
   color:#3b1d0b;
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
 
-.summaryChips{
-  gap:6px;
+.venueInfoRight{
+  display:flex;
+  align-items:center;
+  gap:4rpx;
+  flex:none;
 }
 
-.chipSprite{
+.venueInfoArrow{
+  flex:none;
+  font-size:calc(26rpx * var(--font-scale,1));
+  line-height:1;
+  color:#7c522b;
+}
+
+.venueInfoMeta{
+  flex:none;
+  font-size:calc(22rpx * var(--font-scale,1));
+  color:#5e3616;
+  white-space:nowrap;
+}
+
+.ruleMetricsGrid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10rpx;
+}
+
+.ruleMetricTile{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2rpx;
+  min-height:58rpx;
+  padding:2rpx 6rpx;
+  border-width:6px;
+  border-image-width:6px;
+  text-align:center;
+}
+
+.ruleMetricHead{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:4rpx;
+}
+
+.ruleMetricLabel{
+  font-size:calc(20rpx * var(--font-scale,1));
+  line-height:1.25;
+  color:#7c522b;
+  white-space:nowrap;
+}
+
+.ruleMetricBody{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5rpx;
+  min-width:0;
+}
+
+.metricSprite{
   width:16px;
   height:16px;
   flex:none;
+  image-rendering:pixelated;
+}
+
+.ruleMetricNum,.ruleMetricVal{
+  font-size:calc(25rpx * var(--font-scale,1));
+  line-height:1.25;
+  color:#3b1d0b;
+  white-space:nowrap;
+}
+
+.ruleMetricVal.metricHighlight{
+  color:#2c6122;
+}
+
+.rosterCard{
+  flex:1 1 0;
+  min-height:92px;
+  padding:6rpx 12rpx;
+  gap:4rpx;
+  overflow:hidden;
+}
+
+.rosterHeading,.kickTip,.rosterFlexBar,.roomDangerBar{
+  flex:none;
+}
+
+.rosterScroll{
+  flex:1 1 0;
+  min-height:44px;
+  height:0;
+  width:100%;
 }
 
 .rosterHeadRight{
@@ -551,6 +740,61 @@ page{
   line-height:1;
 }
 
+.playerCard.isOffline{opacity:.74}
+.isOffline .readyDot{font-size:20rpx;color:#8a4326}
+.kickTip{display:block;text-align:center;font-size:calc(20rpx * var(--font-scale,1));line-height:1.2;color:#7a5933;margin-top:0}
+
+.rosterFlexBar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8rpx;
+  padding:4rpx 8rpx;
+  background:#fff2d4;
+  border:2px solid #b58447;
+  box-shadow:inset 0 1px 0 #fff9e8;
+}
+
+.rosterFlexCopy{
+  flex:1;
+  min-width:0;
+  font-size:calc(22rpx * var(--font-scale,1));
+  color:#5e3616;
+}
+
+.rosterFlexBtn{
+  min-height:28px;
+  padding:2px 8px;
+  font-size:calc(21rpx * var(--font-scale,1));
+}
+
+.roomDangerBar{
+  display:flex;
+  align-items:center;
+  gap:14rpx;
+}
+
+.roomDangerBtn{
+  flex:1 1 0;
+  min-width:0;
+  min-height:32px;
+  padding:2px 8px;
+  font-size:calc(23rpx * var(--font-scale,1));
+}
+
+.teamModalBody{
+  display:flex;
+  flex-direction:column;
+  gap:12rpx;
+}
+
+.teamModalHint{
+  display:block;
+  font-size:calc(22rpx * var(--font-scale,1));
+  line-height:1.4;
+  color:#5e4c3c;
+}
+
 .emptyRoster{
   padding:20rpx 14rpx;
   text-align:center;
@@ -568,9 +812,9 @@ page{
   display:block;
   text-align:center;
   font-size:calc(23rpx * var(--font-scale,1));
-  line-height:1.35;
+  line-height:1.25;
   color:#2c6122;
-  margin-bottom:8rpx;
+  margin-bottom:4rpx;
 }
 
 .roomActions{
@@ -598,7 +842,7 @@ page{
   position:static;
   flex:none;
   width:100%;
-  padding:10px 14px calc(8px + max(var(--safe-bottom,0px),env(safe-area-inset-bottom)));
+  padding:6px 14px calc(6px + max(var(--safe-bottom,0px),env(safe-area-inset-bottom)));
 }
 
 .roomScreen .nativeAction{
@@ -608,7 +852,70 @@ page{
 
 .roomActions .nativeAction{
   font-size:calc(17px * var(--action-scale,1));
-  padding:11px 8px;
+  padding:9px 8px;
+}
+
+.sdvNight .readyHeroImg{
+  filter:brightness(.58) saturate(.74) contrast(1.1) hue-rotate(-14deg);
+}
+
+.sdvNight .venueInfoPlate,.sdvNight .teamSuggestBar,.sdvNight .rosterFlexBar,.sdvNight .targetControlRow{
+  background:#4d3826;
+  border-color:#a36a35;
+  box-shadow:none;
+  color:#faecd0;
+}
+
+.sdvNight .paramToggleTag{
+  background:#5c3d22;
+  border-color:#c98a3c;
+  color:#ffd899;
+}
+
+.sdvNight .venueInfoPlate map-icon,.sdvNight .ruleMetricTile map-icon,.sdvNight .sdvBadgeAction map-icon{
+  filter:brightness(0) invert(.94) sepia(.22) saturate(1.3) brightness(1.04);
+}
+
+.sdvNight .ruleMetricLabel,.sdvNight .teamSuggestLabel,.sdvNight .teamFieldSub,.sdvNight .rosterFlexCopy,.sdvNight .teamModalHint,.sdvNight .kickTip,.sdvNight .targetControlHint{
+  color:#d8c29e;
+}
+
+.sdvNight .venueInfoName,.sdvNight .ruleMetricNum,.sdvNight .ruleMetricVal,.sdvNight .teamSuggestRange,.sdvNight .teamFieldTitle,.sdvNight .teamInputBox .teamValue,.sdvNight .teamInputBox input.editing,.sdvNight .targetControlLabel{
+  color:#faecd0;
+}
+
+.sdvNight .venueInfoMeta,.sdvNight .venueInfoArrow{
+  color:#ffd269;
+}
+
+.sdvNight .ruleMetricVal.metricHighlight{
+  color:#9be889;
+}
+
+.sdvNight .teamInputBox input{
+  background:#523a24;
+  border-color:#b87a3d;
+  box-shadow:inset 0 2px 0 #704f31;
+}
+
+.sdvNight .teamInputBox .teamPlaceholder{
+  color:#cbb594;
+}
+
+.sdvNight.sdvDusk .readyHeroImg{
+  filter:brightness(.78) saturate(.90) contrast(1.04) sepia(.10) hue-rotate(-6deg);
+}
+
+.sdvNight.sdvDusk .teamFieldIcon,.sdvNight.sdvDusk .metricSprite{
+  filter:brightness(.82) saturate(.88);
+}
+
+.sdvNight.sdvDeepNight .readyHeroCard{
+  padding:0;
+}
+
+.sdvNight.sdvDeepNight .readyHeroImg{
+  filter:brightness(.46) saturate(.66) contrast(1.08) hue-rotate(-14deg);
 }
 
 .sdvNight.sdvDeepNight .locationPinBadge{
@@ -623,11 +930,103 @@ page{
   box-shadow:none;
 }
 
-.narrowCanvas .createBody,.narrowCanvas .readyInner{padding:6rpx 16rpx 0}
-.narrowCanvas .roomFenceDock.meadowBleed22,.narrowCanvas .meadowFooterStage.meadowBleed22{width:calc(100% + 32rpx)!important;margin-left:-16rpx;margin-right:-16rpx;}
-.narrowCanvas .roomCode{font-size:calc(34rpx * var(--font-scale,1))}
+.sdvNight.sdvDeepNight .venueInfoPlate,.sdvNight.sdvDeepNight .teamSuggestBar,.sdvNight.sdvDeepNight .rosterFlexBar,.sdvNight.sdvDeepNight .ruleMetricTile,.sdvNight.sdvDeepNight .targetControlRow{
+  background:#1d1814;
+  border-color:#3d3024;
+  box-shadow:none;
+  color:#9a9182;
+}
+
+.sdvNight.sdvDeepNight .paramToggleTag{
+  background:#261d12;
+  border-color:#594020;
+  color:#a88656;
+}
+
+.sdvNight.sdvDeepNight .ruleMetricTile{
+  border-image-source:none;
+}
+
+.sdvNight.sdvDeepNight .sdvBadgeAction{
+  background:#261d12;
+  border-color:#594020;
+  box-shadow:none;
+  color:#a88656;
+}
+
+.sdvNight.sdvDeepNight .venueInfoName,.sdvNight.sdvDeepNight .ruleMetricNum,.sdvNight.sdvDeepNight .ruleMetricVal,.sdvNight.sdvDeepNight .teamSuggestRange,.sdvNight.sdvDeepNight .teamFieldTitle,.sdvNight.sdvDeepNight .teamInputBox .teamValue,.sdvNight.sdvDeepNight .teamInputBox input.editing,.sdvNight.sdvDeepNight .targetControlLabel{
+  color:#9a9182;
+}
+
+.sdvNight.sdvDeepNight .ruleMetricLabel,.sdvNight.sdvDeepNight .teamSuggestLabel,.sdvNight.sdvDeepNight .teamFieldSub,.sdvNight.sdvDeepNight .rosterFlexCopy,.sdvNight.sdvDeepNight .teamModalHint,.sdvNight.sdvDeepNight .venueInfoMeta,.sdvNight.sdvDeepNight .venueInfoArrow,.sdvNight.sdvDeepNight .kickTip,.sdvNight.sdvDeepNight .teamInputBox .teamPlaceholder,.sdvNight.sdvDeepNight .targetControlHint{
+  color:#736b5f;
+}
+
+.sdvNight.sdvDeepNight .ruleMetricVal.metricHighlight{
+  color:#6b9464;
+}
+
+.sdvNight.sdvDeepNight .teamInputBox input{
+  background:#110f0d;
+  border-color:#3a2f24;
+  box-shadow:none;
+}
+
+.sdvNight.sdvDeepNight .teamFieldIcon,.sdvNight.sdvDeepNight .metricSprite{
+  filter:brightness(.54) saturate(.74) contrast(1.04);
+}
+
+@media (max-height:700px){
+  .createBody,.readyBody{padding:6rpx 18rpx 6rpx;gap:4rpx}
+  .createHeroMedia{max-height:76px}
+  .readyHeroMedia{max-height:74px;align-items:center}
+  .createBody .stepCard,.inviteCard,.ruleSummaryCard{padding:4rpx 12rpx;gap:4rpx}
+  .codeRow{padding:2rpx 8rpx}
+  .codeIconGroup .sdvIconBtnSm{width:28px!important;min-width:28px;height:28px;min-height:28px}
+  .codeShareBtn{min-height:28px;height:28px;padding:0 7px}
+  .venueInfoPlate{padding:3rpx 8rpx}
+  .ruleMetricTile{min-height:52rpx;padding:2rpx 4rpx}
+  .teamInputBox,.teamInputBox input{height:30px}
+  .teamInputBox .teamValue{line-height:26px;font-size:16px}
+  .venueStepCard{min-height:0}
+  .venueRangeBtn{min-height:28px}
+  .venueGuideImage,.venueGuideLoading{min-height:60rpx;max-height:92rpx}
+  .rosterCard{min-height:84px;padding:4rpx 12rpx;gap:3rpx}
+  .rosterScroll{min-height:38px}
+  .playerCard{min-height:58rpx;padding:3rpx 8rpx}
+  .kickTip{font-size:calc(19rpx * var(--font-scale,1))}
+  .rosterFlexBar{padding:3rpx 8rpx}
+  .rosterFlexBtn{min-height:24px;padding:1px 8px;font-size:calc(20rpx * var(--font-scale,1))}
+  .roomDangerBtn{min-height:26px;font-size:calc(22rpx * var(--font-scale,1))}
+  .stickyHint{margin-bottom:2rpx;font-size:calc(21rpx * var(--font-scale,1))}
+  .roomFooterBar{padding:4px 14px calc(4px + max(var(--safe-bottom,0px),env(safe-area-inset-bottom)))}
+  .roomScreen .nativeAction{padding:7px 12px;font-size:calc(17px * var(--action-scale,1))}
+  .roomActions .nativeAction{padding:7px 8px;font-size:calc(16px * var(--action-scale,1))}
+}
+
+@media (max-height:590px){
+  .createBody,.readyBody{overflow-y:auto;-webkit-overflow-scrolling:touch;justify-content:flex-start}
+  .venueStepCard,.rosterCard{flex:none;max-height:none}
+  .rosterScroll{flex:none;height:auto;max-height:160px}
+}
+
+.narrowCanvas .createBody,.narrowCanvas .readyBody{padding:10rpx 16rpx 10rpx;gap:10rpx;overflow-y:auto;-webkit-overflow-scrolling:touch;justify-content:flex-start}
+.narrowCanvas .teamSuggestBtns,.narrowCanvas .targetStepper,.narrowCanvas .codeRow{flex-wrap:wrap}
+.narrowCanvas .roomCode{font-size:calc(28rpx * var(--font-scale,1))}
+.narrowCanvas .venueInfoPlate{flex-wrap:wrap}
+.narrowCanvas .ruleMetricsGrid{gap:6rpx}
+.narrowCanvas .ruleMetricTile{padding:5rpx 4rpx}
+.fontLarge .createBody,.fontLarge .readyBody{overflow-y:auto;-webkit-overflow-scrolling:touch;justify-content:flex-start}
+.fontLarge .teamSuggestBtns,.fontLarge .targetStepper{flex-wrap:wrap}
+.fontLarge .venueStepCard{flex:none;max-height:none}
+.fontLarge .createParamBar{margin-top:0}
+.fontLarge .rosterCard{flex:none;min-height:0;overflow:visible}
+.fontLarge .rosterScroll{flex:none;height:auto;min-height:0;max-height:240px}
 .fontLarge .venuePreviewRow{flex-wrap:wrap}
 .fontLarge .venueGuide{flex:0 0 100%}
+.fontLarge .venueInfoPlate{flex-wrap:wrap}
+.fontLarge .ruleMetricsGrid{grid-template-columns:1fr}
 .fontLarge .rosterGrid{grid-template-columns:1fr}
+.fontLarge .rosterFlexBar,.fontLarge .roomDangerBar,.fontLarge .targetControlRow{flex-wrap:wrap}
 .fontLarge .codeRow{flex-wrap:wrap}
 .fontLarge .roomActions{flex-direction:column}

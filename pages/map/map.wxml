@@ -70,12 +70,12 @@
     <view class="sdvPaperCard trackResultCard" wx:if="{{!devPreview && !offline && match.trackVersion==='tracks-v1'}}">
       <view class="sdvIconTitle">
         <pixel-glyph kind="route" size="16" color="#2c6122" />
-        <text>轨迹与海报</text>
+        <text>{{venueMapId==='native-gcj02-v1'?'行动轨迹':'轨迹与海报'}}</text>
       </view>
       <view class="trackResultActions">
         <button class="sdvBtn sdvBtnWood sdvBtnSm" bindtap="openTracks" data-scope="self">
           <pixel-glyph kind="image" size="15" color="#3b1d0b" />
-          <text>个人海报</text>
+          <text>{{venueMapId==='native-gcj02-v1'?'个人轨迹':'个人海报'}}</text>
         </button>
         <button wx:if="{{owner}}" class="sdvBtn sdvBtnPaper sdvBtnSm" bindtap="openTracks" data-scope="all">
           <pixel-glyph kind="download" size="15" color="#3b1d0b" />
