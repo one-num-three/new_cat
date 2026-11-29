@@ -72,8 +72,12 @@ test('pilot preview roster, captures, frozen clock and event sequence stay consi
     assert.equal(s.roster.length,8,item.id);assert.equal(s.roster.filter(p=>p.role==='cat').length,2,item.id);
     assert.equal(s.roster.filter(p=>p.status==='captured').length,s.match.captured,item.id);
     assert.equal(s.match.target,4);assert.equal(new Set(s.events.map(e=>e.seq)).size,s.events.length);
-    for(const p of s.visiblePositions)assert.equal(s.roster.find(r=>r.id===p.id).role,s.match.myRole);
-    if(item.id==='hiding'){assert.equal(s.match.captured,0);assert.equal(s.events.some(e=>e.kind==='CHASING'),false);}
+    for(const p of s.visiblePositions){
+      const role=s.roster.find(r=>r.id===p.id).role;
+      if(p.relation==='enemy'){assert.equal(item.id,'alert');assert.equal(role,'cat');}
+      else assert.equal(role,s.match.myRole);
+    }
+    if(item.id==='hiding'){assert.equal(s.match.hidingMs,60000);assert.equal(s.match.captured,0);assert.equal(s.events.some(e=>e.kind==='CHASING'),false);}
     if(item.id==='paused')assert.equal(s.match.remainingMs,285000);
   }
 });

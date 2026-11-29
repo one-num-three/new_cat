@@ -26,6 +26,8 @@ const cases = [
 
 function accepts(id) { return enabled() && cases.some(item => item.id === id); }
 
+const demoVision={version:'range-v1',catM:300,mouseM:200,clueBufferM:200,clueRadiusM:80};
+
 function mapSnapshot(id, me, mapId=catalog.DEFAULT_ID) {
   const image=catalog.get(mapId)||catalog.get();
   const now = Date.now(), isMouse = ['mouse','alert','captured','mouseWin','joining','left'].includes(id);
@@ -43,23 +45,24 @@ function mapSnapshot(id, me, mapId=catalog.DEFAULT_ID) {
   // Synthetic demo positions converted from v5 art pixels; NOT collected GPS.
   let visiblePositions = live ? [{id:me,lat:32.07189947570167,lng:118.79328555598251,accuracy:6,receivedAt:now},{id:ally.id,lat:32.071253703521435,lng:118.79377318547276,accuracy:8,receivedAt:now}] : [];
   if(image.demoPoints)visiblePositions=visiblePositions.map((p,i)=>({...p,...image.demoPoints[(i+1)%image.demoPoints.length]}));
+  if(id==='alert')visiblePositions.push({...visiblePositions[0],id:'dev-player-0',lat:visiblePositions[0].lat+0.0004,role:'cat',relation:'enemy',visibility:'local'});
   const venue={...(image.demoPoints?.[0]||{lat:32.07224684915245,lng:118.79229703521882}),radiusM:200,mapId:image.id};
   const clue=image.demoPoints?.[2]||{lat:32.07109902484551,lng:118.79329199312038};
   const eventAt=new Date(2026,9,12,9,0).getTime();
   const events=[{seq:1,kind:'START',at:eventAt}];
-  if(phase!=='HIDING')events.push({seq:2,kind:'CHASING',at:eventAt+30000});
+  if(phase!=='HIDING')events.push({seq:2,kind:'CHASING',at:eventAt+60000});
   for(let i=0;i<captured;i++)events.push({seq:events.length+1,kind:'CAPTURE',at:eventAt+120000+i*20000});
   if(phase==='PAUSED')events.push({seq:events.length+1,kind:'PAUSE',at:eventAt+150000});
-  if(phase==='FINISHED'||phase==='CANCELLED')events.push({seq:events.length+1,kind:'RESULT',at:eventAt+390000});
+  if(phase==='FINISHED'||phase==='CANCELLED')events.push({seq:events.length+1,kind:'RESULT',at:eventAt+420000});
   return {version:1,serverTime:now,venue,owner:true,roster,visiblePositions,
-    intel:id==='cat'?[{cellLat:clue.lat,cellLng:clue.lng,radiusM:50}]:[],nearbyCat:id==='alert',
+    intel:id==='cat'?[{cellLat:clue.lat,cellLng:clue.lng,radiusM:demoVision.clueRadiusM}]:[],nearbyCat:id==='alert',
     events,
-    match:{id:'dev-preview-match',phase,myRole:role,myStatus,joinPolicy:'reinforce-v2',targetMouseCount:6,initialTeams:{cats:2,mice:6},remainingMs:phase==='HIDING'?18000:phase==='CHASING'||phase==='PAUSED'?285000:0,captured,target:4,pauseReason:id==='paused'?'host':null,outcome:id==='catWin'?'cat_win':id==='mouseWin'?'mouse_win':null,reason:id==='catWin'?'capture_target':id==='mouseWin'?'deadline':id==='cancelled'?'cancelled':null}};
+    match:{id:'dev-preview-match',phase,myRole:role,myStatus,vision:demoVision,hidingMs:60000,joinPolicy:'reinforce-v2',targetMouseCount:6,initialTeams:{cats:2,mice:6},remainingMs:phase==='HIDING'?48000:phase==='CHASING'||phase==='PAUSED'?285000:0,captured,target:4,pauseReason:id==='paused'?'host':null,outcome:id==='catWin'?'cat_win':id==='mouseWin'?'mouse_win':null,reason:id==='catWin'?'capture_target':id==='mouseWin'?'deadline':id==='cancelled'?'cancelled':null}};
 }
 
 function roomData(id) {
   if(id==='create')return {roomId:'',total:8,venue:{lat:32.0584,lng:118.7968,radiusM:200,confirmed:true}};
-  return {roomId:'dev-preview-room',code:'A1B2C3D4E5',owner:true,ready:true,rules:{total:8,cats:2,mice:6,hidingMs:30000,chasingMs:360000},
+  return {roomId:'dev-preview-room',code:'A1B2C3D4E5',owner:true,ready:true,rules:{version:'pilot-0.4',total:8,cats:2,mice:6,hidingMs:60000,chasingMs:360000,vision:demoVision},
     roster:['我 · 演示','小橘','小米','阿青','可可','小林','圆圆','阿川'].map((nickname,i)=>({id:i?'dev-player-'+i:'dev-me',nickname,ready:true})),match:null};
 }
 

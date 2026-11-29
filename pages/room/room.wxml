@@ -119,9 +119,9 @@
         </view>
       </view>
 
-      <button class="sdvPaperCard createParamBar createParamBtn" hover-class="sdvPressed" bindtap="toggleCreateVision" aria-label="切换鼠队视野模式">
-        <text>30s准备</text><view class="sdvDot" aria-hidden="true"></view><text>6分钟</text><view class="sdvDot" aria-hidden="true"></view><text>鼠视野:{{mouseTeamVision?'120m共享':'独立预警'}}</text><text class="paramToggleTag">切换</text>
-      </button>
+      <view class="sdvPaperCard createParamBar">
+        <text>6分钟追逐</text><view class="sdvDot" aria-hidden="true"></view><text>进房后可查看躲藏时间与视野规则</text>
+      </view>
 
       <view wx:if="{{error}}" class="sdvError sdvErrorRow roomError" bindtap="clearError" role="alert">
         <text class="errorText">{{error}}</text>
@@ -216,13 +216,13 @@
             </view>
           </view>
 
-          <view class="sdvPaperCard ruleMetricTile ruleMetricTileTap" hover-class="sdvPressed" bindtap="openVisionInfo" aria-label="查看鼠队视野说明">
+          <view class="sdvPaperCard ruleMetricTile ruleMetricTileTap" hover-class="sdvPressed" bindtap="openVisionInfo" aria-label="查看视野说明">
             <view class="ruleMetricHead">
-              <text class="ruleMetricLabel">鼠队视野</text>
+              <text class="ruleMetricLabel">视野规则</text>
             </view>
             <view class="ruleMetricBody">
               <map-icon kind="eye" size="13" color="#2c6122" />
-              <text class="ruleMetricVal {{mouseTeamVision?'metricHighlight':''}}">{{mouseTeamVision?'共享':'独立'}}</text>
+              <text class="ruleMetricVal {{mouseTeamVision?'metricHighlight':''}}">{{rules.vision?'按距离':mouseTeamVision?'共享':'独立'}}</text>
             </view>
           </view>
         </view>
@@ -404,7 +404,7 @@
     visible="{{rulesModalOpen}}"
     mode="dialog"
     title="活动规则"
-    content="• 30秒准备 · 6分钟活动 · 捕鼠目标 {{targetCount}} 人。\n• 中途按比例补入，目标按设定比例同步更新。\n• 有效GPS保留7天；当面停下再扫码核验。"
+    content="• {{rules.hidingMs ? rules.hidingMs / 1000 : 30}}秒躲藏 · 6分钟追逐 · 捕鼠目标 {{targetCount}} 人。\n• 中途按比例补入，目标按设定比例同步更新。\n• 有效GPS保留7天。请当面停下再扫码核验。"
     showCancel="{{false}}"
     confirmText="知道了"
     confirmTone="green"
@@ -416,8 +416,8 @@
   <sdv-modal
     visible="{{visionModalOpen}}"
     mode="dialog"
-    title="鼠队视野模式"
-    content="{{mouseTeamVision?'当前为「120m 共享视野」：鼠队成员周围 120 米内有猫时，位置将共享给其他鼠队友（离开 5 秒后移除）。':'当前为「独立近距预警」：鼠队成员各自接收近距预警提示，不在地图显示精确猫坐标。'}}"
+    title="视野规则"
+    content="{{rules.vision ? '躲藏期间猫看不到鼠。躲藏结束后，猫在自身周围 ' + rules.vision.catM + ' 米内看到鼠。更远的鼠要离每只在场猫都超过 ' + rules.vision.clueBufferM + ' 米，才会显示圆形线索。鼠全程可看到自己周围 ' + rules.vision.mouseM + ' 米内的猫。' : mouseTeamVision ? '120 米共享视野。任一鼠队成员看到的猫位置会共享给队友。' : '鼠队成员各自收到近距预警。'}}"
     showCancel="{{false}}"
     confirmText="知道了"
     confirmTone="green"

@@ -42,7 +42,7 @@ test('HTTP custom teams persist, assign exact roles and quota; unknown authority
   for(const p of players){await req('POST',`/api/v2/rooms/${id}/location`,{lat:32,lng:118,accuracy:5,sampledAt:now,sampleSeq:1,coordinateSystem:'gcj02'},p.token);await req('POST',`/api/v2/rooms/${id}/ready`,{ready:true},p.token);}
   assert.equal((await req('POST',`/api/v2/rooms/${id}/start`,{},players[1].token)).status,403);
   const start=(await req('POST',`/api/v2/rooms/${id}/start`,{},players[0].token)).data;
-  assert.equal(start.rules.version,'pilot-0.3');assert.equal(start.match.target,2);assert.equal(start.roster.filter(p=>p.role==='cat').length,1);assert.equal(start.roster.filter(p=>p.role==='mouse').length,2);
+  assert.equal(start.rules.version,'pilot-0.4');assert.equal(start.match.target,2);assert.equal(start.roster.filter(p=>p.role==='cat').length,1);assert.equal(start.roster.filter(p=>p.role==='mouse').length,2);
   await req('POST',`/api/v2/rooms/${id}/cancel`,{},players[0].token);await close();ctx=null;await boot();
   const restored=(await req('GET',`/api/v2/rooms/${id}`,undefined,players[0].token)).data;
   assert.equal(restored.rules.cats,1);assert.equal(restored.rules.mice,2);assert.equal(restored.match.phase,'CANCELLED');assert.equal(restored.match.id,start.match.id);
@@ -137,7 +137,7 @@ test('HTTP PUT /api/v2/rooms/:id/teams enforces host auth, version check, roster
   const started=await req('POST',`/api/v2/rooms/${id}/start`,{},players[0].token);
   assert.equal(started.status,200);assert.equal(started.data.match.phase,'HIDING');assert.equal(started.data.roster.length,2);
   assert.equal((await req('PUT',`/api/v2/rooms/${id}/teams`,{commandId:crypto.randomUUID(),expectedVersion:started.data.version,total:4,cats:1,mice:3},players[0].token)).data.error,'IN_PROGRESS');
-  now+=30000;await loc(players[0].token);await loc(players[1].token);
+  for(let step=0;step<2;step++){now+=30000;await loc(players[0].token);await loc(players[1].token);}
   const chase=(await req('GET',`/api/v2/rooms/${id}`,undefined,players[0].token)).data;
   const catTok=chase.match.myRole==='cat'?players[0].token:players[1].token;
   const mouseTok=catTok===players[0].token?players[1].token:players[0].token;
@@ -168,7 +168,7 @@ test('custom target validates 1..mice and strategy-1 late join scales by configu
   for(const p of players.slice(0,6)){await loc(r1,p.token);await req('POST',`/api/v2/rooms/${r1}/ready`,{ready:true},p.token);}
   const s1=(await req('POST',`/api/v2/rooms/${r1}/start`,{},players[0].token)).data;
   assert.equal(s1.match.target,4);
-  now+=30000;for(const p of players.slice(0,6))await loc(r1,p.token);
+  for(let step=0;step<2;step++){now+=30000;for(const p of players.slice(0,6))await loc(r1,p.token);}
   let lateRole=null;
   for(const extra of players.slice(6)){
    const j=await req('POST',`/api/v2/rooms/${r1}/join`,{nickname:'补入'},extra.token);
@@ -189,7 +189,7 @@ test('custom target validates 1..mice and strategy-1 late join scales by configu
   for(const p of players.slice(0,6)){await loc(r2,p.token);await req('POST',`/api/v2/rooms/${r2}/ready`,{ready:true},p.token);}
   const s2=(await req('POST',`/api/v2/rooms/${r2}/start`,{},players[0].token)).data;
   assert.equal(s2.match.target,2);
-  now+=30000;for(const p of players.slice(0,6))await loc(r2,p.token);
+  for(let step=0;step<2;step++){now+=30000;for(const p of players.slice(0,6))await loc(r2,p.token);}
   let joinedMouse2=false;
   for(const extra of players.slice(6)){
    const j=await req('POST',`/api/v2/rooms/${r2}/join`,{nickname:'补入'},extra.token);

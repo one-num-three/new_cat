@@ -1,4 +1,7 @@
 const RULES = Object.freeze({ version: 'pilot-0.2', hidingMs: 30000, chasingMs: 360000, intelMs: 30000, tokenMs: 15000, pauseBudgetMs: 60000 });
+const RANGE_RULE_VERSION = 'pilot-0.4';
+const RANGE_VISION = Object.freeze({ version:'range-v1', catM:300, mouseM:200, clueBufferM:200, clueRadiusM:80 });
+const nextRoundRules = rules => ({ ...rules, version:RANGE_RULE_VERSION, hidingMs:60000, vision:RANGE_VISION });
 const catsFor = n => n <= 8 ? 2 : 3;
 const targetFor = mice => Math.ceil(mice * .6);
 function preset(n, localTest = false, teams) {
@@ -18,4 +21,4 @@ function distance(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
   return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
-module.exports = { RULES, preset, targetFor, distance };
+module.exports = { RULES, RANGE_RULE_VERSION, RANGE_VISION, nextRoundRules, preset, targetFor, distance };

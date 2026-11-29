@@ -9,7 +9,11 @@ const api = require('../../utils/v2'); const loc = require('../../utils/location
 const proof=require('../../utils/capture-proof').create(api,wx);
 const captureFlow=require('../../utils/capture-flow').create(api,loc,wx);
 const done = m => m && (m.phase==='FINISHED' || m.phase==='CANCELLED');
-const pointStyle=(p,myId)=>p.id===myId?{tone:'self',label:'本人'}:p.relation==='enemy'?{tone:'enemy',label:'猫 · 队伍视野'}:{tone:'ally',label:'队友'};
+function pointStyle(p,myId){
+  if(p.id===myId)return {tone:'self',label:'本人'};
+  if(p.relation!=='enemy')return {tone:'ally',label:'队友'};
+  return p.role==='mouse'?{tone:'enemyMouse',label:'鼠 · 视野'}:{tone:'enemy',label:p.visibility==='team'?'猫 · 共享':'猫 · 视野'};
+}
 const tapHaptic=(type='light')=>{try{if(typeof wx!=='undefined'&&'vibrateShort' in wx)wx.vibrateShort({type});}catch{}};
 function boostBrightness(ctx){presentation.boostBrightness?.(ctx);}
 function restoreBrightness(ctx){presentation.restoreBrightness?.(ctx);}
@@ -73,7 +77,7 @@ Page({
     const m=s.match,myId=this.devPreview?'dev-preview-me':wx.getStorageSync('v2UserId'),mine=s.visiblePositions.find(p=>p.id===myId);
     if(this.qualityViewer!==myId){this.qualityViewer=myId;this.localQuality=null;this.snapshotQuality=null;}
     if(mine&&Number.isFinite(mine.receivedAt)&&Number.isFinite(s.serverTime))this.snapshotQuality={accuracy:mine.accuracy,at:Date.now()-Math.max(0,s.serverTime-mine.receivedAt),issue:'',accepted:true};
-    const markers=s.visiblePositions.map((p,i)=>{const st=pointStyle(p,myId),nick=s.roster.find(x=>x.id===p.id)?.nickname || '成员',badgeText=st.tone==='self'?'本人':st.tone==='enemy'?'猫 · 视野':nick.slice(0,8);return {id:i+1,latitude:p.lat,longitude:p.lng,title:nick,...mapMarkers.sprite(st.tone),callout:mapMarkers.callout(st.tone,badgeText)};});
+    const markers=s.visiblePositions.map((p,i)=>{const st=pointStyle(p,myId),nick=s.roster.find(x=>x.id===p.id)?.nickname || '成员',badgeText=st.tone==='ally'?nick.slice(0,8):st.label;return {id:i+1,latitude:p.lat,longitude:p.lng,title:nick,...mapMarkers.sprite(st.tone),callout:mapMarkers.callout(st.tone,badgeText)};});
     markers.push({id:1000,latitude:s.venue.lat,longitude:s.venue.lng,...mapMarkers.sprite('venue'),callout:mapMarkers.callout('venue','集合点')});
     const circles=(s.intel||[]).map(p=>({latitude:p.cellLat,longitude:p.cellLng,radius:p.radiusM,color:'#E27B20CC',fillColor:'#F4A2362E',strokeWidth:2}));
     if(!s.venue.boundary&&Number.isFinite(s.venue.radiusM))circles.unshift({latitude:s.venue.lat,longitude:s.venue.lng,radius:s.venue.radiusM,color:'#3F8634CC',fillColor:'#7AC45C20',strokeWidth:2});
