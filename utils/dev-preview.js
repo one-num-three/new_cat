@@ -26,7 +26,7 @@ const cases = [
 
 function accepts(id) { return enabled() && cases.some(item => item.id === id); }
 
-const demoVision={version:'range-v1',catM:300,mouseM:200,clueBufferM:200,clueRadiusM:80};
+const demoVision={version:'range-team-v1',teamShare:true,catM:300,mouseM:200,clueBufferM:200,clueRadiusM:80};
 
 function mapSnapshot(id, me, mapId=catalog.DEFAULT_ID) {
   const image=catalog.get(mapId)||catalog.get();
@@ -45,7 +45,7 @@ function mapSnapshot(id, me, mapId=catalog.DEFAULT_ID) {
   // Synthetic demo positions converted from v5 art pixels; NOT collected GPS.
   let visiblePositions = live ? [{id:me,lat:32.07189947570167,lng:118.79328555598251,accuracy:6,receivedAt:now},{id:ally.id,lat:32.071253703521435,lng:118.79377318547276,accuracy:8,receivedAt:now}] : [];
   if(image.demoPoints)visiblePositions=visiblePositions.map((p,i)=>({...p,...image.demoPoints[(i+1)%image.demoPoints.length]}));
-  if(id==='alert')visiblePositions.push({...visiblePositions[0],id:'dev-player-0',lat:visiblePositions[0].lat+0.0004,role:'cat',relation:'enemy',visibility:'local'});
+  if(id==='alert')visiblePositions.push({...visiblePositions[0],id:'dev-player-0',lat:visiblePositions[0].lat+0.0004,role:'cat',relation:'enemy',visibility:'team'});
   const venue={...(image.demoPoints?.[0]||{lat:32.07224684915245,lng:118.79229703521882}),radiusM:200,mapId:image.id};
   const clue=image.demoPoints?.[2]||{lat:32.07109902484551,lng:118.79329199312038};
   const eventAt=new Date(2026,9,12,9,0).getTime();
@@ -62,7 +62,7 @@ function mapSnapshot(id, me, mapId=catalog.DEFAULT_ID) {
 
 function roomData(id) {
   if(id==='create')return {roomId:'',total:8,venue:{lat:32.0584,lng:118.7968,radiusM:200,confirmed:true}};
-  return {roomId:'dev-preview-room',code:'A1B2C3D4E5',owner:true,ready:true,rules:{version:'pilot-0.4',total:8,cats:2,mice:6,hidingMs:60000,chasingMs:360000,vision:demoVision},
+  return {roomId:'dev-preview-room',code:'A1B2C3D4E5',owner:true,ready:true,rules:{version:'pilot-0.5',total:8,cats:2,mice:6,hidingMs:60000,chasingMs:360000,vision:demoVision},
     roster:['我 · 演示','小橘','小米','阿青','可可','小林','圆圆','阿川'].map((nickname,i)=>({id:i?'dev-player-'+i:'dev-me',nickname,ready:true})),match:null};
 }
 

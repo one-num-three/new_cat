@@ -20,7 +20,7 @@ test('trusted two identity round trip, permissions, capture, persistence and res
   try {
     await boot();
     const version=(await req('GET','/api/version')).data;
-    assert.equal(version.version,'0.6.1');assert.equal(version.capabilities.trackExport,'tracks-v1');assert.equal(version.capabilities.rangeVision,'range-v1');assert.equal(version.capabilities.roundReadiness,'fresh-v1');assert.equal(version.capabilities.multiVenueMaps,true);assert.equal(version.capabilities.polygonVenues,true);
+    assert.equal(version.version,'0.6.1');assert.equal(version.capabilities.trackExport,'tracks-v1');assert.equal(version.capabilities.rangeVision,'range-team-v1');assert.equal(version.capabilities.roundReadiness,'fresh-v1');assert.equal(version.capabilities.multiVenueMaps,true);assert.equal(version.capabilities.polygonVenues,true);
     const a = (await req('POST','/api/v2/session/test',{})).data, b = (await req('POST','/api/v2/session/test',{})).data, c=(await req('POST','/api/v2/session/test',{})).data;
     assert.equal((await req('GET','/api/v2/rooms/NOPE')).status,401);
     assert.equal((await req('POST','/api/v2/rooms',{ total: 1, venue: { lat:32,lng:118,radiusM:200,confirmed:true }, nickname:'a' },a.token)).data.error,'INVALID_PRESET');
@@ -42,7 +42,7 @@ test('trusted two identity round trip, permissions, capture, persistence and res
     assert.equal((await req('POST',`/api/v2/rooms/${id}/ready`,{ ready:true },a.token)).status,200);
     assert.equal((await req('POST',`/api/v2/rooms/${id}/ready`,{ ready:true },b.token)).status,200);
     const started = (await req('POST',`/api/v2/rooms/${id}/start`,{},a.token)).data;
-    assert.equal(started.match.phase,'HIDING'); assert.equal(started.rules.version,'pilot-0.4');
+    assert.equal(started.match.phase,'HIDING'); assert.equal(started.rules.version,'pilot-0.5');
     const matchId = started.match.id;
     assert.equal((await req('POST',`/api/v2/rooms/${id}/token`,{},a.token)).status,400);
     for(let step=0;step<2;step++){now+=30000;await loc(a.token);await loc(b.token);}

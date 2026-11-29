@@ -3,7 +3,7 @@ const registration=require('../shared/geo-registration');
 const venueImages=require('../shared/venue-images.js').concat([require('../shared/native-venue')]);
 const venueGeometry=require('../shared/venue-boundary');
 const visibility=require('./visibility'),tracks=require('./tracks');
-const { preset, targetFor, distance, nextRoundRules, RANGE_RULE_VERSION, RANGE_VISION } = require('./rules');
+const { preset, targetFor, distance, nextRoundRules, visionFor } = require('./rules');
 const { hash, isUuid } = require('./store');
 const fail = code => { const e = new Error(code); e.code = code; throw e; };
 const positionKey=(roomId,actor)=>roomId+':'+actor;
@@ -18,7 +18,7 @@ class Service {
       m.resumePhase = m.phase === 'PAUSED' ? m.resumePhase : m.phase;
       m.remainingMs = m.phase === 'PAUSED' ? m.remainingMs : Math.max(0, m.endsAt - (m.lastTickAt || this.now()));
       m.phase = 'PAUSED'; m.pauseReason = 'server_restart'; m.pausedAt = this.now(); m.tokens = {};
-      if (m.rulesVersion === RANGE_RULE_VERSION) { delete m.intel; delete m.intelBucket; }
+      if (visionFor(m.rulesVersion)) { delete m.intel; delete m.intelBucket; }
       m.trackSegment=(m.trackSegment||0)+1;s.version++; await this.store.query('UPDATE rooms SET state=$2 WHERE id=$1', [room.id, JSON.stringify(s)]);
     }
   }
@@ -60,7 +60,7 @@ class Service {
       const justFinished=!wasTerminal&&terminal(room.state.match);
       if(justFinished){
         const finished=room.state.match;
-        if(finished.rulesVersion===RANGE_RULE_VERSION){delete finished.intel;delete finished.intelBucket;}
+        if(visionFor(finished.rulesVersion)){delete finished.intel;delete finished.intelBucket;}
         for(const player of room.state.members)player.ready=false;
         room.state.version++;completed={match:finished,roomId:room.id};
       }
@@ -208,13 +208,13 @@ class Service {
     const s = room.state, m = s.match, me = m?.participants.find(p => p.id === actor);
     const roster = s.members.map(p => ({ id: p.id, nickname: p.nickname, ready: p.ready, isOwner: p.id === room.owner_id, role: m?.participants.find(x => x.id === p.id)?.role || null, status: m?.participants.find(x => x.id === p.id)?.status || null, presence: this.now()-(this.lastSeen.get(p.id)||0)<=15000?'online':'reconnecting' }));
     const base = { protocolVersion: 2, viewerId: actor, serverTime: this.now(), roomId: room.id, code: room.code, owner: room.owner_id === actor, version: s.version, venue: s.venue,mapRevision:s.mapRevision||venueImages.find(i=>i.id===(s.venue.mapId||'xuanwu-v4'))?.sha256, rules: s.rules, mapCalibration:s.mapCalibration||null, roster, match: m ? { id: m.id, phase: m.phase, endsAt: m.endsAt, remainingMs: m.phase === 'PAUSED' ? m.remainingMs : Math.max(0, m.endsAt - this.now()), pauseReason: m.pauseReason || null, target: m.target, captured: m.captured, outcome: m.outcome || null, reason: m.reason || null, eventSeq: m.eventSeq, myRole: me?.role, myStatus: me?.status,joinPolicy:m.joinPolicy||'reinforce-v1',targetMouseCount:m.targetMouseCount||null,initialTeams:m.initialTeams||null,joinDeadline:me?.status==='joining'?me.joinDeadline:null } : null, visiblePositions: [], intel: [], nearbyCat: false, events: [] };
-    const rangeMatch=m?.rulesVersion===RANGE_RULE_VERSION;
+    const vision=visionFor(m?.rulesVersion);
     if(!m||terminal(m))base.rules=nextRoundRules(s.rules);
-    base.settings=!m||terminal(m)||rangeMatch?{mouseTeamVision:false}:s.settings||{mouseTeamVision:false};
+    base.settings=!m||terminal(m)||vision?{mouseTeamVision:false}:s.settings||{mouseTeamVision:false};
     if (!m) return base;
     base.match.settings=m.settings||{mouseTeamVision:false};base.match.trackVersion=m.trackVersion||null;
     base.match.rulesVersion=m.rulesVersion||s.rules.version;
-    if(rangeMatch){base.match.vision=RANGE_VISION;base.match.hidingMs=m.hidingMs;}
+    if(vision){base.match.vision=vision;base.match.hidingMs=m.hidingMs;}
     base.events = m.publicEvents.slice(-12);
     if (terminal(m) || m.phase === 'PAUSED' || !me || me.status !== 'active') return base;
     const positions=new Map();
@@ -229,9 +229,9 @@ class Service {
       const pos = positions.get(p.id); if (!pos) continue;
       if (p.role === me.role) base.visiblePositions.push({ id: p.id, ...coordinate(pos) });
     }
-    if(rangeMatch){
-      const sight=visibility.rangeSight(m,me,mine,positions,this.now());
-      base.visiblePositions.push(...sight.exact);base.intel=sight.intel;base.nearbyCat=me.role==='mouse'&&sight.exact.length>0;
+    if(vision){
+      const sight=visibility.rangeSight(m,me,positions,this.now(),vision);
+      base.visiblePositions.push(...sight.exact);base.intel=sight.intel;base.nearbyCat=sight.nearby;
     }else{
       if(me.role==='mouse'&&m.phase==='CHASING'){const sight=visibility.mouseSight(this,room,me,m.participants);base.nearbyCat=sight.nearby;base.visiblePositions.push(...sight.cats);}
       if(me.role==='cat'&&m.phase==='CHASING')base.intel=m.intel||[];
@@ -273,7 +273,7 @@ class Service {
       const anchor = prev?.anchor && (this.now() - prev.anchor.at < 10000) ? prev.anchor : { lat, lng, at: this.now() };
       const point={lat,lng,accuracy,sampledAt,sampleSeq,receivedAt:this.now(),venueRevision:revision,anchor};
       committed=()=>{this.outside.delete(key);this.positions.set(key,point);};
-      if(m?.phase==='CHASING'&&m.rulesVersion===RANGE_RULE_VERSION){
+      if(m?.phase==='CHASING'&&visionFor(m.rulesVersion)){
         if(m.participants.some(p=>p.id===actor&&p.role==='mouse'&&p.status==='active'))this.recordRangeClue(room,actor,point);
       }else if(m?.phase==='CHASING'){
         const bucket=Math.floor(this.now()/room.state.rules.intelMs);
@@ -333,7 +333,7 @@ class Service {
       m.resumePhase=m.phase; m.remainingMs=Math.max(0,m.endsAt-this.now()); m.phase='PAUSED'; m.pausedAt=this.now(); m.pauseReason='lost_position'; m.tokens={}; room.state.version++;
       await this.event(db,m,'PAUSE',{reason:'lost_position'}); return;
     }
-    const rangeMatch=m.rulesVersion===RANGE_RULE_VERSION;
+    const rangeMatch=visionFor(m.rulesVersion);
     if (m.phase === 'CHASING'&&!rangeMatch) this.refreshIntel(room);
     if (this.now() < m.endsAt) return;
     if (m.phase === 'HIDING') {

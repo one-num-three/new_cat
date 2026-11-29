@@ -28,28 +28,32 @@ function containsClue(clue,position){
  return distance(position,{lat:clue.cellLat,lng:clue.cellLng})<=clue.radiusM;
 }
 
-function rangeSight(match, viewer, origin, positions, now) {
- const exact=[], intel=[];
- if(!origin||!['HIDING','CHASING'].includes(match.phase)||(viewer.role==='cat'&&match.phase==='HIDING'))return {exact,intel};
- const isCat=viewer.role==='cat',range=isCat?RANGE_VISION.catM:RANGE_VISION.mouseM;
+function rangeSight(match, viewer, positions, now, vision) {
+ const sight={exact:[],intel:[],nearby:false};
+ const origin=positions.get(viewer.id),isCat=viewer.role==='cat';
+ if(viewer.status!=='active'||!['HIDING','CHASING'].includes(match.phase)||(isCat&&match.phase==='HIDING')||(!origin&&!vision.teamShare))return sight;
+ const range=isCat?vision.catM:vision.mouseM;
  const active=match.participants.filter(p=>p.status==='active');
- const cats=isCat?active.filter(p=>p.role==='cat').map(p=>positions.get(p.id)):[];
+ const team=active.filter(p=>p.role===viewer.role).map(p=>positions.get(p.id));
+ const observers=vision.teamShare?team.filter(Boolean):[];
  const clues=isCat?new Map((match.intel||[]).map(clue=>[clue.id,clue])):null;
- const allCatsLocated=cats.every(Boolean);
+ const canShowClue=isCat&&team.every(Boolean);
  for(const p of active){
   if(p.role===viewer.role)continue;
   const pos=positions.get(p.id);if(!pos)continue;
-  if(distance(origin,pos)<=range){
-   exact.push({id:p.id,role:p.role,relation:'enemy',visibility:'local',lat:pos.lat,lng:pos.lng});
+  const nearby=!!origin&&distance(origin,pos)<=range;
+  if(nearby||observers.some(observer=>distance(observer,pos)<=range)){
+   if(!isCat&&nearby)sight.nearby=true;
+   sight.exact.push({id:p.id,role:p.role,relation:'enemy',visibility:vision.teamShare?'team':'local',lat:pos.lat,lng:pos.lng});
    continue;
   }
-  if(!isCat||!allCatsLocated||cats.some(cat=>distance(cat,pos)<=RANGE_VISION.clueBufferM))continue;
+  if(!canShowClue||team.some(cat=>distance(cat,pos)<=vision.clueBufferM))continue;
   const clue=clues.get(p.id);
   if(clue&&clue.expiresAt>now&&containsClue(clue,pos)){
    const {cellLat,cellLng,radiusM,expiresAt}=clue;
-   intel.push({cellLat,cellLng,radiusM,expiresAt});
+   sight.intel.push({cellLat,cellLng,radiusM,expiresAt});
   }
  }
- return {exact,intel};
+ return sight;
 }
 module.exports={mouseSight,RANGE_M,makeClue,containsClue,rangeSight};

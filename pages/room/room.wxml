@@ -222,7 +222,7 @@
             </view>
             <view class="ruleMetricBody">
               <map-icon kind="eye" size="13" color="#2c6122" />
-              <text class="ruleMetricVal {{mouseTeamVision?'metricHighlight':''}}">{{rules.vision?'按距离':mouseTeamVision?'共享':'独立'}}</text>
+              <text class="ruleMetricVal {{rules.vision.teamShare || mouseTeamVision?'metricHighlight':''}}">{{rules.vision.teamShare?'同队共享':rules.vision?'按距离':mouseTeamVision?'共享':'独立'}}</text>
             </view>
           </view>
         </view>
@@ -417,7 +417,7 @@
     visible="{{visionModalOpen}}"
     mode="dialog"
     title="视野规则"
-    content="{{rules.vision ? '躲藏期间猫看不到鼠。躲藏结束后，猫在自身周围 ' + rules.vision.catM + ' 米内看到鼠。更远的鼠要离每只在场猫都超过 ' + rules.vision.clueBufferM + ' 米，才会显示圆形线索。鼠全程可看到自己周围 ' + rules.vision.mouseM + ' 米内的猫。' : mouseTeamVision ? '120 米共享视野。任一鼠队成员看到的猫位置会共享给队友。' : '鼠队成员各自收到近距预警。'}}"
+    content="{{rules.vision ? (rules.vision.teamShare ? '任一队友看到的对手位置会共享给全队。' : '') + '躲藏期间猫看不到鼠。追逐时猫的可见半径是 ' + rules.vision.catM + ' 米，鼠全程是 ' + rules.vision.mouseM + ' 米。' + (rules.vision.teamShare ? '全队都看不到精准点时，' : '') + '鼠离每只在场猫都超过 ' + rules.vision.clueBufferM + ' 米才会有圆形线索。' : mouseTeamVision ? '任一鼠队成员周围 120 米内的猫位置会共享给队友。' : '鼠队成员各自收到近距预警。'}}"
     showCancel="{{false}}"
     confirmText="知道了"
     confirmTone="green"

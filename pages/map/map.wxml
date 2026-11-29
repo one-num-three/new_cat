@@ -168,15 +168,15 @@
     </view>
     <view wx:elif="{{uiState==='hiding'}}" class="mapStatus">
       <text class="statusTitle">{{match.myRole==='cat'?'准备倒计时 · 等待出发':'准备倒计时 · 先往范围内'}}</text>
-      <text>{{match.myRole==='cat'?'结束后开始行动':'选好位置 · 右下看明细'}}</text>
+      <text>{{match.myRole==='cat'?'结束后开始行动':sharedEnemyCount?'鼠队已发现 '+sharedEnemyCount+' 只猫':'选好位置 · 右下看明细'}}</text>
     </view>
     <view wx:elif="{{nearbyCat}}" class="mapStatus proximityWarning">
       <text class="statusTitle">附近有猫队</text>
       <text>{{match.vision || mouseTeamVision?'地图已标出视野内猫位置':'近距预警 · 无精确坐标'}}</text>
     </view>
-    <view wx:elif="{{!match.vision && sharedCatCount}}" class="mapStatus">
-      <text class="statusTitle">同伴共享 {{sharedCatCount}} 处</text>
-      <text>猫头像为共享视野，离视野即移除</text>
+    <view wx:elif="{{sharedEnemyCount}}" class="mapStatus">
+      <text class="statusTitle">{{match.myRole==='cat'?'猫队':'鼠队'}}共享 {{sharedEnemyCount}} 处</text>
+      <text>对手离开全队视野后，精准点会移除</text>
     </view>
     <view wx:elif="{{artMode && (omittedArtRegions || omittedArtBoundary)}}" class="mapStatus">
       <text>{{omittedArtBoundary?'边界超出像素图，请切实时图':'部分点超出像素图，请切实时图'}}</text>
@@ -280,7 +280,7 @@
         <view class="sdvPaperCard rulesBox">
           <view class="ruleItem"><pixel-glyph kind="pin" size="14" color="#2c6122" /><text class="bodyCopy">{{venueName}}</text></view>
           <view class="ruleItem"><pixel-glyph kind="clock" size="14" color="#a64d0b" /><text class="bodyCopy">{{match.hidingMs ? match.hidingMs / 1000 : 30}}秒躲藏 · 6分追逐 · 目标{{match.target}}人</text></view>
-          <view wx:if="{{match.vision}}" class="ruleItem"><pixel-glyph kind="eye" size="14" color="#2c6122" /><text class="bodyCopy">鼠队全程{{match.vision.mouseM}}米。躲藏后猫队{{match.vision.catM}}米内见鼠，远处线索以圆显示。</text></view>
+          <view wx:if="{{match.vision}}" class="ruleItem"><pixel-glyph kind="eye" size="14" color="#2c6122" /><text class="bodyCopy">{{match.vision.teamShare?'同队共享。':''}}鼠全程{{match.vision.mouseM}}米，猫在躲藏结束后{{match.vision.catM}}米。</text></view>
           <view wx:else class="ruleItem"><pixel-glyph kind="eye" size="14" color="#2c6122" /><text class="bodyCopy">鼠队视野：{{mouseTeamVision?'120m共享':'独立预警'}}</text></view>
           <view wx:if="{{match.trackVersion==='tracks-v1'}}" class="ruleItem"><pixel-glyph kind="route" size="14" color="#2c6122" /><text class="bodyCopy">轨迹留存7天</text></view>
           <text wx:if="{{!devPreview}}" class="bodyCopy">{{trackingText}} {{trackingNotice}}</text>

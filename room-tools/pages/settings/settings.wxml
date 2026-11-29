@@ -9,10 +9,11 @@
             <map-icon kind="eye" size="18" color="#2c6122" />
             <text>视野规则</text>
           </view>
-          <text class="sdvBadge sdvBadgeGray">按距离</text>
+          <text class="sdvBadge {{vision.teamShare?'sdvBadgeGreen':'sdvBadgeGray'}}">{{vision.teamShare?'同队共享':'按距离'}}</text>
         </view>
         <text class="settingsCopy">开局 {{hidingSeconds}} 秒是躲藏期，猫看不到鼠。追逐时，猫在 {{vision.catM}} 米内看见鼠。</text>
-        <text class="settingsCopy">更远的鼠须离每只在场猫都超过 {{vision.clueBufferM}} 米，才有圆形线索。</text>
+        <text wx:if="{{vision.teamShare}}" class="settingsCopy">双方各自队内共享。任一队友发现对手，全队都能看到点位。</text>
+        <text class="settingsCopy">{{vision.teamShare?'全队都看不到精准点且':''}}鼠离每只在场猫都超过 {{vision.clueBufferM}} 米时，猫队可收到圆形线索。</text>
         <text class="settingsCopy">鼠全程可看见自己 {{vision.mouseM}} 米内的猫。</text>
       </view>
       <view wx:elif="{{loaded}}" class="sdvWoodCard settingsCard">

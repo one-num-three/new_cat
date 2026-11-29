@@ -42,7 +42,7 @@ test('HTTP custom teams persist, assign exact roles and quota; unknown authority
   for(const p of players){await req('POST',`/api/v2/rooms/${id}/location`,{lat:32,lng:118,accuracy:5,sampledAt:now,sampleSeq:1,coordinateSystem:'gcj02'},p.token);await req('POST',`/api/v2/rooms/${id}/ready`,{ready:true},p.token);}
   assert.equal((await req('POST',`/api/v2/rooms/${id}/start`,{},players[1].token)).status,403);
   const start=(await req('POST',`/api/v2/rooms/${id}/start`,{},players[0].token)).data;
-  assert.equal(start.rules.version,'pilot-0.4');assert.equal(start.match.target,2);assert.equal(start.roster.filter(p=>p.role==='cat').length,1);assert.equal(start.roster.filter(p=>p.role==='mouse').length,2);
+  assert.equal(start.rules.version,'pilot-0.5');assert.equal(start.match.target,2);assert.equal(start.roster.filter(p=>p.role==='cat').length,1);assert.equal(start.roster.filter(p=>p.role==='mouse').length,2);
   await req('POST',`/api/v2/rooms/${id}/cancel`,{},players[0].token);await close();ctx=null;await boot();
   const restored=(await req('GET',`/api/v2/rooms/${id}`,undefined,players[0].token)).data;
   assert.equal(restored.rules.cats,1);assert.equal(restored.rules.mice,2);assert.equal(restored.match.phase,'CANCELLED');assert.equal(restored.match.id,start.match.id);
