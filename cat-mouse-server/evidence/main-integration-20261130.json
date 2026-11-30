@@ -2,7 +2,7 @@
   "date": "2026-11-30",
   "repository": "one-num-three/new_cat",
   "sourceCommits": {
-    "main": "dbf1fd54009bde12d21764dd2f00138c8e51d440",
+    "main": "ea4947df532b468403a4ddf0aed1998be100516b",
     "codex/general-native-map": "abaa8e64788496e26868a3b0929df5acd6755f5e",
     "codex/team-vision-fog": "b1ec71a32ca6210303d0170a493b3d9c7178ee8b"
   },
@@ -12,8 +12,8 @@
     "network": "local loopback"
   },
   "nodeTest": {
-    "tests": 318,
-    "pass": 318,
+    "tests": 322,
+    "pass": 322,
     "fail": 0,
     "cancelled": 0,
     "skipped": 0,
@@ -21,8 +21,8 @@
   },
   "nativePostgres": {
     "organizer": {
-      "tests": 10,
-      "pass": 10,
+      "tests": 12,
+      "pass": 12,
       "fail": 0,
       "cancelled": 0,
       "skipped": 0,
@@ -41,9 +41,9 @@
     "wxml": 27,
     "wxss": 38,
     "organizer": "vue-tsc --noEmit && vite build",
-    "organizerBundleSHA256": "d52bf158f74f8fee7af5e0f253497b3ffb5c9a03efc22c95c3444a2dc2c6c4b6",
+    "organizerBundleSHA256": "02a397195b991e86a8ce168574cf324fe836836c2ba24d02632fcf94ff305f4a",
     "rawPackageBytes": {
-      "main": 1155745,
+      "main": 1156125,
       "campus3d": 1295716,
       "field-editor": 26419,
       "room-tools": 1407131,
@@ -75,34 +75,36 @@
     "locationIntervalTargetMs": 2000,
     "locationRequests": 480,
     "locationFailures": 0,
-    "locationP50Ms": 59,
-    "locationP95Ms": 135,
+    "locationP50Ms": 91,
+    "locationP95Ms": 192,
     "snapshotRequests": 480,
     "snapshotFailures": 0,
-    "snapshotP50Ms": 31,
-    "snapshotP95Ms": 42,
+    "snapshotP50Ms": 48,
+    "snapshotP95Ms": 66,
     "wsReconnects": 18,
     "wsErrors": 0,
     "wsFrames": 1680,
-    "meanWsFrameBytes": 5131,
-    "observedWsOutboundMbps": 4.3,
+    "meanWsFrameBytes": 5348,
+    "observedWsOutboundMbps": 4.47,
     "wsDeliveryObserved": 480,
-    "wsDeliveryP50Ms": 650,
-    "wsDeliveryP95Ms": 681,
-    "httpSnapshotBodyBytes": 2563705,
-    "elapsedSec": 16,
-    "combinedProcessRssMiB": 112,
-    "measuredAt": "2026-11-30T08:41:58.992Z",
+    "wsDeliveryP50Ms": 241,
+    "wsDeliveryP95Ms": 604,
+    "httpSnapshotBodyBytes": 2667385,
+    "elapsedSec": 16.1,
+    "combinedProcessRssMiB": 110,
+    "measuredAt": "2026-11-30T08:49:42.119Z",
     "sharedVisionEnabled": true,
     "supplyZonesEnabled": true,
     "phase": "CHASING",
     "persistedTrackPoints": 2220,
     "supplyAwards": 60,
-    "supplyUses": 60
+    "supplyUses": 60,
+    "httpSnapshotBodyMbps": 1.33
   },
   "externalValidation": {
     "server122": false,
     "wechatTrial": false,
     "mobileGpsCameraBackground": false
-  }
+  },
+  "validatedCodeCommit": "c3f8ddc514bd61844a7d7ee24cedcbd0eb72dd92"
 }
