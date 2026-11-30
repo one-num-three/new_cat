@@ -32,6 +32,10 @@
 
 本次已启动独立的 `catmouse-organizer-rehearsal.service`，监听服务器 `127.0.0.1:4198`，使用内存数据库，90 分钟自动退出。交付电脑当前已连接 [服务器双房演练](http://127.0.0.1:4198/rehearsal/)。地点切换、弱定位、积分、扫码抓捕和道具操作均指向模拟房间。
 
+模拟轨迹由每位玩家的独立行走状态生成。角色在可走区域选择短程目的地，逐步加速、转弯、短暂停留；猫会向附近的鼠靠近，鼠在近距离有机会避开。场地边界、水域、建筑、水渠和实体墙限制移动，公园开放地和校园空地可自由穿行。暂停和断线后的首次更新限制移动时间，已捕获的玩家停止行走。计步按实际模拟行程累计。正式玩家的轨迹使用服务端已接受的原始 GPS 采样。
+
+在后端运行 `node --test v2/organizer-walking.test.js` 可重放固定种子的双房 10 分钟行走。每 5 秒取一点，统计距已登记道路或步道中心线超过 6 米的占比。该固定样本的玄武湖为 66%，九龙湖为 45%。套件同时核验停步、转弯、用地、位移连续性与断线恢复速度上限。
+
 重新连接时，维护者可在有 SSH 权限的电脑运行以下命令，网页地址始终使用 `127.0.0.1:4198`，方便演练入口校验 Host。
 
 ```sh
@@ -41,7 +45,7 @@ ssh -N -L 127.0.0.1:4198:127.0.0.1:4198 <运维账号>@seu-link.fit
 临时服务到期后，服务器管理员可按需重新启动。每次启动重新生成两场演练。
 
 ```sh
-cd /opt/cat-mouse/release-20261130-organizer-286e8ea5f
+cd /opt/cat-mouse/organizer-rehearsal-current
 systemd-run --collect --unit=catmouse-organizer-rehearsal \
   --property=User=catmouse --property=Group=catmouse \
   --property=NoNewPrivileges=yes --property=PrivateTmp=yes \
