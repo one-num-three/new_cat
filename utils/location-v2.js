@@ -1,4 +1,17 @@
 const api=require('./v2');
+const config=require('./config');
+let devtoolsAnchor=null;
+function localSimulator(){
+ if(!config.localTestIdentities||config.mode!=='local'||!/^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/.test(config.baseUrl))return false;
+ try{return (wx.getDeviceInfo?.()||wx.getSystemInfoSync?.())?.platform==='devtools'&&wx.getAccountInfoSync?.().miniProgram?.envVersion==='develop';}catch{return false;}
+}
+function setDevtoolsAnchor(venue,roomId){
+ devtoolsAnchor=roomId&&localSimulator()&&Number.isFinite(venue?.lat)&&Number.isFinite(venue?.lng)?{roomId,venue,user:identity()}:null;
+}
+function devtoolsPoint(point,roomId){
+ if(!devtoolsAnchor||devtoolsAnchor.roomId!==roomId||!localSimulator()||!sameIdentity(devtoolsAnchor.user))return point;
+ return {...point,latitude:devtoolsAnchor.venue.lat,longitude:devtoolsAnchor.venue.lng,accuracy:12};
+}
 let activeRoom=null,handler=null,timer=null,watchdog=null,owner=null;
 let generation=0,fallbackToken=0,lastSentAt=0,streamBusy=false,foreground=true,modalOpen=false;
 let backgroundReady=false,mode='off',notice='',controlVersion=-1,blockedKey=null,auditing=false,lastAudit=0;
@@ -24,6 +37,7 @@ function syncTracking(t){
  if(!eligible(t)){halt('TRACKING_STOPPED');return;}
 }
 function syncMatch(s){
+ if(s?.venue&&s.roomId&&s.viewerId===identity().id)setDevtoolsAnchor(s.venue,s.roomId);
  if(!owner?.matchId||s?.roomId!==activeRoom)return;
  if(s.viewerId&&s.viewerId!==owner.identity.id){halt('IDENTITY_CHANGED');return;}
  const m=s.match;syncTracking({matchId:m?.id||null,phase:m?.phase,status:m?.myStatus,version:s.version});
@@ -40,11 +54,13 @@ function once(roomId,isCurrent,onQuality){
  const notify=sample=>{if(run!==generation||!sameIdentity(actor)||isCurrent&&!isCurrent())return;onQuality?.({...sample});if(activeRoom===roomId)observed(sample);};
  return new Promise((resolve,reject)=>wx.getLocation({type:'gcj02',isHighAccuracy:true,success:p=>{
   if(run!==generation||!sameIdentity(actor)||isCurrent&&!isCurrent()){reject(new Error('LOCATION_CANCELLED'));return;}
+  p=devtoolsPoint(p,roomId);
   const sample=observation(p);notify(sample);
   submit(roomId,p,matchId,sample.at).then(r=>{if(run===generation&&activeRoom===roomId&&r.tracking)syncTracking(r.tracking);if(!r.accepted){const e=new Error(r.warning||'LOCATION_REJECTED');e.code=r.warning;throw e;}notify({...sample,accepted:true});resolve(r);}).catch(e=>{notify({...sample,issue:issueOf(e),accepted:false});if(e.code==='STALE_LOCATION'){resolve({accepted:true});return;}reject(e);});
  },fail:e=>{notify({...observation(null),issue:issueOf(e)});reject(e);}}));
 }
 function sent(roomId,p,onError,run,receivedAt){
+ p=devtoolsPoint(p,roomId);
  const matchId=owner?.matchId,sample=observed(observation(p,receivedAt));
  return submit(roomId,p,matchId,receivedAt).then(r=>{
   if(!current(roomId,run))return;
@@ -116,4 +132,4 @@ function setForeground(value){
  else if(!wasForeground&&activeRoom)fallback(activeRoom,owner?.onError,generation);
 }
 function canBackground(roomId,matchId){return activeRoom===roomId&&owner?.matchId===matchId&&backgroundReady&&sameIdentity(owner.identity);}
-module.exports={once,start,stop,setForeground,setModalOpen,canBackground,syncMatch,status};
+module.exports={once,start,stop,setForeground,setModalOpen,canBackground,syncMatch,status,setDevtoolsAnchor};

@@ -31,7 +31,7 @@ with sync_playwright() as pw:
         tab=context.new_page()
         # URL navigation is the first authenticated workflow. No form input or button clicks.
         tab.goto(entry)
-        expect(tab.locator(".live-pill")).to_contain_text("实时",timeout=20000)
+        expect(tab.locator(".live-chip")).to_contain_text("实时",timeout=20000)
         expect(tab.locator(".map-pin")).to_have_count(count,timeout=10000)
         expect(tab.locator("#pair")).not_to_be_visible()
         assert tab.request.get(desk+"/state").json()["role"]=="host"
@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     page = open_host(host,first["count"])
     original=session(host)
     page.reload()
-    expect(page.locator(".live-pill")).to_contain_text("实时",timeout=15000)
+    expect(page.locator(".live-chip")).to_contain_text("实时",timeout=15000)
     assert session(host)==original
     page.screenshot(path=str(output/"direct-map.png"))
 
@@ -77,7 +77,7 @@ with sync_playwright() as pw:
     before, other = people(first), people(second)
     page.get_by_role("button", name="控场").click()
     with page.expect_response(lambda r:r.url.endswith("/simulated-players") and r.request.method=="POST") as wait:
-        page.get_by_role("button", name=re.compile("添加.*模拟")).click()
+        page.get_by_role("button", name="+1 模拟玩家",exact=True).click()
     response=wait.value
     assert response.ok, response.text()
     result=response.json()
@@ -89,15 +89,15 @@ with sync_playwright() as pw:
     else: raise AssertionError("new player did not automatically report location")
     assert len(players)==len(before)+1 and len(people(second))==len(other)
     assert all(m["simulated"] for m in before)
-    page.get_by_role("button",name="找人").click()
+    page.get_by_role("button",name="成员 (").click()
     row=page.locator(".person-row").filter(has_text=result["name"])
     expect(row).to_contain_text("测试模拟")
     row.click()
-    expect(page.locator(".inspector")).to_contain_text("测试模拟")
+    expect(page.locator(".inspector-pane")).to_contain_text("测试模拟")
     pin=page.locator('[data-player="'+result["playerId"]+'"]')
     expect(pin).to_be_visible()
     assert "测试模拟" in (pin.get_attribute("aria-label") or "") or "测试模拟" in pin.inner_text()
-    expect(page.locator(".inspector .metrics strong").first).to_have_text(re.compile(r"^[1-9][\d,]*$"), timeout=30000)
+    expect(page.locator(".inspector-pane .metrics strong").first).to_have_text(re.compile(r"^[1-9][\d,]*$"), timeout=30000)
     current_room = page.request.get(api+first["id"]).json()
     detail = page.request.get(api+first["id"]+"/players/"+p["id"], params={"match": current_room["matchId"]}).json()
     fixes = {(point["lng"],point["lat"]) for point in detail["points"]}

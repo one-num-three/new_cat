@@ -3,19 +3,106 @@ export type Feature={k:string;n:string;rings:[number,number][][]};
 export type Camera={cx:number;cy:number;scale:number};
 export type Screen={x:number;y:number};
 const latMetres=111320;
+const RAD=Math.PI/180;
 export function projector(origin:Place,cam:Camera,w:number,h:number){
- const lonMetres=latMetres*Math.cos(origin.lat*Math.PI/180);
+ const lonMetres=latMetres*Math.cos(origin.lat*RAD);
  const world=(p:Place)=>({x:(p.lng-origin.lng)*lonMetres,y:(origin.lat-p.lat)*latMetres});
- return cameraProjection(world,cam,w,h);
+ const unproject=(sx:number,sy:number):Place=>({
+   lat:origin.lat-(cam.cy+(sy-h/2)/cam.scale)/latMetres,
+   lng:origin.lng+(cam.cx+(sx-w/2)/cam.scale)/lonMetres,
+ });
+ return {...cameraProjection(world,cam,w,h),unproject};
 }
 export function cameraProjection(world:(p:Place)=>Screen,cam:Camera,w:number,h:number){
  const project=(p:Place)=>{const a=world(p);return {x:w/2+(a.x-cam.cx)*cam.scale,y:h/2+(a.y-cam.cy)*cam.scale};};
  return {world,project};
 }
+
+type TileEntry={img:HTMLImageElement;state:'loading'|'ready'|'error'};
+const tileCache=new Map<string,TileEntry>();
+const MAX_TILES=256;
+const lng2tile=(lng:number,n:number)=>Math.floor(((lng+180)/360)*n);
+const lat2tile=(lat:number,n:number)=>{
+ const r=Math.max(-85,Math.min(85,lat))*RAD;
+ return Math.floor(((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2)*n);
+};
+const tile2lng=(x:number,n:number)=>(x/n)*360-180;
+const tile2lat=(y:number,n:number)=>Math.atan(Math.sinh(Math.PI*(1-(2*y)/n)))/RAD;
+
+function fetchTile(z:number,x:number,y:number,onReady:()=>void):TileEntry{
+ const key=`${z}/${x}/${y}`;
+ const cached=tileCache.get(key);
+ if(cached){
+   tileCache.delete(key);tileCache.set(key,cached);
+   return cached;
+ }
+ const img=new Image();
+ img.referrerPolicy='no-referrer';
+ const entry:TileEntry={img,state:'loading'};
+ tileCache.set(key,entry);
+ while(tileCache.size>MAX_TILES){
+   const first=tileCache.keys().next().value;
+   if(first!==undefined)tileCache.delete(first);else break;
+ }
+ img.onload=()=>{entry.state='ready';onReady();};
+ img.onerror=()=>{entry.state='error';};
+ const sub=((x+y)&3)+1;
+ img.src=`https://webrd0${sub}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x=${x}&y=${y}&z=${z}`;
+ return entry;
+}
+
+export function drawTiles(
+ ctx:CanvasRenderingContext2D,
+ w:number,
+ h:number,
+ origin:Place,
+ cam:Camera,
+ project:(p:Place)=>Screen,
+ unproject:(sx:number,sy:number)=>Place,
+ onTileReady:()=>void
+){
+ ctx.clearRect(0,0,w,h);
+ ctx.fillStyle='#f3ecd8';
+ ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#e4d7ba';
+ ctx.lineWidth=1;
+ for(let x=0;x<w;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+ for(let y=0;y<h;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+
+ const cosLat=Math.max(.1,Math.cos(origin.lat*RAD));
+ const z=Math.max(3,Math.min(18,Math.round(Math.log2(156543.03392*cosLat*cam.scale))));
+ const n=2**z;
+ const tlPlace=unproject(0,0),brPlace=unproject(w,h);
+ const minX=Math.max(0,Math.min(n-1,lng2tile(tlPlace.lng,n)));
+ const maxX=Math.max(0,Math.min(n-1,lng2tile(brPlace.lng,n)));
+ const minY=Math.max(0,Math.min(n-1,lat2tile(tlPlace.lat,n)));
+ const maxY=Math.max(0,Math.min(n-1,lat2tile(brPlace.lat,n)));
+ if((maxX-minX+1)*(maxY-minY+1)>64)return;
+
+ for(let ty=minY;ty<=maxY;ty++){
+   const latTop=tile2lat(ty,n),latBot=tile2lat(ty+1,n);
+   for(let tx=minX;tx<=maxX;tx++){
+     const lngLeft=tile2lng(tx,n),lngRight=tile2lng(tx+1,n);
+     const entry=fetchTile(z,tx,ty,onTileReady);
+     const p0=project({lat:latTop,lng:lngLeft});
+     const p1=project({lat:latBot,lng:lngRight});
+     if(entry.state==='ready'){
+       ctx.drawImage(entry.img,p0.x,p0.y,p1.x-p0.x+.6,p1.y-p0.y+.6);
+     }else if(z>3){
+       const parent=tileCache.get(`${z-1}/${tx>>1}/${ty>>1}`);
+       if(parent?.state==='ready'&&parent.img.naturalWidth>0){
+         const halfW=parent.img.naturalWidth/2,halfH=parent.img.naturalHeight/2;
+         ctx.drawImage(parent.img,(tx&1)*halfW,(ty&1)*halfH,halfW,halfH,p0.x,p0.y,p1.x-p0.x+.6,p1.y-p0.y+.6);
+       }
+     }
+   }
+ }
+}
+
 const areaPaint:Record<string,string>={land:'#e5e5d5',green:'#c6d6af',island:'#d3dfb9',water:'#acd6df',building:'#d9d4c5',sport:'#b6cead'};
 export function drawTerrain(ctx:CanvasRenderingContext2D,w:number,h:number,features:Feature[],project:(p:Place)=>Screen,scale:number,known:boolean){
- ctx.clearRect(0,0,w,h);ctx.fillStyle=known?'#e7ebd9':'#e8eeea';ctx.fillRect(0,0,w,h);
- if(!known){ctx.strokeStyle='#d3dfd8';ctx.lineWidth=1;for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}return;}
+ ctx.clearRect(0,0,w,h);ctx.fillStyle=known?'#e7ebd9':'#f3ecd8';ctx.fillRect(0,0,w,h);
+ if(!known){ctx.strokeStyle='#e4d7ba';ctx.lineWidth=1;for(let x=0;x<w;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}return;}
  const labels:{text:string;x:number;y:number;rank:number}[]=[];
  for(const f of features){
    let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;const shape=new Path2D(),area=!!areaPaint[f.k];

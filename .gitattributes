@@ -5,6 +5,9 @@ assets/** -text
 campus3d/assets/** -text
 venue-maps/assets/** -text
 utils/*font.wxss -text
+# Keep the two largest match/lobby pages within the same budget on Windows and Unix.
+pages/map/map.* text eol=lf
+pages/room/room.js text eol=lf
 utils/osm-art-model.js text eol=lf
 utils/track-bubble-placement.js text eol=lf
 room-tools/utils/track-bubble-placement.js text eol=lf

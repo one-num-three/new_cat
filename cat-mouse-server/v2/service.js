@@ -785,14 +785,14 @@ class Service {
       return result;
     });
   }
-  async extendTime(id, actor, input) {
+  async extendTime(id, actor, input, {allowTen=false}={}) {
     return this.mutate(id, actor, async (room, db) => {
       const s = room.state, m = s.match;
       if (!this.canManage(room, actor)) fail('FORBIDDEN');
       if (!m || terminal(m)) fail('NO_ACTIVE_MATCH');
       if (input?.matchId !== undefined && input.matchId !== m.id) fail('MATCH_CHANGED');
       if (m.phase !== 'CHASING' && !(m.phase === 'PAUSED' && m.resumePhase === 'CHASING')) fail('NOT_CHASING');
-      if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'matchId', 'minutes'].includes(k)) || !validUuid(input.commandId) || (input.minutes !== 2 && input.minutes !== 5)) fail('INVALID_EXTEND');
+      if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'matchId', 'minutes'].includes(k)) || !validUuid(input.commandId) || (input.minutes !== 2 && input.minutes !== 5 && !(allowTen && input.minutes === 10))) fail('INVALID_EXTEND');
       const scope = 'extend:' + m.id, digest = hash(JSON.stringify({ minutes: input.minutes }));
       const prior = await this.receipt(db, scope, actor, input.commandId, digest);
       if (prior) return this.view(room, actor);
@@ -926,7 +926,7 @@ class Service {
     const result = { accepted: true, matchId: m.id, captured: m.captured, outcome: m.outcome || null };
     await db.query('INSERT INTO commands VALUES ($1,$2,$3,$4)', [m.id, actor, commandId, JSON.stringify(result)]);await this.saveReceipt(db,scope,actor,commandId,digest,result);return result;
   }); }
-  async pause(id, actor, reason, guard) { return this.control(id, actor, 'pause', guard, async (room, db) => {
+  async pause(id, actor, reason, guard) { return this.control(id, actor, reason==='emergency'?'pause-emergency':'pause', guard, async (room, db) => {
     const m = room.state.match; if (!m || terminal(m) || m.phase!=='PAUSED' && this.now()>=m.endsAt) fail('NO_ACTIVE_MATCH');
     const isOwner = room.owner_id === actor;
     if (isOwner) {

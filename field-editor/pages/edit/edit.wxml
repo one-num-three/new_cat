@@ -3,12 +3,12 @@
 
   <view class="editorTopBar">
     <view class="sdvPaperCard editorHeading">
-      <picker class="fieldPicker" range="{{mapOptions}}" range-key="label" value="{{mapIndex}}" bindchange="selectMap" disabled="{{!editable || busy}}">
+      <view class="fieldPicker" hover-class="sdvPressed" bindtap="openMapSheet" aria-label="选择场地地图">
         <view class="fieldNamePill">
           <text class="fieldName">{{venueName}}</text>
           <view wx:if="{{!readonly}}" class="fieldArrow" aria-hidden="true"><map-icon kind="chevronDown" size="14" tone="ink" /></view>
         </view>
-      </picker>
+      </view>
       <text class="sdvBadge {{readonly || canSave?'sdvBadgeGreen':'sdvBadgeAmber'}}">{{readonly?'只读查看':canSave?'已就绪':'编辑中'}}</text>
     </view>
   </view>
@@ -34,14 +34,6 @@
           <map-icon kind="pin" size="14" tone="{{mode==='meeting'?'light':'muted'}}" />
           <text>集合点</text>
         </button>
-      </view>
-
-      <view class="sdvPaperCard editorStatusCard">
-        <view class="fieldStats">
-          <text class="statsValue">{{readonly?(points.length?points.length+'点范围 · '+areaText:(radiusM?'半径 '+radiusM+' 米':'未设范围')):(points.length+'/16点 · '+areaText)}}</text>
-          <text class="sdvBadge {{meeting?'sdvBadgeGreen':'sdvBadgeAmber'}}">{{meeting?(readonly?'已设集合点':'集合点已选'):'待选集合点'}}</text>
-        </view>
-        <text wx:if="{{readonly || !canSave}}" class="instruction">{{instruction}}</text>
       </view>
 
       <view wx:if="{{!readonly}}" class="editorTools">
@@ -90,4 +82,16 @@
       </button>
     </view>
   </view>
+
+  <sdv-modal
+    visible="{{mapSheetOpen}}"
+    mode="sheet"
+    title="选择场地地图"
+    items="{{mapSheetItems}}"
+    cancelText="取消"
+    fontScale="{{fontScale}}"
+    bindselect="onSelectMapItem"
+    bindcancel="closeMapSheet"
+    bindclose="closeMapSheet"
+  />
 </view>

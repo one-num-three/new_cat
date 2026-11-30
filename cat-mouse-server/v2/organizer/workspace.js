@@ -18,25 +18,22 @@ function playing(room,service,actor){
   const m=room.state.match;
   return m && !ended(m) && !service.isReferee(room.state,actor) && m.participants.some(p=>p.id===actor);
 }
-async function roomSnapshot(store,service,room,actor){
+// Only the authenticated organizer workspace uses this field-wide projection.
+async function roomSnapshot(store,service,room){
   const s=room.state,m=s.match,now=service.now(),revision=s.venueRevision||0;
   if(s.members.some(p=>p.simulationDriver==='server'))service.updates.emit('simulationAudience',room.id);
-  const teamFixes=playing(room,service,actor)
-    ? new Map(service.view(room,actor).visiblePositions.map(p=>[p.id,p]))
-    : null;
   const people=new Map((m?.participants||[]).map(p=>[p.id,p]));
   if(m&&!m.playerScores)await ensurePlayerScores(store.db,m);
   const entries=service.nonRefereeMembers(s).map(p=>{
     const key=room.id+':'+p.id,fix=service.positions.get(key),part=people.get(p.id);
     const valid=fix&&(fix.venueRevision||0)===revision&&(!m||(!ended(m)&&fix.receivedAt>=m.startedAt-5000)||(ended(m)&&!part));
     const outside=service.outside.get(key);
-    const visible=teamFixes?.get(p.id);
-    const shown=teamFixes ? (visible?{...visible,sampledAt:fix?.sampledAt??visible.receivedAt}:null) : valid?fix:null;
+    const shown=valid?fix:null;
     return {id:p.id,name:p.nickname,simulated:p.simulated===true,team:part?.role||null,status:part?.status||'lobby',ready:p.ready,
       online:now-(service.lastSeen.get(p.id)||0)<=15000,outside:!!outside&&(outside.venueRevision||0)===revision,
       score:m?.playerScores?.[p.id]||0,sos:!ended(m)&&m?.helpRequests?.[p.id]||null,position:position(shown)};
   });
-  if(!teamFixes&&m&&entries.some(p=>!p.position)&&(!m.venue||JSON.stringify(m.venue)===JSON.stringify(s.venue))){
+  if(m&&entries.some(p=>!p.position)&&(!m.venue||JSON.stringify(m.venue)===JSON.stringify(s.venue))){
     const rows=(await store.query('SELECT DISTINCT ON (player_id) player_id,lat,lng,accuracy,sampled_at FROM match_track_points WHERE match_id=$1 AND recorded_at>=$2 ORDER BY player_id,bucket DESC',[m.id,now-RETENTION_MS])).rows;
     const last=new Map(rows.map(r=>[r.player_id,r]));
     for(const p of entries)if(!p.position)p.position=position(last.get(p.id));
@@ -48,7 +45,9 @@ async function roomSnapshot(store,service,room,actor){
     const level=at===null||!accuracy?'missing':now-at>5000?'stale':accuracy<=10?'good':accuracy<=25?'fair':'poor';
     p.quality={level,accuracy:accuracy>0?accuracy:null,at,accepted:at===null?null:!useLow};
   }
-  return {id:room.id,code:room.code,version:s.version,name:s.activityName||null,venueName:venueName(s.venue.mapId),mapScope:teamFixes?'team':'field',matchId:m?.id||null,seq:m?.eventSeq||0,at:now,board:board(s,now),
+  const supplyZone=supply.fieldZone(m,now);
+  return {id:room.id,code:room.code,version:s.version,name:s.activityName||null,venueName:venueName(s.venue.mapId),mapScope:'field',matchId:m?.id||null,seq:m?.eventSeq||0,at:now,board:board(s,now),
+    supplyZone,
     venue:{id:s.venue.mapId,center:{lat:s.venue.lat,lng:s.venue.lng},boundary:outline(s.venue),revision,calibration:s.mapCalibration||null},members:entries};
 }
 async function detail(store,service,room,playerId,matchId,after,actor){
@@ -58,18 +57,18 @@ async function detail(store,service,room,playerId,matchId,after,actor){
   const part=m.participants.find(p=>p.id===playerId);
   if(!part)throw Error('INVALID_MEMBER');
   const now=service.now(),cutoff=now-RETENTION_MS,ids=[m.id,playerId];
-  const ownDetail=!playing(room,service,actor)||actor===playerId;
-  const points=ownDetail?(await store.query('SELECT lat,lng,accuracy,recorded_at,sampled_at,segment FROM match_track_points WHERE match_id=$1 AND player_id=$2 AND recorded_at>$3 ORDER BY bucket',[...ids,Math.max(cutoff,after)])).rows:[];
+  const points=(await store.query('SELECT lat,lng,accuracy,recorded_at,sampled_at,segment FROM match_track_points WHERE match_id=$1 AND player_id=$2 AND recorded_at>$3 ORDER BY bucket',[...ids,Math.max(cutoff,after)])).rows;
   const events=(await store.query("SELECT e.seq,e.created_at,e.payload,c.lat,c.lng FROM events e LEFT JOIN match_capture_sites c ON c.match_id=e.match_id AND c.seq=e.seq AND c.at>=$3 WHERE e.match_id=$1 AND e.kind='CAPTURE' AND (e.payload->>'catId'=$2 OR e.payload->>'mouseId'=$2) ORDER BY e.seq DESC",[m.id,playerId,cutoff])).rows;
   const step=(await store.query('SELECT total,source,started_at,observed_at FROM match_steps WHERE match_id=$1 AND player_id=$2 AND observed_at>=$3',[...ids,cutoff])).rows[0];
-  const item=ownDetail?supply.privateView(m,part,null,now):null,names=new Map(s.members.map(p=>[p.id,p.nickname]));
-  return {roomId:room.id,matchId:m.id,playerId,at:now,
+  const itemVisible=actor===playerId||!playing(room,service,actor);
+  const item=itemVisible?supply.privateView(m,part,null,now):null,names=new Map(s.members.map(p=>[p.id,p.nickname]));
+  return {roomId:room.id,matchId:m.id,playerId,at:now,itemVisible,
     points:points.map(p=>({...position(p),at:Number(p.recorded_at),segment:p.segment})),
     steps:step?{count:step.total,source:step.source,from:Number(step.started_at),at:Number(step.observed_at)}:null,
     item:item?.effectMs>0?{kind:item.kind,expiresAt:now+item.effectMs}:null,
     captures:events.map(e=>{
       const caught=e.payload.mouseId===playerId,other=caught?e.payload.catId:e.payload.mouseId;
-      return {seq:e.seq,at:Number(e.created_at),caught,otherName:names.get(other)||'已离场成员',position:!ownDetail||e.lat==null?null:{lat:e.lat,lng:e.lng}};
+      return {seq:e.seq,at:Number(e.created_at),caught,otherName:names.get(other)||'已离场成员',position:e.lat==null?null:{lat:e.lat,lng:e.lng}};
     })};
 }
 function registerWorkspace({app,store,service,route,identify,rateLimit}){
@@ -95,7 +94,7 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
   }));
   app.get(prefix+'/rooms/:id',route(async req=>{
     const access=await identity(req);
-    return roomSnapshot(store,service,await permitted(access,req.params.id),access.actor);
+    return roomSnapshot(store,service,await permitted(access,req.params.id));
   }));
   app.delete(prefix+'/rooms/:id',route(async req=>{
     const access=await identity(req),room=await permitted(access,req.params.id);
@@ -132,6 +131,35 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
     rateLimit('map-write:'+access.actor,80,60000);
     return adjudicate(service,room.id,access.actor,'RULING',req.body,access.platform);
   }));
+  for(const action of ['start','pause','resume','cancel']){
+    app.post(prefix+'/rooms/:id/'+action,route(async req=>{
+      const access=await identity(req),room=await permitted(access,req.params.id);
+      rateLimit('map-write:'+access.actor,60,60000);
+      const actor=access.platform?room.owner_id:access.actor;
+      if(action!=='pause')return service[action](room.id,actor,req.body||{});
+      const {reason,...guard}=req.body||{};
+      if(reason!==undefined&&!['host','referee','emergency'].includes(reason))throw Error('INVALID_CONFIG');
+      return service.pause(room.id,actor,reason==='emergency'?'emergency':'host',guard);
+    }));
+  }
+  app.post(prefix+'/rooms/:id/extend',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,60,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    return service.extendTime(room.id,actor,req.body,{allowTen:true});
+  }));
+  app.post(prefix+'/rooms/:id/judge',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,80,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    return service.ruling(room.id,actor,req.body);
+  }));
+  app.post(prefix+'/rooms/:id/preset-broadcast',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-notice:'+access.actor,60,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    return service.broadcast(room.id,actor,req.body);
+  }));
   for(const [action,kind] of [['broadcast','BROADCAST'],['resolve','SOS_RESOLVED']]){
     app.post(prefix+'/rooms/:id/'+action,route(async req=>{
       const access=await identity(req),room=await permitted(access,req.params.id);
@@ -156,7 +184,7 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
         try{
           if(ws.bufferedAmount>131072){ws.close(1013,'resync');return;}
           const current=await identity(req),room=await permitted(current,id,false);
-          const state=await roomSnapshot(store,service,room,current.actor);
+          const state=await roomSnapshot(store,service,room);
           if(ws.readyState===1)ws.send(JSON.stringify({type:'ROOM',room:state}));
         }catch(e){ws.close(['FORBIDDEN','UNAUTHENTICATED'].includes(e.message)?1008:1011,'session');}
         finally{busy=false;}

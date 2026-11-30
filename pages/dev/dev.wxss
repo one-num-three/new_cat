@@ -72,7 +72,7 @@
   border:6px solid transparent;
   border-radius:0;
   box-shadow:none;
-  border-image-source:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAMAAAANIilAAAAAYFBMVEX86L9PJxDZtXX/9t4AAADKomIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXneK8AAAAIHRSTlP/////AP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL+SNhkAAABcSURBVHja7dexDoAgFEPRivL/v8wzsYkJAw8Th0LvZshxYCq4ouNDt4Mo5seZqDzRKGMeIlGN+AN1jImMjY2NjY2N/8ccKlm4CuZQGdUNGlH8vrRM3eoVwxu+qxpejg2hIhHKNwAAAABJRU5ErkJggg==");
+  border-image-source:var(--sdv-u3);
   border-image-slice:16 fill;
   border-image-width:6px;
   border-image-repeat:round;

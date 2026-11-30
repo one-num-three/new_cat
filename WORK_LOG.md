@@ -4,11 +4,32 @@
 
 ## 2026-11-30 · 对局地图与进场镜头
 
+本次软件合并将地图改动 `718beab`、同事的工作台与小程序 `45339e9` 接到已含 PR #13 的主线 `1714845`。参赛房主的手机沿用本队视野，配对电脑在本人管理的房间可看双方位置和本局轨迹。公开投屏只读计分板。控场命令绑定场次、阶段和事件序号，工作台加时 10 分钟只写一次事件。开发者工具的模拟位置限定于回环测试服务。
+
+微信开发者工具通过 17 项地图检查。Chrome 复核了跨房间切换、准备房加人、删除确认、自定义地图两种底图的切换、390 像素宽布局和投屏。自动化与数据库分项结果见[本次合并证据](cat-mouse-server/evidence/software-integration-20261130.json)。本次交付范围是 GitHub 软件主线，硬件单独维护。
+
 - 在当前微信工程打磨地图。本人使用带「我」标识的方向棋子，同屏的人物按屏幕距离聚合。点开可以逐人切换，新的授权快照移除目标时立即关闭卡片。战况收起高度为 34 个逻辑像素。房主入口、定位精度和震动设置收入抽屉，艺术底图单列 OSM 署名。
 - 每局首次获得可显示的点位后，镜头先交代周边，再放大到授权点位。时长设为 760 毫秒。支持手势立即接管和减少动态效果。像素图与 3D 各自记住被拖动的视角，实时位置刷新和同一局重连沿用当前镜头。原生图层保留系统地图手势。
 - 九龙湖九人场景已在微信开发者工具跑通。像素图实测从 2.35× 放大至 4×，原生图层从 17 到 18。测试覆盖触摸打断、聚合切换、撤销可见性、重连清空、手动拖图、三维切层返回、房主与成员菜单、夜间与 320×568 逻辑画布上的 130% 字号。截图与逐帧预览均来自模拟器。
 - 完整回归 353 项，352 项通过，1 项原生数据库锁测试按默认环境跳过。该用例已用临时 PostgreSQL 另跑，专项 5/5。微信编译通过 29 个 WXML 和 40 个 WXSS。主包源码为 1,198,230 字节。当前仍需手机实测原生缩放、室外定位与罗盘和低端机流畅度。
 - [分支验证数据与复测范围](cat-mouse-server/evidence/mobile-map-readability-20261130.json)
+
+## 2026-11-30 · 星露谷全端统一、小程序流程精简与一房一中控重构（分支 `feat/stardew-ui-and-console`）
+
+- **小程序全量星露谷木框/羊皮纸统一 & 交互去重**：
+  - `components/sdv-modal/sdv-modal.{js,wxml}` 新增 `hideFooter` 属性，支持自定义插槽按钮而不渲染重复底栏；`utils/organizer-pair.js` 与 `utils/organizer-player.js` 优先调用页面星露谷 `sdv-modal`（替换工作台配对码与 SOS 求助原生白框）。
+  - `pages/room/room.*`、`pages/venue/venue.*`、`field-editor/pages/edit/edit.*` 与 `room-tools/pages/settings/settings.*` 全面替换原生 `<picker>`、`<switch>` 与面向用户的 `wx.showModal` / `wx.showActionSheet`：改用星露谷 `sdv-modal` 列表/确认框与像素拨片开关。
+  - 精简操作链路：准备页「设定范围/调整范围」直达编辑器、取消二选一中间弹层；房间二维码改为本页 `sdv-modal` 弹出；合并重复规则卡为「人数与目标」并删除无入口 `rulesModalOpen` 孤儿弹窗；场地编辑器砍掉冗余计数/提示信息卡，保留纯工具栏。
+  - `pages/map/map.*`：将状态条（`.mapStatus`）、前台定位提示（`.fgLocationBanner`）、核验重试条、对手汇总卡、战况抽屉（`.drawer`）、核验码弹层（`.codeSheet`）及裁决弹窗全部升级为星露谷九宫格木框/羊皮纸风格；取消地图上方悬浮红按钮，将「控场」整合为战况抽屉首 Tab 并精简设置页（去手动微信步数按钮、合并定位权限按钮、压缩图例）。
+- **无上限测试范围 & 开发者工具定位适配**：
+  - `utils/venue-boundary.js` 与 `cat-mouse-server/shared/venue-boundary.js` 同步移除 `> 4 km²` 面积上限与 `> 3 km` 单边距离限制（保留最小 400㎡ 与防交叉自检）。
+  - `utils/location-v2.js`（联动 `pages/room/room.js` / `pages/map/map.js`）增加仅在微信开发者工具 `devtools` 下生效的集合点微幅锚定与 `12m` 精度适配，方便电脑模拟器直接在任意自定义区域测线上服务，真机行为不变。
+- **网页中控台重构（「一房一中控 + 左图右控 + 星露谷像素风 + 完整控场权限」）**：
+  - `cat-mouse-server/organizer-ui` 重构：`useDesk.ts` 优先切入配对码房间并在退出时清缓存；`App.vue` + `style.css` 默认配对码单房直入、顶栏常驻「退出中控台」、左侧全视野地图 + 右侧常驻三栏中控台（默认「控场」），直接复用小程序同源九宫格木框/像素按钮与 `hud-cat.svg` / `hud-mouse.svg` 像素头像及单层阵营铭牌。
+  - 地图渲染升级（`cartography.ts`、`FieldMap.vue`、`routes.js`）：放行高德瓦片 CSP、接入高德 `GCJ-02` 真实街道瓦片（带上一级缩放瓦片兜底防闪烁）并绘制 50 米青色补给圈与剩余关闭倒计时；拖拽/缩放期间 `0ms` 锁死玩家标位置并增加 `4px` 拖拽阈值防止拖图误点人头。
+  - 后端上帝视角与全套控场接口（`cat-mouse-server/v2/organizer/workspace.js`）：桌面中控台默认始终下发全场上帝视角（`mapScope: 'field'`）与活跃 `supplyZone`；新增 `/start`、`/extend`（支持 `+2/+5/+10` 分钟）、`/judge`（手动审判：`变成猫`/`变成鼠`/`撤销·复活`）、`/pause`、`/resume`、`/cancel` 及 `/preset-broadcast` 并补齐 `organizer.test.js` 端到端测试。
+  - `desk.html` / `screen.html` + 新增 `organizer.css` 统一改为星露谷像素木框/夜空投屏风（保留 `id="add-simulated"` 与全部 `desk.js`/`screen.js` DOM 钩子及 CSP 合规性）。
+  - 以上服务端与网页工作台改动已完成 `vite build`、27 项工作台测试并同步部署上线至 `https://seu-link.fit/catmouse/organizer/`。
 
 ## 2026-11-30 · 三版合入 main
 

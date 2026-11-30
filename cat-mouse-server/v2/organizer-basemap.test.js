@@ -15,7 +15,7 @@ const tile=(headers={})=>new Response(vector,{headers:{'content-type':mime,'cach
 const xyz={z:'0',x:'0',y:'0'};
 const nextTurn=()=>new Promise(resolve=>setImmediate(resolve));
 
-test('room owner tile endpoint rechecks every request and keeps map sources same-origin and private',async t=>{
+test('room owner tile endpoint rechecks every request and keeps vector data same-origin and restricts optional raster images to the four tile hosts',async t=>{
   const net=globalThis.fetch,calls=[];
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     assert.match(url,/^https:\/\/tiles\.openfreemap\.org\/planet/);calls.push(url);
@@ -30,7 +30,9 @@ test('room owner tile endpoint rechecks every request and keeps map sources same
     const response=await net(base+'/organizer/'+file);
     assert.equal(response.status,200);assert.equal(response.headers.get('referrer-policy'),'no-referrer');
     const policy=response.headers.get('content-security-policy').split('; ');
-    assert.ok(policy.includes("img-src 'self'"));assert.ok(policy.includes("connect-src 'self'"));
+    assert.deepEqual(policy.find(d=>d.startsWith('img-src ')).split(' ').slice(1),[
+      "'self'",...['01','02','03','04'].map(n=>'https://webrd'+n+'.is.autonavi.com'),'data:'
+    ]);assert.ok(policy.includes("connect-src 'self'"));
     if(file.endsWith('.html')||file==='')assert.match(await response.text(),/name="referrer" content="no-referrer"/);
   }
   const host=await ctx.store.createSession(),other=await ctx.store.createSession();

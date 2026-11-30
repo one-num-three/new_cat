@@ -8,12 +8,14 @@ from pathlib import Path
 from urllib.request import urlopen
 from playwright.sync_api import expect, sync_playwright
 
-out = Path(__file__).resolve().parent
+backend = Path(__file__).resolve().parents[1]
+out = Path(os.environ.get("MAP_BROWSER_OUTPUT",str(backend/"organizer-evidence")))
+out.mkdir(parents=True,exist_ok=True)
 with socket.socket() as listener:
     listener.bind(("127.0.0.1", 0))
     port = listener.getsockname()[1]
 origin = f"http://127.0.0.1:{port}"
-node = subprocess.Popen(["node", "v2/organizer/map-rehearsal.cjs", str(port)], cwd=out.parent,
+node = subprocess.Popen(["node", "v2/organizer/map-rehearsal.cjs", str(port)], cwd=backend,
                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 evidence = {"checks": []}
 def passed(s):
@@ -38,12 +40,12 @@ try:
         page.goto(origin + "/rehearsal/")
         page.get_by_role("button", name="进入主持地图").click()
         expect(page.locator(".map-pin")).to_have_count(20, timeout=20000)
-        expect(page.locator(".live-pill")).to_contain_text("实时")
+        expect(page.locator(".live-chip")).to_contain_text("实时")
         page.screenshot(path=str(out/"map-overview.png"))
         passed("主持地图经配对打开，单房20个定位标记通过WebSocket更新")
         page.locator(".map-pin").first.click()
-        panel = page.locator(".inspector")
-        expect(panel).to_contain_text("定位质量 · 良好")
+        panel = page.locator(".inspector-pane")
+        expect(panel).to_contain_text("定位 · 良好")
         expect(panel).to_contain_text("模拟计步")
         before = int(page.get_by_test_id("player-score").inner_text())
         page.get_by_role("button", name="加一分").click()
@@ -53,22 +55,22 @@ try:
         passed("点选玩家显示轨迹、步数和精度，填写原因后个人加1分")
         page.get_by_role("button", name="演练弱定位").click()
         expect(panel).to_contain_text("±76 米", timeout=10000)
-        expect(panel).to_contain_text("此次点位已过滤")
-        expect(panel).to_contain_text("最后有效位置")
+        expect(panel).to_contain_text("已过滤")
+        expect(panel).to_contain_text("最后有效")
         page.screenshot(path=str(out/"map-quality.png"))
-        expect(panel).to_contain_text("定位质量 · 良好", timeout=20000)
+        expect(panel).to_contain_text("定位 · 良好", timeout=20000)
         passed("弱定位上报真实走服务端过滤，显示±76米，保留旧坐标并自动恢复")
-        page.locator(".room-switch").click()
+        page.locator(".switch-btn").click()
         page.locator(".room-row").filter(has_text="九龙湖校园赛").click()
         expect(page.locator(".map-pin")).to_have_count(10)
         expect(panel).to_have_count(0)
-        expect(page.locator(".room-switch")).to_contain_text("九龙湖校园赛")
-        page.locator(".room-switch").click()
+        expect(page.locator(".venue-label")).to_contain_text("九龙湖校园赛")
+        page.locator(".switch-btn").click()
         page.locator(".room-row").filter(has_text="湖畔追逐赛").click()
         expect(page.locator(".map-pin")).to_have_count(20)
         passed("切换至九龙湖只显示10人，旧房间选中对象和轨迹清空")
         page.get_by_role("button", name="控场").click()
-        page.get_by_role("link", name="主持、投屏与复盘").click()
+        page.get_by_role("link", name="主持投屏与战报复盘").click()
         expect(page.locator("#issue")).to_be_enabled()
         page.locator("#issue").click()
         expect(page.locator("#launch")).to_be_visible()
@@ -86,7 +88,7 @@ try:
         expect(page.locator(".toast")).to_contain_text("模拟操作已完成")
         priv=context.request.get(origin+"/api/v2/organizer/workspace/rooms/"+first["id"]).json()
         target=next(m for m in priv["members"] if m["status"]=="captured")
-        page.get_by_role("button",name="找人").click()
+        page.get_by_role("button",name="成员 (").click()
         page.locator(".person-row").filter(has_text=target["name"]).first.click()
         expect(panel).to_contain_text("被抓")
         capture=panel.locator(".capture-list button").first

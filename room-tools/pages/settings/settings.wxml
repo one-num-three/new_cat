@@ -10,7 +10,10 @@
             <text class="supplyTitle">使用道具</text>
             <view class="supplyState"><text>{{saving?'保存中…':supplySetup.enabled?'已开启':'已关闭'}}</text><text wx:if="{{!saving}}" class="supplyModeLabel">{{supplySetup.enabled?'步行补给':'常规追逐'}}</text></view>
           </view>
-          <switch class="supplyToggle" checked="{{supplyChecked}}" disabled="{{!canManageSupply || saving || loading || !supplySetup.siteCount}}" color="{{nightMode?'#397c70':'#287464'}}" bindchange="toggleSupply" aria-label="使用道具" />
+          <button class="sdvBtn sdvBtnSm sdvBtnInline supplyToggleBtn {{supplyChecked?'sdvBtnGreen':'sdvBtnPaper'}}" hover-class="sdvPressed" disabled="{{!canManageSupply || saving || loading || !supplySetup.siteCount}}" bindtap="toggleSupplyBtn" aria-label="使用道具">
+            <map-icon wx:if="{{supplyChecked}}" kind="check" size="13" tone="light" />
+            <text>{{supplyChecked?'已开启':'未开启'}}</text>
+          </button>
         </view>
         <text class="settingsCopy">追逐时在补给圈内停稳 10 秒可领阵营道具。</text>
         <block wx:if="{{canManageSupply}}">
@@ -67,7 +70,10 @@
             <text class="switchMain">{{mouseTeamVision?'120m 共享视野':'仅近距预警'}}</text>
             <text wx:if="{{!editable}}" class="switchSub">仅组织者开局前可改</text>
           </view>
-          <switch checked="{{mouseTeamVision}}" disabled="{{!editable || saving}}" bindchange="toggle" color="#4a943b" aria-label="鼠队视野共享" />
+          <button class="sdvBtn sdvBtnSm sdvBtnInline supplyToggleBtn {{mouseTeamVision?'sdvBtnGreen':'sdvBtnPaper'}}" hover-class="sdvPressed" disabled="{{!editable || saving}}" bindtap="toggleVisionBtn" aria-label="鼠队视野共享">
+            <map-icon wx:if="{{mouseTeamVision}}" kind="check" size="13" tone="light" />
+            <text>{{mouseTeamVision?'已开启':'已关闭'}}</text>
+          </button>
         </view>
 
         <text class="settingsCopy">开启：120m内猫位置全组共享（5s移除）</text>
@@ -103,4 +109,19 @@
       <text>保存</text>
     </button>
   </view>
+
+  <sdv-modal
+    visible="{{siteConfirmOpen}}"
+    mode="dialog"
+    title="现场确认步行点"
+    content="我已从集合点步行到这里。通路开放，这里可安全停留，周围没有水面、车道、围栏或施工风险。"
+    showCancel="{{true}}"
+    cancelText="取消"
+    confirmText="确认到场"
+    confirmTone="green"
+    fontScale="{{fontScale}}"
+    bindconfirm="confirmSiteModal"
+    bindcancel="cancelSiteModal"
+    bindclose="cancelSiteModal"
+  />
 </view>

@@ -2,10 +2,10 @@ const api=require('../../../utils/v2'),presentation=require('../../../utils/pres
 const uuid=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.floor(Math.random()*16);return(c==='x'?r:r&3|8).toString(16);});
 Page({
  data:{roomId:'',fontScale:1,navHeight:64,themeMode:'day',nightMode:false,mouseTeamVision:false,editable:false,loading:false,saving:false,loaded:false,error:'',notice:'',
-  supplySetup:null,supplyChecked:false,canManageSupply:false,sitesOpen:false,supplyMessage:''},
+  supplySetup:null,supplyChecked:false,canManageSupply:false,sitesOpen:false,supplyMessage:'',siteConfirmOpen:false},
  onLoad(o){this.setData({...presentation.metrics(),roomId:o.roomId||''});this.serial=0;},
  onShow(){this.active=true;this.serial++;this.body=null;try{if(typeof wx!=='undefined'&&'getStorageSync' in wx){const raw=wx.getStorageSync('sdvTheme'),mode=raw==='night'||raw==='dusk'?raw:'day',n=mode!=='day';if(mode!==this.data.themeMode||n!==!!this.data.nightMode)this.setData({themeMode:mode,nightMode:n});}}catch{}this.load();},
- onHide(){this.active=false;this.serial++;this.setData({loading:false,saving:false,supplySetup:null,supplyChecked:false,sitesOpen:false,supplyMessage:'',supplyCircles:[],canManageSupply:false});},onUnload(){this.onHide();},onResize(e){this.setData(presentation.resize(e));},
+ onHide(){this.active=false;this.serial++;this.resolveSiteModal(false);this.setData({loading:false,saving:false,supplySetup:null,supplyChecked:false,sitesOpen:false,supplyMessage:'',supplyCircles:[],canManageSupply:false,siteConfirmOpen:false});},onUnload(){this.onHide();},onResize(e){this.setData(presentation.resize(e));},
  async load(){
   if(!this.active||this.data.loading)return;
   if(!this.data.roomId){this.setData({error:'缺少房间参数，请返回重进',editable:false});return;}
@@ -33,6 +33,17 @@ Page({
   finally{if(this.active&&run===this.serial)this.setData({loading:false});}
  },
  toggleSites(){if(this.data.canManageSupply)this.setData({sitesOpen:!this.data.sitesOpen});},
+ toggleSupplyBtn(){this.toggleSupply({detail:{value:!this.data.supplyChecked}});},
+ toggleVisionBtn(){this.toggle({detail:{value:!this.data.mouseTeamVision}});},
+ resolveSiteModal(ok){const fn=this._siteModalResolve;this._siteModalResolve=null;if(this.data.siteConfirmOpen)this.setData({siteConfirmOpen:false});if(typeof fn==='function')fn(!!ok);},
+ confirmSiteModal(){this.resolveSiteModal(true);},
+ cancelSiteModal(){this.resolveSiteModal(false);},
+ askSiteConfirm(){
+  if(typeof this.selectComponent!=='function'&&typeof wx!=='undefined'&&typeof wx.showModal==='function'){
+   return new Promise(resolve=>wx.showModal({title:'现场确认步行点',content:'我已从集合点步行到这里。通路开放，这里可安全停留，周围没有水面、车道、围栏或施工风险。',confirmText:'确认到场',success:r=>resolve(!!r.confirm),fail:()=>resolve(false)}));
+  }
+  return new Promise(resolve=>{this._siteModalResolve=resolve;this.setData({siteConfirmOpen:true});});
+ },
  toggleSupply(e){
   const wanted=!!e.detail.value,setup=this.data.supplySetup;
   if(!this.active||!setup||!this.data.canManageSupply||this.data.saving||this.data.loading||wanted===setup.enabled)return;
@@ -54,7 +65,7 @@ Page({
    if(this.supplyRetry?.key!==key){
     this.supplyRetry=null;
     if(action==='addHere'){
-     const confirmed=await new Promise(resolve=>wx.showModal({title:'现场确认步行点',content:'我已从集合点步行到这里。通路开放，这里可安全停留，周围没有水面、车道、围栏或施工风险。',confirmText:'确认到场',success:r=>resolve(r.confirm),fail:()=>resolve(false)}));
+     const confirmed=await this.askSiteConfirm();
      if(!confirmed||!current())return;
      await require('../../../utils/location-v2').once(room,current);
      if(!current())return;

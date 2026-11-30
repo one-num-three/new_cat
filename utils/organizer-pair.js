@@ -1,7 +1,18 @@
-function showCode(api,result,current) {
-  const address = api.config.mode === 'local' ? api.config.baseUrl.replace(/\/$/,'')+'/organizer/' : '活动服务的 /organizer/ 页面';
-  wx.showModal({title:'工作台配对码',content:result.code.match(/.{4}/g).join(' ')+'\n在电脑打开 '+address+' 输入此码。两分钟内可使用一次。',
-    confirmText:'复制',cancelText:'关闭',success:r=>{if(r.confirm && current())wx.setClipboardData({data:result.code});}});
+function showCode(api, result, current, page) {
+  const address = api.config.mode === 'local' ? api.config.baseUrl.replace(/\/$/, '') + '/organizer/' : '活动服务的 /organizer/ 页面';
+  const content = result.code.match(/.{4}/g).join(' ') + '\n在电脑打开 ' + address + ' 输入此码。两分钟内可使用一次。';
+  const onConfirm = () => { if (current()) wx.setClipboardData({ data: result.code }); };
+  if (page && typeof page.openPairModal === 'function') {
+    page.openPairModal({ title: '工作台配对码', content, confirmText: '复制', cancelText: '关闭', onConfirm });
+    return;
+  }
+  wx.showModal({
+    title: '工作台配对码',
+    content,
+    confirmText: '复制',
+    cancelText: '关闭',
+    success: r => { if (r.confirm) onConfirm(); }
+  });
 }
 
 // Open the pairing dialog on the current page so live location keeps its lifecycle.
@@ -13,7 +24,7 @@ async function pair(page, api) {
   try {
     const result = await api.organizerPair(id);
     if (!current()) return;
-    showCode(api,result,current);
+    showCode(api, result, current, page);
   } catch (e) { if (current()) wx.showToast({title:e.message || '未取得配对码',icon:'none'}); }
   finally { page.pairPending = false; }
 }

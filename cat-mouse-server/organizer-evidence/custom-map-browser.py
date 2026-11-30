@@ -123,7 +123,7 @@ try:
 
             page.route("**/basemap/*/*/*.pbf", fake_tile)
         page.goto(origin+"/organizer/")
-        expect(page.locator(".live-pill")).to_contain_text("实时", timeout=18000)
+        expect(page.locator(".live-chip")).to_contain_text("实时", timeout=18000)
         expect(page.get_by_role("link", name="© OpenStreetMap contributors")).to_be_visible()
 
         def tiles_ready():
@@ -201,9 +201,9 @@ try:
             result["zoomErrorPx"] = alignment()
 
             def switch(name):
-                page.locator(".room-switch").click()
+                page.locator(".switch-btn").click()
                 page.locator(".room-row").filter(has_text=name).click()
-                expect(page.locator(".live-pill")).to_contain_text("实时")
+                expect(page.locator(".live-chip")).to_contain_text("实时")
 
             delayed = True
             switch("玄武湖自定义场")
@@ -232,6 +232,30 @@ try:
             partial = False
             page.get_by_role("button",name="重试").click()
             tiles_ready()
+            assert not external, external
+            # The default vector layer is private. Only an explicit basemap switch may request raster tiles.
+            from base64 import b64decode
+            from urllib.parse import urlparse, parse_qs
+            raster_requests=[]
+            def raster(route):
+                parts=urlparse(route.request.url)
+                assert parts.hostname in {"webrd0"+str(i)+".is.autonavi.com" for i in range(1,5)}
+                assert set(parse_qs(parts.query))=={"lang","size","scale","style","x","y","z"}
+                assert route.request.headers.get("referer") is None
+                raster_requests.append(parts.hostname)
+                route.fulfill(content_type="image/png",body=b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+lmXsAAAAASUVORK5CYII="))
+            page.route("https://*.is.autonavi.com/**",raster)
+            page.get_by_role("button",name="切换高德底图").click()
+            expect(page.locator(".map-credit")).to_contain_text("高德地图")
+            page.wait_for_function("performance.getEntriesByType('resource').some(r=>r.name.includes('.is.autonavi.com/appmaptile'))")
+            assert raster_requests
+            assert all(urlparse(u).hostname in raster_requests for u in external)
+            result["optionalRasterHosts"]=sorted(set(raster_requests))
+            result["optionalRasterRequests"]=len(raster_requests)
+            external.clear()
+            page.get_by_role("button",name="切换矢量底图").click()
+            tiles_ready()
+            page.screenshot(path=str(args.out/"custom-field.png"))
             result.update({"coveredWhileLoading":True, "coveredOffline":True, "uncoveredOffline":True,
                            "partialFailureKeepsMap":True, "retry":True, "builtInVector":True})
         assert not external, external

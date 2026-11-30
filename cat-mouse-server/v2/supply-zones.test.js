@@ -106,3 +106,15 @@ test('opponent mask takes priority over shared exact, local haptics and anonymou
   assert.deepEqual(rangeSight(m,cat,p,100,TEAM_RANGE_VISION).intel,[]);
   assert.equal(rangeSight(m,cat,p,16000,TEAM_RANGE_VISION).intel.length,1);
 });
+
+test('desktop and player supply windows keep elapsed chase time across extensions and pauses',()=>{
+ const m=match(),now=40000;
+ const before=supply.fieldZone(m,now);assert.equal(before.closesAt,120000);
+ m.extendedMs=600000;m.endsAt+=600000;
+ assert.deepEqual(supply.fieldZone(m,now),before);
+ assert.equal(supply.privateView(m,mouse,fix(now),now).zone.remainingMs,before.closesAt-now);
+ m.phase='PAUSED';assert.equal(supply.fieldZone(m,now),null);
+ m.phase='CHASING';m.endsAt+=15000;
+ assert.equal(supply.fieldZone(m,now+15000).closesAt,before.closesAt+15000);
+ m.phase='CANCELLED';assert.equal(supply.fieldZone(m,now),null);
+});
