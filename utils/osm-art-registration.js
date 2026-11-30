@@ -2,6 +2,7 @@
 const model=require('./osm-art-model'),affine=require('./geo-registration');
 const config=require('./venue-art-config');
 const catalog=require('./venue-catalog'),campus=require('./campus-art-models');
+const fog=require('./vision-fog');
 const models={'xuanwu-v4':model,...campus};
 const {wgs84togcj02}=require('./vendor/coordtransform');
 const R=6378137,RAD=Math.PI/180;
@@ -43,4 +44,39 @@ function frame(data,width,height,imageId=catalog.DEFAULT_ID){
 }
 // A present but invalid room model must fail closed, never silently fall back.
 function overlay(data,registration,width,height,imageId=catalog.DEFAULT_ID){return registration?affine.frame(data,registration,width,height,imageId):frame(data,width,height,imageId);}
-module.exports={project,frame,overlay,gcjToWgs,available,region};
+// A sight disc can cross the edge of the registered artwork. Clip it to each
+// surveyed triangle before projecting, so the illuminated edge follows the map.
+function visionMask(vision, registration, imageId) {
+ if(!vision) return '';
+ const patches=[];
+ if(registration){
+  const m=registration, hull=m.hull;
+  if(Array.isArray(hull)&&hull.length>=3&&Array.isArray(m.east)&&Array.isArray(m.north)&&valid(m.origin)){
+   const footprint=hull.map(p=>affine.pixelToGeo(p,m));
+   if(footprint.every(valid)){
+    const localOrigin=footprint[0];
+    const relative=p=>[p.lng-localOrigin.lng,p.lat-localOrigin.lat];
+    const border=footprint.map(relative);
+    for(const center of vision.centers){
+     const clipped=fog.intersection(fog.circle(center,vision.radiusM).map(relative),border);
+     const uv=clipped.map(([x,y])=>affine.project({lng:x+localOrigin.lng,lat:y+localOrigin.lat},m,imageId));
+     if(uv.length>=3 && uv.every(Boolean)) patches.push(uv.map(p=>[p.u,p.v]));
+    }
+   }
+  }
+ }else if(available(imageId)){
+  const m=models[imageId];
+  for(const center of vision.centers){
+   const ring=fog.circle(center,vision.radiusM).map(p=>gcjToWgs(p,'gcj02'));
+   if(!ring.every(Boolean)) continue;
+   const worldRing=ring.map(p=>local(p,m));
+   for(const ids of m.triangles){
+    const part=fog.intersection(worldRing,ids.map(i=>m.world[i]));
+    if(part.length>=3) patches.push(part.map(p=>{const [x,y]=transfer(p,ids,m);return [x/m.image.width,y/m.image.height];}));
+   }
+  }
+ }
+ const image=catalog.get(imageId);
+ return fog.artMask(patches,image?.width,image?.height);
+}
+module.exports={project,frame,overlay,gcjToWgs,available,region,visionMask};
