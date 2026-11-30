@@ -1,12 +1,12 @@
 <view class="screen fieldScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'large':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="{{readonly?'活动场地范围':'集合点与活动范围'}}" back="{{true}}" preview="{{devPreview}}" />
+  <nav-bar pinned="{{true}}" title="{{readonly?'活动场地范围':'集合点与活动范围'}}" back="{{true}}" preview="{{devPreview}}" appearance="{{themeMode}}" />
 
   <view class="editorTopBar">
     <view class="sdvPaperCard editorHeading">
       <picker class="fieldPicker" range="{{mapOptions}}" range-key="label" value="{{mapIndex}}" bindchange="selectMap" disabled="{{!editable || busy}}">
         <view class="fieldNamePill">
           <text class="fieldName">{{venueName}}</text>
-          <text wx:if="{{!readonly}}" class="fieldArrow" aria-hidden="true">▾</text>
+          <view wx:if="{{!readonly}}" class="fieldArrow" aria-hidden="true"><map-icon kind="chevronDown" size="14" tone="ink" /></view>
         </view>
       </picker>
       <text class="sdvBadge {{readonly || canSave?'sdvBadgeGreen':'sdvBadgeAmber'}}">{{readonly?'只读查看':canSave?'已就绪':'编辑中'}}</text>
@@ -28,11 +28,11 @@
 
       <view wx:if="{{!readonly}}" class="sdvPillGroup modeTabs">
         <button id="boundaryMode" class="sdvPill {{mode==='boundary'?'sdvPillActive':''}}" hover-class="sdvPressed" data-mode="boundary" bindtap="setMode" disabled="{{!editable || busy}}">
-          <map-icon kind="route" size="14" color="{{mode==='boundary'?'#fffdf6':'#5e3616'}}" />
+          <map-icon kind="route" size="14" tone="{{mode==='boundary'?'light':'muted'}}" />
           <text>框选范围</text>
         </button>
         <button id="meetingMode" class="sdvPill {{mode==='meeting'?'sdvPillActive':''}}" hover-class="sdvPressed" data-mode="meeting" bindtap="setMode" disabled="{{!editable || busy}}">
-          <map-icon kind="pin" size="14" color="{{mode==='meeting'?'#fffdf6':'#5e3616'}}" />
+          <map-icon kind="pin" size="14" tone="{{mode==='meeting'?'light':'muted'}}" />
           <text>集合点</text>
         </button>
       </view>
@@ -47,27 +47,27 @@
 
       <view wx:if="{{!readonly}}" class="editorTools">
         <button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="undo" disabled="{{!canUndo || busy || !editable}}">
-          <map-icon kind="undo" size="14" color="#3b1d0b" />
+          <map-icon kind="undo" size="14" tone="ink" />
           <text>撤销</text>
         </button>
         <button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="clear" disabled="{{!points.length || busy || !editable}}">
-          <map-icon kind="trash" size="14" color="#3b1d0b" />
+          <map-icon kind="trash" size="14" tone="ink" />
           <text>重画</text>
         </button>
         <button class="sdvBtn sdvBtnWood sdvBtnSm" hover-class="sdvPressed" bindtap="locate" disabled="{{busy || !editable}}">
-          <map-icon kind="locate" size="14" color="#3b1d0b" />
+          <map-icon kind="locate" size="14" tone="ink" />
           <text>定位</text>
         </button>
       </view>
 
       <button wx:if="{{!readonly && selected>=0}}" class="sdvBtn sdvBtnRed sdvBtnSm" hover-class="sdvPressed" bindtap="remove" disabled="{{busy || !editable}}">
-        <map-icon kind="trash" size="14" color="#fffdf6" />
+        <map-icon kind="trash" size="14" tone="light" />
         <text>删除顶点 {{selected+1}}</text>
       </button>
 
       <view wx:if="{{error}}" class="sdvError sdvErrorRow fieldError" bindtap="clearError" role="alert">
         <text class="errorText">{{error}}</text>
-        <text class="errorClose" aria-hidden="true">×</text>
+        <view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view>
       </view>
       <view wx:if="{{!readonly && validation}}" class="sdvError fieldError" role="status">
         <text class="errorText">{{validation}}</text>
@@ -85,11 +85,11 @@
     </view>
     <view wx:else class="fieldFooterRow {{points.length>=3 && (!meeting || mode==='meeting' || validation==='集合点需要在活动范围内')?'hasAutoMeeting':''}}">
       <button wx:if="{{points.length>=3 && (!meeting || mode==='meeting' || validation==='集合点需要在活动范围内')}}" class="sdvBtn sdvBtnGreen sdvBtnSm" hover-class="sdvPressed" bindtap="autoMeeting" disabled="{{busy || !editable}}">
-        <map-icon kind="pin" size="14" color="#fffdf6" />
+        <map-icon kind="pin" size="14" tone="light" />
         <text>一键中心集合点</text>
       </button>
       <button class="sdvBtn sdvBtnAmber fieldSave" hover-class="sdvPressed" bindtap="save" disabled="{{!canSave || busy}}" loading="{{busy}}">
-        <map-icon kind="check" size="16" color="#fffdf6" />
+        <map-icon kind="check" size="16" tone="light" />
         <text>{{roomId?'保存范围':'确认范围'}}</text>
       </button>
     </view>

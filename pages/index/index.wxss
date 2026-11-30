@@ -363,6 +363,7 @@ page{
 }
 
 .clearCodeBtn::after{border:0}
+.resumeAction{display:inline-flex;align-items:center;gap:2px}
 
 .pasteIconBtn,
 .scanIconBtn{

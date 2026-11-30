@@ -88,6 +88,26 @@ test('room credentials, roster, site consent, scoped receipts and venue revision
   const disabled=await f.start();assert.equal(disabled.supply,undefined);
 });
 
+test('room switch persists surveyed sites, synchronizes both sides, and disables items for the entire next round',async t=>{
+  const f=await roomFixture(t),{host,members}=f;
+  await f.req(host,'POST','/ready',{ready:true});
+  const before=(await f.read(host)).supplySetup.sites;
+  await f.setup('disable');
+  const snapshots=await Promise.all(members.map(p=>f.wire(p)));
+  for(const s of snapshots){
+    assert.equal(s.supplySetup.enabled,false);assert.equal(s.supplySetup.siteCount,1);
+    assert.ok(s.roster.every(p=>!p.ready));
+    if(!s.owner)assert.equal(s.supplySetup.sites,undefined);
+  }
+  assert.deepEqual((await f.read(host)).supplySetup.sites,before);
+  await f.setup('enable');assert.equal((await f.wire(members[1])).supplySetup.enabled,true);
+  await f.setup('disable');const start=await f.start();assert.equal(start.supply,undefined);
+  await f.chase();for(const dt of [4000,4000,2000]){f.step(dt);await f.live();}
+  for(const p of members)assert.equal((await f.read(p)).supply,undefined);
+  const use={matchId:f.id,chargeWindow:0,level:1,commandId:randomUUID()};
+  assert.equal((await f.req(host,'POST','/items/use',use,400)).error,'SUPPLY_UNAVAILABLE');
+});
+
 test('four authenticated clients earn independently, privately consume tiers and still confirm a QR capture',async t=>{
   const f=await roomFixture(t),{host,members,outsider}=f,started=await f.start();
   const actors=role=>started.roster.filter(p=>p.role===role).map(p=>members.find(m=>m.id===p.id));

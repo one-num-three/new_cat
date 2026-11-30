@@ -259,7 +259,7 @@ Page({
     if(!this.active||s?.viewerId&&s.viewerId!==wx.getStorageSync('v2UserId')||!shouldApplyRoom(this.lastSnapshot,s))return;
     this.lastSnapshot={viewerId:s.viewerId,roomId:s.roomId,version:s.version,serverTime:s.serverTime};
     const own=s.roster.find(x=>x.id===wx.getStorageSync('v2UserId'));
-    this.applyRoom({code:s.code,roster:s.roster,rules:s.rules,owner:s.owner,ready:!!own?.ready,match:s.match,matchVersion:s.version,venue:s.venue,mouseTeamVision:!!s.settings?.mouseTeamVision,supplyEnabled:!!s.supplySetup?.enabled,trackRecordingSupported:!!s.settings,error:'',connection:this.socketOpen?'实时连接':'轮询同步'});
+    this.applyRoom({code:s.code,roster:s.roster,rules:s.rules,owner:s.owner,ready:!!own?.ready,match:s.match,matchVersion:s.version,venue:s.venue,mouseTeamVision:!!s.settings?.mouseTeamVision,supplySupported:!!s.supplySetup,supplyEnabled:!!s.supplySetup?.enabled,trackRecordingSupported:!!s.settings,error:'',connection:this.socketOpen?'实时连接':'轮询同步'});
     this.updateLocationSignal();
     if(s.match&&!['FINISHED','CANCELLED'].includes(s.match.phase)){this.stop();wx.redirectTo({url:'/pages/map/map?roomId='+encodeURIComponent(this.data.roomId)});}
   },
@@ -278,7 +278,7 @@ Page({
     if(canEditVenue)items.push({id:'venue',label:'修改场地范围',hint:'重选边界或集合点'});
     else items.push({id:'venueView',label:'查看场地范围',hint:'在地图上查看边界与集合点'});
     if(!this.data.nativeOnly&&canEditVenue)items.push({id:'calibrate',label:'地图标定',hint:'控制点地理配准'});
-    items.push({id:'settings',label:'视野、道具与轨迹',hint:this.data.rules?.vision?'猫鼠可见距离与轨迹记录':'鼠队视野'+(this.data.mouseTeamVision?'共享':'独立')});
+    items.push({id:'settings',label:'视野、道具与轨迹',hint:this.data.supplySupported?'道具'+(this.data.supplyEnabled?'已开启':'已关闭')+' · 查看或配置':this.data.rules?.vision?'猫鼠可见距离与轨迹记录':'鼠队视野'+(this.data.mouseTeamVision?'共享':'独立')});
     items.push({id:'leave',label:'退出房间',hint:this.data.owner?'退出并移交房主':'离开当前活动房间',danger:!canEditVenue});
     if(canEditVenue)items.push({id:'delete',label:'删除房间',hint:'关闭当前房间并移出全部成员',danger:true});
     this.setData({configSheetOpen:true,configSheetItems:items});

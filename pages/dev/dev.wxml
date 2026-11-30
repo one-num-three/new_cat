@@ -1,5 +1,5 @@
 <view wx:if="{{available}}" class="screen devScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="猫鼠行动" back="{{true}}" />
+  <nav-bar pinned="{{true}}" title="猫鼠行动" back="{{true}}" appearance="{{themeMode}}" />
 
   <view class="devWrap">
     <view class="sdvWoodCard devIntro">
@@ -18,7 +18,7 @@
         <button wx:for="{{item.items}}" wx:for-item="entry" wx:key="id" class="previewItem" data-id="{{entry.id}}" bindtap="open">
           <text class="entryNumber">{{index+1}}</text>
           <text class="entryTitle">{{entry.label}}</text>
-          <text class="entryArrow">›</text>
+          <view class="entryArrow"><map-icon kind="chevronRight" size="14" tone="ink" /></view>
         </button>
       </view>
     </view>

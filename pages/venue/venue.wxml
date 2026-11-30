@@ -1,5 +1,5 @@
 <view class="screen venueScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="场地地图" back="{{true}}" />
+  <nav-bar pinned="{{true}}" title="场地地图" back="{{true}}" appearance="{{themeMode}}" />
 
   <view class="venueHeaderWrap">
     <view class="sdvWoodCard venueControlBar">
@@ -7,14 +7,14 @@
         <picker class="venuePicker" range="{{venueOptions}}" range-key="label" value="{{venueMapIndex}}" bindchange="selectVenueMap">
           <view class="venuePickerValue">
             <text class="venuePickerText">{{venueName}}</text>
-            <text class="venuePickerArrow" aria-hidden="true">▾</text>
+            <view class="venuePickerArrow" aria-hidden="true"><map-icon kind="chevronDown" size="14" tone="ink" /></view>
           </view>
         </picker>
         <text wx:if="{{locationOn}}" class="sdvBadge sdvBadgeGreen">{{simulated?'模拟':'定位中'}}</text>
       </view>
       <view class="gpsInfo" role="status">
         <view class="gpsTopRow">
-          <map-icon kind="locate" size="14" color="{{locationOn?'#2c6122':'#5e3616'}}" />
+          <map-icon kind="locate" size="14" tone="{{locationOn?'leaf':'muted'}}" />
           <text class="venueReference">{{locationOn?(simulated?'模拟定位 · 仅本机':'实时定位 · 仅本机'):'场地导览 · 定位未开启'}}</text>
           <text wx:if="{{locationOn}}" class="gpsMain">{{locationText}}</text>
         </view>
@@ -31,23 +31,23 @@
 
     <view class="guideTools">
       <button wx:if="{{locationOn}}" class="guideIcon guideStop" bindtap="stopGps" aria-label="停止本人定位">
-        <map-icon kind="close" size="16" color="#8c2c1b" />
+        <map-icon kind="close" size="16" tone="danger" />
         <text class="guideLabel">停定</text>
       </button>
       <button wx:if="{{modelMode}}" class="guideIcon" bindtap="modelReset" aria-label="查看整个3D校园">
-        <map-icon kind="map" size="18" color="#332012" />
+        <map-icon kind="map" size="18" tone="ink" />
         <text class="guideLabel">全览</text>
       </button>
       <button wx:if="{{modelMode}}" class="guideIcon" bindtap="tiltModel" aria-label="切换3D俯视与斜视">
-        <map-icon kind="cube" size="18" color="#332012" />
+        <map-icon kind="cube" size="18" tone="ink" />
         <text class="guideLabel">视角</text>
       </button>
       <button class="guideIcon" wx:if="{{mapId!=='native-gcj02-v1'}}" bindtap="openLayerSheet" disabled="{{layerLoading}}" aria-label="选择地图图层">
-        <map-icon kind="layers" size="18" color="#332012" />
+        <map-icon kind="layers" size="18" tone="ink" />
         <text class="guideLabel">图层</text>
       </button>
       <button class="guideIcon {{locationOn?'active':''}}" bindtap="locate" aria-label="开启定位或回到本人">
-        <map-icon kind="locate" size="18" color="{{locationOn?'#2c6122':'#332012'}}" />
+        <map-icon kind="locate" size="18" tone="{{locationOn?'leaf':'ink'}}" />
         <text class="guideLabel">定位</text>
       </button>
     </view>

@@ -13,8 +13,8 @@
  </view>
  <text wx:if="{{imageState==='ready' && mode==='auto'}}" class="venueTourHint">缓慢巡游 · 轻触接管</text>
  <view wx:if="{{showControls && imageState==='ready'}}" class="venueDock">
-  <button class="venueControl venueStep" bindtap="zoomIn" disabled="{{!canZoomIn}}" aria-label="放大地图">+</button>
-  <button class="venueControl venueStep" bindtap="zoomOut" disabled="{{!canZoomOut}}" aria-label="缩小地图">−</button>
+  <button class="venueControl venueStep" bindtap="zoomIn" disabled="{{!canZoomIn}}" aria-label="放大地图"><map-icon kind="plus" size="18" tone="ink" /></button>
+  <button class="venueControl venueStep" bindtap="zoomOut" disabled="{{!canZoomOut}}" aria-label="缩小地图"><map-icon kind="minus" size="18" tone="ink" /></button>
   <button class="venueControl venueReset" bindtap="reset" aria-label="地图居中">居中</button>
   <button wx:if="{{autoTour}}" class="venueControl venueTour" bindtap="resumeTour" aria-label="恢复自动巡游">巡游</button>
   <button wx:if="{{showSelf}}" class="venueControl venueReset" bindtap="focusSelf">本人</button>

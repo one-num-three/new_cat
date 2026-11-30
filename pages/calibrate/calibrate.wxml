@@ -1,5 +1,5 @@
 <view class="screen calibrateScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="地图位置标定" back="{{true}}" preview="{{devPreview}}" />
+  <nav-bar pinned="{{true}}" title="地图位置标定" back="{{true}}" preview="{{devPreview}}" appearance="{{themeMode}}" />
 
   <view class="calWrap">
     <view class="sdvPlank calHead">
@@ -15,7 +15,7 @@
 
     <view wx:if="{{calStep==='pick'}}" class="sdvWoodCard calCard">
       <view class="sdvIconTitle">
-        <map-icon kind="pin" size="16" color="#2c6122" />
+        <map-icon kind="pin" size="16" tone="leaf" />
         <text>1. 图片地标</text>
       </view>
       <view class="calArt">
@@ -23,13 +23,13 @@
       </view>
       <view class="calPickBar">
         <text class="calStatusText">{{pending?'已选：'+pendingLabel:'轻点图片选地标'}}</text>
-        <button wx:if="{{pending}}" class="sdvBtn sdvBtnGreen sdvBtnSm sdvBtnInline" hover-class="sdvPressed" data-step="bind" bindtap="chooseStep">去绑定坐标 ›</button>
+        <button wx:if="{{pending}}" class="sdvBtn sdvBtnGreen sdvBtnSm sdvBtnInline" hover-class="sdvPressed" data-step="bind" bindtap="chooseStep"><text>去绑定坐标</text><map-icon kind="chevronRight" size="14" tone="light" /></button>
       </view>
     </view>
 
     <view wx:if="{{calStep==='bind'}}" class="sdvWoodCard calCard">
       <view class="sdvIconTitle">
-        <map-icon kind="locate" size="16" color="#2c6122" />
+        <map-icon kind="locate" size="16" tone="leaf" />
         <text>2. 真实坐标</text>
       </view>
       <view class="sdvPillGroup calKinds">
@@ -38,15 +38,15 @@
       </view>
       <view class="controlMapFrame">
         <map id="controlMap" class="controlMap" latitude="{{centerLat}}" longitude="{{centerLng}}" scale="17" enable-rotate="{{false}}" show-location="{{false}}" />
-        <text class="mapCross" aria-hidden="true">+</text>
+        <view class="mapCross" aria-hidden="true"><map-icon kind="target" size="22" tone="ink" /></view>
       </view>
       <view class="calActions">
         <button class="sdvBtn sdvBtnGreen sdvBtnSm" hover-class="sdvPressed" bindtap="addMap" disabled="{{!pending || busy || devPreview || !owner}}">
-          <map-icon kind="locate" size="15" color="#fffdf6" />
+          <map-icon kind="locate" size="15" tone="light" />
           <text>十字绑定</text>
         </button>
         <button class="sdvBtn sdvBtnWood sdvBtnSm" hover-class="sdvPressed" bindtap="addGps" disabled="{{!pending || busy || devPreview || !owner}}">
-          <map-icon kind="pin" size="15" color="#3b1d0b" />
+          <map-icon kind="pin" size="15" tone="ink" />
           <text>GPS采集</text>
         </button>
       </view>
@@ -54,7 +54,7 @@
 
     <view wx:if="{{calStep==='list'}}" class="sdvPaperCard calCard">
       <view class="sdvIconTitle">
-        <map-icon kind="check" size="16" color="#2c6122" />
+        <map-icon kind="check" size="16" tone="leaf" />
         <text>3. 已标定点</text>
       </view>
       <view class="sdvPlank calSummaryBar">
@@ -65,7 +65,7 @@
           <text class="sdvBadge {{item.kind==='control'?'sdvBadgeGreen':'sdvBadgeBlue'}}">{{item.kind==='control'?'控制':'核验'}}</text>
           <text class="calCoord">{{index+1}} · {{item.lat}}, {{item.lng}}</text>
           <button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper calRemoveBtn" hover-class="sdvPressed" data-index="{{index}}" bindtap="remove" disabled="{{busy}}" aria-label="移除">
-            <map-icon kind="trash" size="15" color="#8c2c1b" />
+            <map-icon kind="trash" size="15" tone="danger" />
           </button>
         </view>
       </view>
@@ -78,7 +78,7 @@
   <view class="sdvStickyBar calSticky">
     <view class="calStickyRow">
       <button class="sdvBtn sdvBtnGreen" hover-class="sdvPressed" bindtap="save" disabled="{{!canSave || busy}}" loading="{{busy}}">
-        <map-icon kind="check" size="16" color="#fffdf6" />
+        <map-icon kind="check" size="16" tone="light" />
         <text>保存</text>
       </button>
       <button class="sdvBtn sdvBtnWood" hover-class="sdvPressed" bindtap="back">返回</button>

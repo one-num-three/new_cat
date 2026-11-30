@@ -1,6 +1,9 @@
 @import "../../utils/pixel-theme.wxss";
-.supplyRoomNote{display:flex;align-items:center;gap:6px;padding:5px;font-size:calc(13px * var(--font-scale,1));line-height:1.45;color:#28564e}
-.sdvNight .supplyRoomNote{color:#b9eddd}
+.supplyRoomNote{box-sizing:border-box;display:flex;align-items:center;gap:7px;width:100%!important;min-height:44px;margin:4px 0 0;padding:4px 6px;border:0;border-top:1px solid #b5a17a;border-radius:0;background:transparent;text-align:left;font:inherit;font-size:calc(14px * var(--font-scale,1));line-height:1.45;color:#364336}
+.supplyRoomNote::after{border:0}
+.roomSupplyState{margin-left:auto;color:#365e4e}
+.sdvNight .supplyRoomNote{color:#eddfc2;border-color:#776b58}
+.sdvNight .roomSupplyState{color:#b2d9c6}
 
 page{
   height:100%;

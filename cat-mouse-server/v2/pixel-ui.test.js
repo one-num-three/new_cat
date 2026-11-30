@@ -243,7 +243,7 @@ test('offline and paused headers cannot imply active pursuit, and large-code act
  for(const [data,expected] of [[{offline:true,uiState:'offline',phaseText:'追逐中'},'重连中'],[{offline:false,uiState:'paused',phaseText:'追逐中'},'已暂停'],[{offline:false,uiState:'captured',phaseText:'已核验'},'已核验'],[{offline:false,uiState:'hiding',phaseText:'躲藏阶段'},'躲藏阶段']])assert.equal(expr(label,data),expected);
  assert.equal(attr(control('qrcode','back'),'tone'),'plain');
  assert.match(read('pages/qrcode/qrcode.wxml'),/class="demoArt"[^>]*src="\/assets\/sdv-v1\/demo-cat-mouse.png"[^>]*mode="widthFix"/);
- for(const asset of ['drawer-title','hud-cat','hud-mouse'])assert.ok(w.includes('/assets/sdv-v1/'+asset+'.png'));
+ for(const asset of ['drawer-title','hud-cat','hud-mouse'])assert.ok(w.includes('/assets/sdv-v1/'+asset+'.svg'));
  assert.doesNotMatch(w,/ready-avatar-/);
 });
 

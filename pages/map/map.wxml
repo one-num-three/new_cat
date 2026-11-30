@@ -1,7 +1,7 @@
 <view bindlayout="remeasureVenue" class="mapPage state-{{uiState}} {{terminal?'documentPage':'playPage'}} {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--safe-bottom:{{safeBottom}}px;--tray-duration:{{devPreview && motionPreviewMs?motionPreviewMs:260}}ms">
-<nav-bar title="猫鼠行动" pinned="{{terminal}}" preview="{{devPreview}}" custom="{{!!(match && !terminal)}}">
+<nav-bar title="猫鼠行动" pinned="{{terminal}}" preview="{{devPreview}}" custom="{{!!(match && !terminal)}}" appearance="{{themeMode}}">
   <view wx:if="{{match && !terminal}}" class="hudPlaque navRolePlaque role-{{match.myRole}}" aria-label="阵营与状态">
-    <image class="hudAvatar" src="{{(match && match.myRole==='mouse')?'/assets/sdv-v1/hud-mouse.png':'/assets/sdv-v1/hud-cat.png'}}" mode="aspectFit" aria-hidden="true" />
+    <image class="hudAvatar" src="{{(match && match.myRole==='mouse')?'/assets/sdv-v1/hud-mouse.svg':'/assets/sdv-v1/hud-cat.svg'}}" mode="aspectFit" aria-hidden="true" />
     <text class="roleName">{{roleText}}</text>
     <view class="navRoleDot" aria-hidden="true"></view>
     <text class="phaseName">{{offline?'重连中':uiState==='paused'?'已暂停':uiState==='captured'?'已核验':phaseText}}</text>
@@ -27,28 +27,28 @@
 
     <view class="sdvWoodCard resultStats">
       <view class="resultVictoryBanner victory-{{uiState}}">
-        <image wx:if="{{uiState==='catWin' || uiState==='mouseWin'}}" class="victoryMascot" src="{{uiState==='catWin'?'/assets/sdv-v1/hud-cat.png':'/assets/sdv-v1/hud-mouse.png'}}" mode="aspectFit" aria-hidden="true" />
-        <pixel-glyph wx:else kind="flag" size="22" color="#5e3616" />
+        <image wx:if="{{uiState==='catWin' || uiState==='mouseWin'}}" class="victoryMascot" src="{{uiState==='catWin'?'/assets/sdv-v1/hud-cat.svg':'/assets/sdv-v1/hud-mouse.svg'}}" mode="aspectFit" aria-hidden="true" />
+        <pixel-glyph wx:else kind="flag" size="22" tone="muted" />
         <view class="victoryCopy">
           <text class="victoryTitle">{{uiState==='catWin'?'猫队达成目标':uiState==='mouseWin'?'鼠队成功脱险':'场次已取消'}}</text>
           <text class="resultReason">{{uiState==='catWin'?'共 '+(roster.length||match.target)+' 人参与 · 核验完成':uiState==='mouseWin'?'共 '+(roster.length||match.target)+' 人参与 · 计时结束':'本场记录已保存归档'}}</text>
         </view>
         <view wx:if="{{uiState==='catWin' || uiState==='mouseWin'}}" class="victoryMedal" aria-hidden="true">
-          <pixel-glyph kind="crown" size="15" color="#a64d0b" />
+          <pixel-glyph kind="crown" size="15" tone="amber" />
           <text>胜</text>
         </view>
       </view>
       <view class="resultGrid">
         <view class="resultMetric">
           <view class="statIconHead">
-            <pixel-glyph kind="scan" size="13" color="#2c6122" />
+            <pixel-glyph kind="scan" size="13" tone="leaf" />
             <text class="statLabel">核验</text>
           </view>
           <view class="statValue"><text class="orangeNumber">{{match.captured}}</text><text class="statDenom"> / {{match.target}}</text></view>
         </view>
         <view class="resultMetric resultMetricSky">
           <view class="statIconHead">
-            <pixel-glyph kind="pin" size="13" color="#a64d0b" />
+            <pixel-glyph kind="pin" size="13" tone="amber" />
             <text class="statLabel">场地</text>
           </view>
           <text class="statVenue">{{venueName}}</text>
@@ -58,7 +58,7 @@
 
     <view wx:if="{{uiState==='mouseWin'}}" class="sdvPaperCard resultMapCard">
       <view class="sdvIconTitle">
-        <pixel-glyph kind="map" size="16" color="#2c6122" />
+        <pixel-glyph kind="map" size="16" tone="leaf" />
         <text>场地范围</text>
       </view>
       <view class="resultMap">
@@ -69,16 +69,16 @@
 
     <view class="sdvPaperCard trackResultCard" wx:if="{{!devPreview && !offline && match.trackVersion==='tracks-v1'}}">
       <view class="sdvIconTitle">
-        <pixel-glyph kind="route" size="16" color="#2c6122" />
+        <pixel-glyph kind="route" size="16" tone="leaf" />
         <text>{{venueMapId==='native-gcj02-v1'?'行动轨迹':'轨迹与海报'}}</text>
       </view>
       <view class="trackResultActions">
         <button class="sdvBtn sdvBtnWood sdvBtnSm" bindtap="openTracks" data-scope="self">
-          <pixel-glyph kind="image" size="15" color="#3b1d0b" />
+          <pixel-glyph kind="image" size="15" tone="ink" />
           <text>{{venueMapId==='native-gcj02-v1'?'个人轨迹':'个人海报'}}</text>
         </button>
         <button wx:if="{{owner}}" class="sdvBtn sdvBtnPaper sdvBtnSm" bindtap="openTracks" data-scope="all">
-          <pixel-glyph kind="download" size="15" color="#3b1d0b" />
+          <pixel-glyph kind="download" size="15" tone="ink" />
           <text>全员轨迹</text>
         </button>
       </view>
@@ -111,7 +111,7 @@
         <view class="compactProgress"><text class="progressTag">已抓</text><text class="orangeNumber">{{match.captured}}</text><text class="progressSep">/{{match.target}}</text></view>
       </view>
       <view wx:if="{{meetingGuideText && !offline}}" class="hudGuideInline" aria-label="集合点方向与距离">
-        <pixel-glyph kind="compass" size="12" color="#a64d0b" />
+        <pixel-glyph kind="compass" size="12" tone="amber" />
         <text class="hudGuideText">{{meetingGuideText}}</text>
       </view>
       <location-signal class="mapLocationSignal" signal="{{locationSignal}}" font-scale="{{fontScale}}" bindtap="openSignalCheck" />
@@ -119,26 +119,25 @@
     <view wx:if="{{!devPreview && !offline && !terminal && !backgroundReady && !fgTipDismissed && (match.myStatus==='active' || match.myStatus==='joining')}}" class="fgLocationBanner" role="status">
       <text class="fgLocationText">仅前台定位 · 请保持亮屏勿切出微信</text>
       <button class="fgLocationBtn" hover-class="sdvPressed" bindtap="openLocationSettings">设置</button>
-      <button class="fgLocationClose" hover-class="sdvPressed" bindtap="dismissFgTip" aria-label="关闭提示">×</button>
+      <button class="fgLocationClose" hover-class="sdvPressed" bindtap="dismissFgTip" aria-label="关闭提示"><map-icon kind="close" size="18" tone="ink" /></button>
     </view>
   </view>
 
   <view class="mapTools" aria-label="地图辅助工具">
-    <button wx:if="{{supply}}" class="edgeButton" data-tab="supply" bindtap="openDrawer" aria-label="查看步行补给与道具"><pixel-glyph kind="cube" size="18" color="#12766e"/><text class="toolLabel">{{supply.held?'已领取':supply.inZone?supply.confirmedSeconds+' / 10':'补给'}}</text></button>
     <button class="edgeButton {{vibeOn?'vibeActive':'vibeMuted'}}" hover-class="sdvPressed" bindtap="toggleVibe" aria-label="{{vibeOn?'关闭震动提醒':'开启震动提醒'}}">
-      <pixel-glyph kind="{{vibeOn?'bell':'bellOff'}}" size="18" color="{{vibeOn?'#2c6122':'#7c522b'}}" />
+      <pixel-glyph kind="{{vibeOn?'bell':'bellOff'}}" size="18" tone="{{vibeOn?'leaf':'muted'}}" />
       <text class="toolLabel">{{vibeOn?'提醒':'静音'}}</text>
     </button>
     <button wx:if="{{modelMode}}" class="edgeButton" hover-class="sdvPressed" bindtap="tiltModel" aria-label="切换3D俯视与斜视">
-      <pixel-glyph kind="cube" size="18" color="#332012" />
+      <pixel-glyph kind="cube" size="18" tone="ink" />
       <text class="toolLabel">视角</text>
     </button>
     <button class="edgeButton layerButton" hover-class="sdvPressed" wx:if="{{venueMapId!=='native-gcj02-v1'}}" bindtap="toggleMapMode" disabled="{{layerLoading}}" aria-label="选择地图图层">
-      <pixel-glyph kind="layers" size="18" color="#332012" />
+      <pixel-glyph kind="layers" size="18" tone="ink" />
       <text class="toolLabel">图层</text>
     </button>
     <button class="edgeButton locateButton" hover-class="sdvPressed" bindtap="locateSelf" aria-label="回到本人位置">
-      <pixel-glyph kind="locate" size="18" color="#332012" />
+      <pixel-glyph kind="locate" size="18" tone="ink" />
       <text class="toolLabel">定位</text>
     </button>
   </view>
@@ -189,21 +188,26 @@
     <button class="sdvBtn sdvBtnGreen sdvBtnSm sdvBtnInline" bindtap="retryCapture" disabled="{{loading}}">重试</button>
   </view>
 
-  <view class="mapBottomDock" aria-label="活动主操作栏">
+  <view class="mapBottomDock {{supply?'dockWithBag':''}}" aria-label="活动主操作栏">
     <button wx:if="{{canScan}}" class="dockBtn dockPrimary sdvBtnAmber" hover-class="sdvPressed" bindtap="scan" disabled="{{loading}}" aria-label="{{loading?'正在确认核验':'双方停下后扫码确认核验'}}">
-      <pixel-glyph kind="scan" size="18" color="#fffdf6" />
+      <pixel-glyph kind="scan" size="18" tone="light" />
       <text>扫码核验</text>
     </button>
     <button wx:if="{{canShowCode}}" class="dockBtn dockPrimary sdvBtnGreen" hover-class="sdvPressed" bindtap="showCode" aria-label="停下后展示现场动态核验码">
-      <pixel-glyph kind="code" size="18" color="#fffdf6" />
+      <pixel-glyph kind="code" size="18" tone="light" />
       <text>核验码</text>
     </button>
     <button wx:if="{{canResume}}" class="dockBtn dockPrimary sdvBtnGreen" hover-class="sdvPressed" bindtap="resume" disabled="{{loading}}" aria-label="恢复活动">
-      <pixel-glyph kind="check" size="18" color="#fffdf6" />
+      <pixel-glyph kind="check" size="18" tone="light" />
       <text>恢复</text>
     </button>
+    <button wx:if="{{supply}}" class="dockBtn dockBag sdvBtnPaper" hover-class="sdvPressed" data-tab="supply" bindtap="openDrawer" aria-label="{{supply.held?'道具背包，已领取':supply.inZone?'道具背包，已停留 '+supply.confirmedSeconds+' 秒':'查看道具背包'}}">
+      <pixel-glyph kind="bag" size="20" tone="teal" />
+      <text>{{supply.inZone && !supply.held?supply.confirmedSeconds+'/10':'道具'}}</text>
+      <view wx:if="{{supply.held}}" class="bagReady" aria-hidden="true"></view>
+    </button>
     <button class="dockBtn {{(canScan || canShowCode || canResume)?'dockSecondary':'dockPrimary'}} sdvBtnPaper" hover-class="sdvPressed" data-tab="team" bindtap="openDrawer" aria-label="查看成员、战况与设置">
-      <pixel-glyph kind="team" size="18" color="#332012" />
+      <pixel-glyph kind="team" size="18" tone="ink" />
       <text>战况</text>
       <view wx:if="{{unreadEvents>0}}" class="dockBadge">{{unreadEvents>9?'9+':unreadEvents}}</view>
     </button>
@@ -212,39 +216,39 @@
 
 <view wx:if="{{error && !offline}}" class="sdvError mapError errorDismissible" bindtap="clearError" role="alert" aria-label="关闭提示">
   <text class="errorText">{{error}}</text>
-  <text class="errorClose" aria-hidden="true">×</text>
+  <view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view>
 </view>
 
 <view wx:if="{{drawer}}" class="drawerMask {{drawerClosing?'sheetLeaving':''}}" bindtap="closeDrawer" catchtouchmove="ignoreTouch"></view>
 <view wx:if="{{drawer}}" class="drawer {{drawerClosing?'sheetLeaving':''}}" bindanimationend="drawerAnimationEnd">
   <view class="sheetGrip" bindtouchstart="sheetTouchStart" bindtouchend="sheetTouchEnd"><view class="drawerHandle"></view></view>
   <view class="drawerHeader">
-    <image class="drawerLogo" src="/assets/sdv-v1/drawer-title.png" mode="aspectFit" />
+    <image class="drawerLogo" src="/assets/sdv-v1/drawer-title.svg" mode="aspectFit" />
     <text class="drawerHeaderTitle">活动战况</text>
-    <button class="sheetCloseButton drawerNightBtn" hover-class="sdvPressed" bindtap="toggleNightMode" aria-label="{{themeMode==='night'?'切换白天模式':themeMode==='dusk'?'切换夜晚模式':'切换傍晚模式'}}"><pixel-glyph kind="{{themeMode==='night'?'moon':themeMode==='dusk'?'dusk':'sun'}}" size="15" color="{{themeMode==='night'?'#b9d0ff':themeMode==='dusk'?'#ffb86c':'#5e3616'}}" /></button>
+    <button class="sheetCloseButton drawerNightBtn" hover-class="sdvPressed" bindtap="toggleNightMode" aria-label="{{themeMode==='night'?'切换白天模式':themeMode==='dusk'?'切换夜晚模式':'切换傍晚模式'}}"><pixel-glyph kind="{{themeMode==='night'?'moon':themeMode==='dusk'?'dusk':'sun'}}" size="15" tone="{{themeMode==='night'?'sky':themeMode==='dusk'?'amber':'muted'}}" /></button>
     <view class="drawerClose">
-      <button class="sheetCloseButton" bindtap="closeDrawer" aria-label="关闭战况"><pixel-glyph kind="close" size="16" color="#332012" /></button>
+      <button class="sheetCloseButton" bindtap="closeDrawer" aria-label="关闭战况"><pixel-glyph kind="close" size="16" tone="ink" /></button>
     </view>
   </view>
   <view class="drawerTabs">
     <button data-tab="team" class="{{drawerTab==='team'?'selected':''}}" bindtap="selectDrawerTab">
-      <pixel-glyph kind="team" size="14" color="#3b1d0b" />
+      <pixel-glyph kind="team" size="14" tone="ink" />
       <text>成员</text>
     </button>
     <button data-tab="events" class="{{drawerTab==='events'?'selected':''}}" bindtap="selectDrawerTab">
-      <pixel-glyph kind="clock" size="14" color="#3b1d0b" />
+      <pixel-glyph kind="clock" size="14" tone="ink" />
       <text>动态</text>
     </button>
-    <button wx:if="{{supply}}" data-tab="supply" class="{{drawerTab==='supply'?'selected':''}}" bindtap="selectDrawerTab"><text>道具</text></button>
+    <button wx:if="{{supply}}" data-tab="supply" class="{{drawerTab==='supply'?'selected':''}}" bindtap="selectDrawerTab"><pixel-glyph kind="bag" size="16" tone="teal" /><text>道具</text></button>
     <button data-tab="rules" class="{{drawerTab==='rules'?'selected':''}}" bindtap="selectDrawerTab">
-      <pixel-glyph kind="settings" size="14" color="#3b1d0b" />
+      <pixel-glyph kind="settings" size="14" tone="ink" />
       <text>设置</text>
     </button>
   </view>
   <scroll-view scroll-y class="drawerBody">
     <view class="drawerContent">
       <view wx:if="{{drawerTab==='supply' && supply}}" class="supplyInventory">
-        <view class="supplyHeading"><text>{{supply.name}}</text><text class="sdvBadge sdvBadgeGreen">{{supply.points}} 点</text></view>
+        <view class="supplyHeading"><view class="supplyItemName"><pixel-glyph kind="{{supply.kind==='quiet'?'boot':'cloak'}}" size="24" tone="teal"/><text>{{supply.name}}</text></view><text class="sdvBadge sdvBadgeGreen">{{supply.points}} 点</text></view>
         <text>{{supply.status}}</text>
         <text class="supplyHint">{{supply.kind==='quiet'?'暂时隐藏你的猫位置，关闭对手因你触发的近距提醒。':'暂时隐藏你的鼠位置和大致位置圆。'}} 目视与现场扫码仍然有效。</text>
         <button wx:if="{{supply.zone}}" class="sdvBtn sdvBtnPaper sdvBtnSm" bindtap="focusSupply">在实时地图查看补给 · {{supply.waveSeconds}} 秒后关闭</button>
@@ -254,10 +258,10 @@
       </view>
       <view wx:if="{{drawerTab==='team'}}" class="squadColumns">
         <view class="squad catsGroup">
-          <view class="squadHead"><image src="/assets/sdv-v1/hud-cat.png" mode="aspectFit" /><text>猫队 {{cats.length}}人</text></view>
+          <view class="squadHead"><image src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" /><text>猫队 {{cats.length}}人</text></view>
           <view class="teamGrid catGrid">
             <view wx:for="{{cats}}" wx:key="id" class="teamMember">
-              <image src="/assets/sdv-v1/hud-cat.png" mode="aspectFit" />
+              <image src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" />
               <view>
                 <text class="rosterName">{{item.nickname}}</text>
                 <text class="rosterState">{{item.status==='joining'?'定位中':item.status==='left'?'已退出':item.presence==='online'?'在线':'重连中'}}</text>
@@ -266,10 +270,10 @@
           </view>
         </view>
         <view class="squad miceGroup">
-          <view class="squadHead"><image src="/assets/sdv-v1/hud-mouse.png" mode="aspectFit" /><text>鼠队 {{mice.length}}人</text></view>
+          <view class="squadHead"><image src="/assets/sdv-v1/hud-mouse.svg" mode="aspectFit" /><text>鼠队 {{mice.length}}人</text></view>
           <view class="teamGrid mouseGrid">
             <view wx:for="{{mice}}" wx:key="id" class="teamMember">
-              <image src="/assets/sdv-v1/hud-mouse.png" mode="aspectFit" />
+              <image src="/assets/sdv-v1/hud-mouse.svg" mode="aspectFit" />
               <view>
                 <text class="rosterName">{{item.nickname}}</text>
                 <text class="rosterState {{item.status==='captured'?'caught':''}}">{{item.status==='joining'?'定位中':item.status==='captured'?'已核验':item.status==='left'?'已退出':item.presence==='online'?'在线':'重连中'}}</text>
@@ -289,11 +293,11 @@
 
       <view wx:if="{{drawerTab==='rules'}}" class="rulesGroup">
         <view class="sdvPaperCard rulesBox">
-          <view class="ruleItem"><pixel-glyph kind="pin" size="14" color="#2c6122" /><text class="bodyCopy">{{venueName}}</text></view>
-          <view class="ruleItem"><pixel-glyph kind="clock" size="14" color="#a64d0b" /><text class="bodyCopy">{{match.hidingMs ? match.hidingMs / 1000 : 30}}秒躲藏 · 6分追逐 · 目标{{match.target}}人</text></view>
-          <view wx:if="{{match.vision}}" class="ruleItem"><pixel-glyph kind="eye" size="14" color="#2c6122" /><text class="bodyCopy">{{match.vision.teamShare?'同队共享。':''}}鼠全程{{match.vision.mouseM}}米，猫在躲藏结束后{{match.vision.catM}}米。</text></view>
-          <view wx:else class="ruleItem"><pixel-glyph kind="eye" size="14" color="#2c6122" /><text class="bodyCopy">鼠队视野：{{mouseTeamVision?'120m共享':'独立预警'}}</text></view>
-          <view wx:if="{{match.trackVersion==='tracks-v1'}}" class="ruleItem"><pixel-glyph kind="route" size="14" color="#2c6122" /><text class="bodyCopy">轨迹留存7天</text></view>
+          <view class="ruleItem"><pixel-glyph kind="pin" size="14" tone="leaf" /><text class="bodyCopy">{{venueName}}</text></view>
+          <view class="ruleItem"><pixel-glyph kind="clock" size="14" tone="amber" /><text class="bodyCopy">{{match.hidingMs ? match.hidingMs / 1000 : 30}}秒躲藏 · 6分追逐 · 目标{{match.target}}人</text></view>
+          <view wx:if="{{match.vision}}" class="ruleItem"><pixel-glyph kind="eye" size="14" tone="leaf" /><text class="bodyCopy">{{match.vision.teamShare?'同队共享。':''}}鼠全程{{match.vision.mouseM}}米，猫在躲藏结束后{{match.vision.catM}}米。</text></view>
+          <view wx:else class="ruleItem"><pixel-glyph kind="eye" size="14" tone="leaf" /><text class="bodyCopy">鼠队视野：{{mouseTeamVision?'120m共享':'独立预警'}}</text></view>
+          <view wx:if="{{match.trackVersion==='tracks-v1'}}" class="ruleItem"><pixel-glyph kind="route" size="14" tone="leaf" /><text class="bodyCopy">轨迹留存7天</text></view>
           <text wx:if="{{!devPreview}}" class="bodyCopy">{{trackingText}} {{trackingNotice}}</text>
         </view>
         <view class="drawerToolRow" wx:if="{{!devPreview && !offline && !terminal && !backgroundReady && (match.myStatus==='active' || match.myStatus==='joining')}}">
@@ -326,11 +330,11 @@
 <view wx:if="{{codeOpen}}" class="codeSheet" role="dialog" aria-label="现场核验码">
   <view class="codeSheetHeader">
     <view class="sdvIconTitle">
-      <pixel-glyph kind="code" size="18" color="#5e3616" />
+      <pixel-glyph kind="code" size="18" tone="muted" />
       <text>现场核验码</text>
     </view>
     <view class="drawerClose">
-      <button class="sheetCloseButton" bindtap="closeCode" aria-label="关闭核验码"><pixel-glyph kind="close" size="16" color="#332012" /></button>
+      <button class="sheetCloseButton" bindtap="closeCode" aria-label="关闭核验码"><pixel-glyph kind="close" size="16" tone="ink" /></button>
     </view>
   </view>
   <scroll-view scroll-y class="codeSheetBody">

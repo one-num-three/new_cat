@@ -1,5 +1,5 @@
 <view class="screen shareScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="个人轨迹海报" back="{{true}}" />
+  <nav-bar pinned="{{true}}" title="个人轨迹海报" back="{{true}}" appearance="{{themeMode}}" />
 
   <view class="shareWrap">
     <view class="sdvWoodCard posterCard">
@@ -17,7 +17,7 @@
     <text wx:if="{{notice && !posterPath}}" class="sdvNotice shareBanner">{{notice}}</text>
 
     <view class="sdvPaperCard shareMiniNote">
-      <map-icon kind="info" size="13" color="#5e3616" />
+      <map-icon kind="info" size="13" tone="muted" />
       <text>仅含本人有效GPS · 断线不连线 · © OpenStreetMap</text>
     </view>
   </view>
@@ -28,11 +28,11 @@
     <button wx:if="{{needAlbumSetting}}" class="sdvBtn sdvBtnBlue sdvBtnSm permLinkBtn" hover-class="sdvPressed" bindtap="openAlbumSetting">去开启相册权限</button>
     <view class="shareActions">
       <button class="sdvBtn sdvBtnWood" hover-class="sdvPressed" bindtap="saveImage" disabled="{{!posterPath || loading || saving}}" loading="{{saving && action==='save'}}">
-        <map-icon kind="download" size="16" color="#3b1d0b" />
+        <map-icon kind="download" size="16" tone="ink" />
         <text>保存相册</text>
       </button>
       <button class="sdvBtn sdvBtnGreen" hover-class="sdvPressed" bindtap="shareImage" disabled="{{!posterPath || loading || saving}}" loading="{{saving && action==='share'}}">
-        <map-icon kind="share" size="16" color="#fffdf6" />
+        <map-icon kind="share" size="16" tone="light" />
         <text>转发海报</text>
       </button>
     </view>

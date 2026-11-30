@@ -870,7 +870,6 @@ page,.sdvScreen{
 .sdvNight .resumeAction,.sdvNight .venueDropValue,.sdvNight .safetyCopy,.sdvNight .codePlankTitle{color:#ffd269;}
 .sdvNight .homeHero,.sdvNight .createHeroImg,.sdvNight .resultHero,.sdvNight .sdvMeadowFooter,.sdvNight .fenceMascot{filter:brightness(.58) saturate(.74) contrast(1.1) hue-rotate(-14deg);}
 .sdvNight .clipSuggestChip{background:#29472c;border-color:#599c4a;color:#dff5d4;box-shadow:inset 0 1px 0 #3f6e43;}
-.sdvNight .clipSuggestChip map-icon{filter:brightness(0) invert(.92) sepia(.14) saturate(1.1);}
 .sdvNight .clipSuggestAction{background:#4a943b;color:#fffdf6;border-color:#1b4714;}
 .sdvNight .createParamBar{color:#d8c29e;}
 .sdvNight .calStepTabs{background:#2f2116;border-color:#9c6430;}
@@ -882,39 +881,13 @@ page,.sdvScreen{
 .sdvNight .venuePickerArrow,.sdvNight .fieldArrow{color:#ffd269;}
 .sdvNight .venueFrame{background:#111b33;border-color:#1b1008;box-shadow:none;}
 .sdvNight .codePlank{border-bottom-color:#9c6430;}
-.sdvNight .sdvIconBtn.sdvBtnPaper map-icon,
-.sdvNight .sdvIconBtn.sdvBtnWood map-icon,
-.sdvNight .edgeButton pixel-glyph,
-.sdvNight .dockSecondary pixel-glyph,
-.sdvNight .sheetCloseButton:not(.drawerNightBtn) pixel-glyph,
-.sdvNight .venueNavChip pixel-glyph,
-.sdvNight .resumeLeft map-icon,
-.sdvNight .identityLabelWrap map-icon,
-.sdvNight .identityCompactBtn map-icon,
-.sdvNight .sdvIconTitle map-icon,
-.sdvNight .sdvIconTitle pixel-glyph,
-.sdvNight .settingRuleRow map-icon,
-.sdvNight .ruleItem pixel-glyph,
-.sdvNight .guideIcon map-icon,
-.sdvNight .sdvPill:not(.sdvPillActive) map-icon,
-.sdvNight .sdvBtnPaper map-icon,
-.sdvNight .sdvBtnWood map-icon,
-.sdvNight .signpostLink:not(:last-child) map-icon{
-  filter:brightness(0) invert(.94) sepia(.22) saturate(1.3) brightness(1.04);
-}
 .sdvNight .edgeButton.vibeActive{
   background:transparent;
   border-color:transparent;
   box-shadow:none;
   border-image-source:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAMAAAANIilAAAAAYFBMVEUpRywQHxIaMBxsuFgAAAAVKReb6IkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB7yxvbAAAAIHRSTlP/////AP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIHgJG4AAABeSURBVHja7dcxCsAgEETRjSbe/8iu4EDAIqtgMWZ+F+SlsBrt9q6FmjNSjI8cKPVgmHE7KJ4Fejz8gB3bRMLCwsLCwsL7MYZKFJ6CMVS+GgYNKX5fWqRh9ZLhH76rKp5MDdG5gp/iAAAAAElFTkSuQmCC");
 }
-.sdvNight .edgeButton.vibeActive pixel-glyph{
-  filter:brightness(0) invert(.86) sepia(.55) saturate(3.2) hue-rotate(55deg) brightness(1.08);
-}
 .sdvNight .edgeButton.vibeMuted{opacity:.78;}
-.sdvNight .edgeButton.vibeMuted pixel-glyph{
-  filter:brightness(0) invert(.62) sepia(.18) brightness(.95);
-}
 .sdvNight .vibeMuted .toolLabel{color:#c4b08e;}
 .sdvNight .demoArtFrame{background:#3b2b1d;border-color:#9c6430;box-shadow:none;}
 .sdvNight .fieldFooter{background:#332418;border-top-color:#9c6430;}
@@ -937,7 +910,6 @@ page,.sdvScreen{
 .sdvNight .shareEmptyTitle{color:#faecd0;}
 .sdvNight .shareEmptySub{color:#d8c29e;}
 .sdvNight .clipManualChip{background:#4d3826;border-color:#a36a35;color:#faecd0;box-shadow:none;}
-.sdvNight .clipManualChip map-icon{filter:brightness(0) invert(.92) sepia(.14) saturate(1.1);}
 .sdvNight .mapLoading{background:rgba(46,32,21,.92);color:#faecd0;}
 .sdvNight .clipManualAction{background:#9c6430;border-color:#ffd269;color:#fffdf6;}
 .sdvNight .consentCard{background:#4d3826;border-color:#a36a35;box-shadow:none;}
@@ -1482,7 +1454,7 @@ page,.sdvScreen{
   background:#142116;
   border-color:#2d4f2c;
   box-shadow:none;
-  color:#6b9464;
+  color:#a4cfa6;
 }
 
 .sdvNight.sdvDeepNight .sdvBadgeBlue{
@@ -1631,70 +1603,14 @@ page,.sdvScreen{
   filter:none;
 }
 
-/* 统一全站 map-icon 与 pixel-glyph 亮度（通过 filter 覆盖内联颜色） */
-.sdvNight.sdvDeepNight .sdvIconBtn.sdvBtnPaper map-icon,
-.sdvNight.sdvDeepNight .sdvIconBtn.sdvBtnWood map-icon,
-.sdvNight.sdvDeepNight .sdvIconBtn map-icon,
-.sdvNight.sdvDeepNight .edgeButton pixel-glyph,
-.sdvNight.sdvDeepNight .dockSecondary pixel-glyph,
-.sdvNight.sdvDeepNight .sheetCloseButton:not(.drawerNightBtn) pixel-glyph,
-.sdvNight.sdvDeepNight .venueNavChip pixel-glyph,
-.sdvNight.sdvDeepNight .resumeLeft map-icon,
-.sdvNight.sdvDeepNight .identityLabelWrap map-icon,
-.sdvNight.sdvDeepNight .identityCompactBtn map-icon,
-.sdvNight.sdvDeepNight .sdvIconTitle map-icon,
-.sdvNight.sdvDeepNight .sdvIconTitle pixel-glyph,
-.sdvNight.sdvDeepNight .settingRuleRow map-icon,
-.sdvNight.sdvDeepNight .ruleItem pixel-glyph,
-.sdvNight.sdvDeepNight .guideIcon map-icon,
-.sdvNight.sdvDeepNight .sdvPill:not(.sdvPillActive) map-icon,
-.sdvNight.sdvDeepNight .sdvBtnPaper map-icon,
-.sdvNight.sdvDeepNight .sdvBtnWood map-icon,
-.sdvNight.sdvDeepNight .sdvBtnPaper pixel-glyph,
-.sdvNight.sdvDeepNight .sdvBtnWood pixel-glyph,
-.sdvNight.sdvDeepNight .clipManualChip map-icon,
-.sdvNight.sdvDeepNight .drawerTabs pixel-glyph,
-.sdvNight.sdvDeepNight .venueDropInner map-icon,
-.sdvNight.sdvDeepNight .venueGuideLoading map-icon,
-.sdvNight.sdvDeepNight .sdvInfoChip map-icon,
-.sdvNight.sdvDeepNight .hostMark map-icon,
-.sdvNight.sdvDeepNight .readyMark map-icon,
-.sdvNight.sdvDeepNight .statIconHead pixel-glyph,
-.sdvNight.sdvDeepNight .victoryMedal pixel-glyph,
-.sdvNight.sdvDeepNight .hudGuideInline pixel-glyph,
-.sdvNight.sdvDeepNight .resultVictoryBanner pixel-glyph,
-.sdvNight.sdvDeepNight .codeSheetHeader pixel-glyph,
-.sdvNight.sdvDeepNight .signpostLink:not(:last-child) map-icon{
-  filter:brightness(0) invert(.50) sepia(.22) saturate(.85);
-}
-
-.sdvNight.sdvDeepNight .clipSuggestChip map-icon,
-.sdvNight.sdvDeepNight .sdvBtnGreen map-icon,
-.sdvNight.sdvDeepNight .sdvBtnGreen pixel-glyph,
-.sdvNight.sdvDeepNight .dockBtn.sdvBtnGreen pixel-glyph,
-.sdvNight.sdvDeepNight .sdvPillActive map-icon,
-.sdvNight.sdvDeepNight .edgeButton.vibeActive pixel-glyph{
-  filter:brightness(0) invert(.44) sepia(.34) saturate(1.25) hue-rotate(65deg);
-}
-
-.sdvNight.sdvDeepNight .sdvBtnAmber map-icon,
-.sdvNight.sdvDeepNight .sdvBtnAmber pixel-glyph,
-.sdvNight.sdvDeepNight .dockBtn.sdvBtnAmber pixel-glyph{
-  filter:brightness(0) invert(.52) sepia(.40) saturate(1.20) hue-rotate(-4deg);
-}
-
-.sdvNight.sdvDeepNight .sdvBtnBlue map-icon,
-.sdvNight.sdvDeepNight .sdvBtnBlue pixel-glyph,
-.sdvNight.sdvDeepNight .signpostLink:last-child map-icon,
-.sdvNight.sdvDeepNight .drawerNightBtn pixel-glyph{
-  filter:brightness(.56) saturate(.68);
-}
-
-.sdvNight.sdvDeepNight .sdvBtnRed map-icon,
-.sdvNight.sdvDeepNight .sdvBtnRed pixel-glyph{
-  filter:brightness(0) invert(.50) sepia(.35) saturate(1.35) hue-rotate(328deg);
-}
-
-.sdvNight.sdvDeepNight .edgeButton.vibeMuted pixel-glyph{
-  filter:brightness(0) invert(.42) sepia(.14) saturate(.70);
+/* Semantic SVG inks for dusk and deep night. */
+.sdvNight{
+  --glyph-ink:invert(0.7135) sepia(1) saturate(0.477) hue-rotate(359.7deg);
+  --glyph-leaf:invert(0.6397) sepia(1) saturate(0.843) hue-rotate(79.6deg);
+  --glyph-amber:invert(0.6344) sepia(1) saturate(1.581) hue-rotate(351.9deg);
+  --glyph-muted:invert(0.6051) sepia(1) saturate(0.586) hue-rotate(357.2deg);
+  --glyph-teal:invert(0.6387) sepia(1) saturate(1.070) hue-rotate(116.0deg);
+  --glyph-light:invert(0.7909) sepia(1) saturate(0.549) hue-rotate(347.2deg);
+  --glyph-sky:invert(0.6441) sepia(1) saturate(0.930) hue-rotate(170.2deg);
+  --glyph-danger:invert(0.6000) sepia(1) saturate(1.361) hue-rotate(319.7deg);
 }
