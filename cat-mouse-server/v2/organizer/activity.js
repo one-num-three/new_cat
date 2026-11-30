@@ -129,6 +129,7 @@ async function setReferee(service, id, actor, input) {
     if (room.state.version !== input.expectedVersion) fail('VERSION_CONFLICT');
     const official = room.state.officials?.find(p => p.id === input.playerId);
     if (input.enabled && official && !official.approved && official.requestedAt+900000<=service.now()) fail('INVALID_MEMBER');
+    if (input.enabled && room.state.members.some(p => p.id===input.playerId && p.simulationDriver==='server')) fail('INVALID_MEMBER');
     if (room.owner_id === input.playerId || (!official && !room.state.members.some(p => p.id === input.playerId)) ||
         (input.enabled && room.state.match?.participants.some(p => p.id === input.playerId && p.status === 'left') && !ended(room.state.match))) fail('INVALID_MEMBER');
     const ids = new Set(room.state.referees || []);

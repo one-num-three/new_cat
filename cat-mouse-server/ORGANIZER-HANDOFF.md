@@ -7,9 +7,24 @@
 - 从地图进入「主持台」可准备、开局、暂停、恢复、裁决、换规则、授权场外裁判、生成或撤销投屏，并导出赛后报告。授权场外裁判以专用裁判页面进入。投屏链接由主持台生成，投影浏览器只获取公开计分板。
 - 本机或测试服务器在 `cat-mouse-server` 运行 `npm ci`、`npm run organizer:demo`，打开 [双房演练](http://127.0.0.1:4178/rehearsal/)。默认玄武湖 20 人、九龙湖 10 人，各自移动、上报位置。可模拟弱定位、扫码抓捕、使用补给，观察房间切换。远程演练使用独立进程和回环端口，可通过 SSH 本地转发访问，演练数据保存在进程的独立数据库中。
 
-## 2026-11-30 生产交接
+## 随时添加测试模拟玩家
 
-[发布 PR #5](https://github.com/one-num-three/new_cat/pull/5) 已合入 `main`。正式 Node 服务运行提交 `286e8ea5f632b572a37436d6f945d399a3b9db63`，生产目录为 `/opt/cat-mouse/release-20261130-organizer-286e8ea5f`。工作台入口已用外网 Chrome 验证，HTML、CSS、JavaScript 均为 200，输入框显示「一次性配对码」。
+房主或已授权的赛事运营在当前房间地图点 **控场 → 添加模拟玩家**。每点一次增加一人。准备时会自动定位和签到，活动中按服务端的补入规则分配阵营。暂停时可添加，已经结算的场次保持原赛果，新成员进入下一轮大厅。大厅满编时可为测试成员增加一席，每房玩家席位上限为 60。模拟成员会实际占位、参与目标计算和计分。
+
+地图标记、找人名单、玩家详情和赛后成员列表使用服务端的 `simulated` 布尔值展示「测试模拟」。存量真人默认按普通玩家显示。预置演练成员也带有该标识。投屏继续只提供房间汇总。
+
+| 方法和路径 | 权限 | 请求和响应 |
+| --- | --- | --- |
+| POST `/api/v2/organizer/workspace/rooms/:id/simulated-players` | 当前房主或授权运营的工作台 Cookie | `{"commandId":"<UUID>"}` → `{"playerId":"<UUID>","name":"…"}`。使用 JSON 和 `X-Organizer-Request: 1`，同一操作者在同一房间重试须沿用同一 UUID。 |
+| GET `/api/v2/organizer/workspace/rooms/:id` 与对应 WebSocket | 同上 | 成员带 `simulated`，位置、质量和状态随房间快照更新。 |
+
+服务器能力 `organizerSimulatedPlayers=room-bots-v1` 表示支持此入口。模拟成员由服务端驱动，生产环境继续使用原来的微信身份认证。桌面浏览器验证可在隔离演练运行 `python organizer-evidence/simulated-players-browser.py http://127.0.0.1:4178`。
+
+实测中，玄武湖房间从 20 人增至 21 人，九龙湖房间保持 10 人。新加入的「模拟玩家 01」自动上报了 5 个不同位置和 8 步，个人面板标明「模拟计步」。[查看实测截图](organizer-evidence/simulated-player.png)
+
+## 2026-11-30 首次上线交接
+
+[发布 PR #5](https://github.com/one-num-three/new_cat/pull/5) 已合入 `main`。首次发布的 Node 服务使用提交 `286e8ea5f632b572a37436d6f945d399a3b9db63`，生产目录为 `/opt/cat-mouse/release-20261130-organizer-286e8ea5f`。工作台入口已用外网 Chrome 验证，HTML、CSS、JavaScript 均为 200，输入框显示「一次性配对码」。
 
 | 验收项 | 实测结果 |
 | --- | --- |

@@ -36,9 +36,13 @@ function distanceToLine(p, a, b) {
 }
 
 function terrainFor(venue) {
-  const data = require(path.join(__dirname, 'web', 'venues', venue.mapId+'.json'));
+  const known=['xuanwu-v4','seu-jiulonghu-v1','seu-sipailou-v1'].includes(venue.mapId);
+  const data=known?require(path.join(__dirname,'web','venues',venue.mapId+'.json')):{features:[]};
   const east = 111320 * Math.cos(venue.lat*Math.PI/180);
-  const radius = venue.radiusM * .91;
+  const project=p=>({x:(p.lng-venue.lng)*east,y:(p.lat-venue.lat)*111320});
+  const coordinate=p=>({lng:venue.lng+p.x/east,lat:venue.lat+p.y/111320});
+  const boundary=venue.boundary?.map(project);
+  const radius=boundary?Math.max(...boundary.map(p=>Math.hypot(p.x,p.y))):venue.radiusM*.91;
   const obstacles = [];
   for (const f of data.features) {
     if (!['building', 'water', 'wall', 'stream'].includes(f.k)) continue;
@@ -49,7 +53,7 @@ function terrainFor(venue) {
     obstacles.push({rings, box, area: f.k==='building'||f.k==='water'});
   }
   function allows(p) {
-    if (Math.hypot(p.x,p.y) > radius) return false;
+    if (Math.hypot(p.x,p.y) > radius || (boundary && !insideRing(p,boundary))) return false;
     for (const {rings,box,area} of obstacles) {
       if (p.x < box[0] || p.x > box[2] || p.y < box[1] || p.y > box[3]) continue;
       if (area) {
@@ -63,7 +67,7 @@ function terrainFor(venue) {
     }
     return true;
   }
-  return {allows, radius};
+  return {allows, radius, boundary, project, coordinate};
 }
 
 function cubic(a, b, c, d, t) {
@@ -174,4 +178,24 @@ function walkersFor(venue,count,seed) {
   return positions.map((p,i)=>walker(terrain,p,i<2?meeting:null,randomFor(seed+':'+i)));
 }
 
-module.exports={walkersFor,terrainFor};
+// Added players use the actual room boundary, including custom native-map polygons.
+function walkerForMember(terrain, seed, previous) {
+  const random=randomFor(seed);
+  let start=previous&&terrain.project(previous);
+  if(!start || !terrain.allows(start)){
+    const xs=terrain.boundary?.map(p=>p.x),ys=terrain.boundary?.map(p=>p.y);
+    const left=xs?Math.min(...xs):-terrain.radius,right=xs?Math.max(...xs):terrain.radius;
+    const bottom=ys?Math.min(...ys):-terrain.radius,top=ys?Math.max(...ys):terrain.radius;
+    start=null;
+    for(let i=0;i<512;i++){
+      const candidate={x:between(random,left,right),y:between(random,bottom,top)};
+      if(terrain.allows(candidate)){start=candidate;break;}
+    }
+  }
+  // An entirely obstructed venue still has its organizer-confirmed meeting point.
+  // Stay there until the host selects a venue with ground on which to walk.
+  if(!start)return {position:{x:0,y:0},advance:()=>({x:0,y:0,metres:0})};
+  return walker(terrain,start,null,random);
+}
+
+module.exports={walkersFor,terrainFor,walkerForMember};

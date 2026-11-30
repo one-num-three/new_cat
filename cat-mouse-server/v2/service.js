@@ -130,7 +130,10 @@ class Service {
       rulesVersion:m.rulesVersion || room.state.rules.version, joinPolicy:m.joinPolicy || null,
       targetMouseCount:m.targetMouseCount || null, initialTeams:m.initialTeams || null, venue:m.venue || room.state.venue,
       mapCalibration:m.mapCalibration || null, ownerId:room.owner_id, refereeId:room.state.refereeId || null, hostMode:room.state.hostMode || 'player', settings:m.settings || {mouseTeamVision:false},
-      trackVersion:m.trackVersion || null, participants:m.participants.map(p=>({...p,nickname:room.state.members.find(x=>x.id===p.id)?.nickname || '玩家'}))
+      trackVersion:m.trackVersion || null, participants:m.participants.map(p=>{
+        const member=room.state.members.find(x=>x.id===p.id);
+        return {...p,...(member?.simulated ? {simulated:true} : {}),nickname:member?.nickname || '玩家'};
+      })
     };
     await db.query('INSERT INTO match_results VALUES ($1,$2,$3) ON CONFLICT (match_id) DO NOTHING', [m.id, room.id, JSON.stringify(result)]);
   }
@@ -200,6 +203,53 @@ class Service {
     room.state.calibrationCommands=[...(room.state.calibrationCommands||[]),{id:input.commandId,digest,result}].slice(-16);
     return result;
   });}
+  async admitMember(room, db, member, addedBy) {
+    const s=room.state, m=s.match, live=m&&!terminal(m);
+    const count=this.nonRefereeMembers(s).length;
+    if (count>=60) fail('ROOM_FULL');
+    if (!live && count>=s.rules.total) {
+      if (!addedBy) fail('ROOM_FULL');
+      // Filling an extra practice seat keeps the original ratio and base capacity for later departures.
+      this.resizeLobby(s,count+1);
+    }
+    if (live && m.participants.filter(p=>p.status==='joining').length>=Math.max(8,s.baseRules?.total||8)) fail('JOIN_BUSY');
+    s.members.push(member);
+    s.version++;
+    if (!live) {
+      if(s.hostMode==='referee')this.syncLobbyRoles(s);
+      return;
+    }
+    const players=m.participants.filter(p=>p.role==='cat'||p.role==='mouse');
+    const initial=m.initialTeams||(m.initialTeams={cats:players.filter(p=>p.role==='cat').length,mice:players.filter(p=>p.role==='mouse').length});
+    const cats=players.filter(p=>p.role==='cat').length;
+    const role=cats<Math.round((players.length+1)*initial.cats/(initial.cats+initial.mice))?'cat':'mouse';
+    const previousTarget=m.target, now=this.now();
+    m.joinPolicy='reinforce-v2';
+    m.participants.push({id:member.id,role,status:'joining',joinedAt:now,joinDeadline:now+30000,...(member.simulated?{simulated:true}:{})});
+    s.rules={...s.rules,total:count+1,cats:cats+(role==='cat'?1:0),mice:m.participants.filter(p=>p.role==='mouse').length};
+    const ratio=Number.isFinite(m.targetRatio)&&m.targetRatio>0?m.targetRatio:0.6;
+    m.targetMouseCount=s.rules.mice;
+    m.target=Math.max(m.target,Math.min(m.targetMouseCount,Math.ceil(m.targetMouseCount*ratio-1e-9)));
+    const event={playerId:member.id,role,previousTarget,target:m.target,cats:s.rules.cats,mice:s.rules.mice,...(member.simulated?{simulated:true}:{})};
+    await this.event(db,m,'JOIN',addedBy?{...event,addedBy}:event,event);
+  }
+  async addSimulatedPlayer(id, actor, input, platform=false) {
+    activity.fields(input,['commandId']);
+    if(!isUuid(input.commandId))fail('INVALID_COMMAND');
+    return this.mutate(id,actor,async(room,db)=>{
+      if(room.owner_id!==actor && !(platform && this.operators.has(actor)))fail('FORBIDDEN');
+      const scope='add-simulated-player:'+room.id,digest=hash('add-simulated-player-v1');
+      const prior=await this.receipt(db,scope,actor,input.commandId,digest);
+      if(prior)return prior;
+      const index=(room.state.simulatedPlayerSequence||0)+1;
+      const member={id:crypto.randomUUID(),nickname:'模拟玩家 '+String(index).padStart(2,'0'),ready:false,simulated:true,simulationDriver:'server'};
+      await this.admitMember(room,db,member,actor);
+      room.state.simulatedPlayerSequence=index;
+      const result={playerId:member.id,name:member.nickname};
+      await this.saveReceipt(db,scope,actor,input.commandId,digest,result);
+      return result;
+    },undefined,platform?'operator':false);
+  }
   async join(id, actor, nickname) {
     let completed;
     const joined = await this.store.tx(async db => {
@@ -214,31 +264,8 @@ class Service {
           await this.archiveRound(room, db, true);
           completed = {match:room.state.match,roomId:room.id};
         }
-        const s=room.state,m=s.match,live=m&&!terminal(m);
-        const participantCount = this.nonRefereeMembers(s).length;
-        if (participantCount >= (live?60:s.rules.total)) fail('ROOM_FULL');
-        if (live) {
-          const pendingJoins = m.participants.filter(p => p.status === 'joining').length;
-          if (pendingJoins >= Math.max(8, s.baseRules?.total || 8)) fail('JOIN_BUSY');
-        }
-        member = { id: actor, nickname: name(nickname), ready: false }; room.state.members.push(member); room.state.version++;
-        if (!live && s.hostMode === 'referee') this.syncLobbyRoles(s);
-        if(live){
-          const players = m.participants.filter(p => p.role === 'cat' || p.role === 'mouse');
-          const initial=m.initialTeams||(m.initialTeams={cats:players.filter(p=>p.role==='cat').length,mice:players.filter(p=>p.role==='mouse').length});
-          const cats=players.filter(p=>p.role==='cat').length;
-          const role=cats<Math.round((players.length+1)*initial.cats/(initial.cats+initial.mice))?'cat':'mouse';
-          const previousTarget=m.target;
-          m.joinPolicy='reinforce-v2';
-          m.participants.push({id:actor,role,status:'joining',joinedAt:this.now(),joinDeadline:this.now()+30000});
-          s.rules={...s.rules,total:this.nonRefereeMembers(s).length,cats:cats+(role==='cat'?1:0),mice:m.participants.filter(p=>p.role==='mouse').length};
-          // Count every admitted mouse once, including captured/left/joining players.
-          // Disconnecting or rejoining must never lower or repeatedly grow the target.
-          const ratio=Number.isFinite(m.targetRatio)&&m.targetRatio>0?m.targetRatio:0.6;
-          m.targetMouseCount=s.rules.mice;
-          m.target=Math.max(m.target,Math.min(m.targetMouseCount,Math.ceil(m.targetMouseCount*ratio-1e-9)));
-          await this.event(db,m,'JOIN',{playerId:actor,role,previousTarget,target:m.target,cats:s.rules.cats,mice:s.rules.mice});
-        }
+        member = {id:actor,nickname:name(nickname),ready:false};
+        await this.admitMember(room,db,member);
         await this.store.save(db, room);
       } else if ((!room.state.match || terminal(room.state.match)) && typeof nickname === 'string' && nickname.trim()) {
         const nextName = name(nickname);
@@ -378,7 +405,7 @@ class Service {
     const roster = s.members.map(p => {
       const refFlag = this.isReferee(s, p.id);
       const mp = m?.participants.find(x => x.id === p.id);
-      return { id: p.id, nickname: p.nickname, ready: p.ready, isOwner: p.id === room.owner_id, isReferee: refFlag, role: mp?.role || (refFlag ? 'referee' : null), status: mp?.status || null, presence: now - (this.lastSeen.get(p.id) || 0) <= 15000 ? 'online' : 'reconnecting' };
+      return { id: p.id, nickname: p.nickname, simulated:p.simulated===true, ready: p.ready, isOwner: p.id === room.owner_id, isReferee: refFlag, role: mp?.role || (refFlag ? 'referee' : null), status: mp?.status || null, presence: now - (this.lastSeen.get(p.id) || 0) <= 15000 ? 'online' : 'reconnecting' };
     });
     const base = { protocolVersion: 2, viewerId: actor, serverTime: now, roomId: room.id, code: room.code, owner: room.owner_id === actor, hostMode, refereeId, isReferee: isRef, godView: false, notices: (s.notices || []).slice(-16), version: s.version, venue: s.venue, mapRevision: s.mapRevision || venueImages.find(i => i.id === (s.venue.mapId || 'xuanwu-v4'))?.sha256, rules: s.rules, mapCalibration: s.mapCalibration || null, roster, match: m ? { id: m.id, phase: m.phase, endsAt: m.endsAt, remainingMs: m.phase === 'PAUSED' ? m.remainingMs : Math.max(0, m.endsAt - now), pauseReason: m.pauseReason || null, target: m.target, captured: m.captured, outcome: m.outcome || null, reason: m.reason || null, eventSeq: m.eventSeq, myRole: me?.role || (isRef ? 'referee' : undefined), myStatus: me?.status || (isRef ? 'left' : undefined), joinPolicy: m.joinPolicy || 'reinforce-v1', targetMouseCount: m.targetMouseCount || null, initialTeams: m.initialTeams || null, joinDeadline: me?.status === 'joining' ? me.joinDeadline : null } : null, visiblePositions: [], intel: [], nearbyCat: false, events: [] };
     base.organizerRole = activity.deskRole(room, actor);
@@ -458,9 +485,15 @@ class Service {
   }
   fresh(id,roomId,revision) { const key=positionKey(roomId,id),p=this.positions.get(key),o=this.outside.get(key);return p&&(revision===undefined||(p.venueRevision||0)===revision)&&(!o||(o.venueRevision||0)!==(p.venueRevision||0))&&this.now()-p.receivedAt<=5000?p:null; }
   async ready(id, actor, ready) { return this.mutate(id, actor, room => { if (room.state.match && !terminal(room.state.match)) fail('IN_PROGRESS'); if (ready && !this.fresh(actor,room.id,room.state.venueRevision||0)) fail('LOCATION_REQUIRED'); room.state.members.find(p => p.id === actor).ready = !!ready; room.state.version++; return this.view(room, actor); }); }
-  async location(id, actor, input) {
+  async location(id, actor, input, simulationExpected) {
     let committed;
-    return this.mutate(id, actor, async (room, db) => {
+    return this.mutate(id, actor, async (room, db, member) => {
+      if (simulationExpected) {
+        const match=room.state.match;
+        const matchId=match&&!terminal(match)?match.id:null;
+        if (!member.simulated || member.simulationDriver!=='server' ||
+            simulationExpected.venueRevision!==(room.state.venueRevision||0) || simulationExpected.matchId!==matchId) fail('MATCH_CHANGED');
+      }
       this.touch(actor);
       if (!input || typeof input !== 'object' || Array.isArray(input)) fail('INVALID_LOCATION');
       const { lat, lng, accuracy, sampledAt, sampleSeq, coordinateSystem } = input;
@@ -556,13 +589,13 @@ class Service {
     let assignedParticipants;
     if (s.hostMode === 'referee') {
       this.syncLobbyRoles(s);
-      assignedParticipants = participantsPool.map(p => ({ id: p.id, role: s.lobbyRoles[p.id], status: 'active' }));
+      assignedParticipants = participantsPool.map(p => ({ id: p.id, role: s.lobbyRoles[p.id], status: 'active', ...(p.simulated?{simulated:true}:{}) }));
     } else {
       const shuffled = [...participantsPool];
       for (let i = shuffled.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
       const previousCats = new Set(s.match?.participants.filter(p => p.role === 'cat').map(p => p.id) || []);
       const rotated = [...shuffled.filter(p => !previousCats.has(p.id)), ...shuffled.filter(p => previousCats.has(p.id))];
-      assignedParticipants = rotated.map((p, i) => ({ id: p.id, role: i < s.rules.cats ? 'cat' : 'mouse', status: 'active' }));
+      assignedParticipants = rotated.map((p, i) => ({ id: p.id, role: i < s.rules.cats ? 'cat' : 'mouse', status: 'active', ...(p.simulated?{simulated:true}:{}) }));
     }
     const initialTarget = Number.isInteger(s.rules.target) && s.rules.target >= 1 && s.rules.target <= s.rules.mice ? s.rules.target : targetFor(s.rules.mice);
     const targetRatio = Number.isInteger(s.rules.target) && s.rules.target !== targetFor(s.rules.mice) ? initialTarget / s.rules.mice : 0.6;
@@ -854,14 +887,16 @@ class Service {
   }); }
   async cancelInside(room, db, reason) { const m = room.state.match; m.phase = 'CANCELLED'; m.outcome = 'cancelled'; m.reason = reason; m.endedAt = this.now(); m.tokens = {}; room.state.version++; await this.event(db, m, 'RESULT', { outcome: 'cancelled', reason }); return { matchId: m.id, outcome: 'cancelled' }; }
   async cancel(id, actor, guard) { return this.control(id, actor, 'cancel', guard, async (room, db) => { if (room.owner_id !== actor) fail('FORBIDDEN'); if (!room.state.match || terminal(room.state.match)) fail('NO_ACTIVE_MATCH'); return this.cancelInside(room, db, 'host_cancel'); }); }
+  resizeLobby(s,total) {
+    const base=s.baseRules || (s.baseRules=structuredClone(s.rules));
+    const cats = Math.max(1, Math.min(total - 1, Math.round(total * base.cats / base.total)));
+    const mice = total - cats;
+    const target = base.target && base.mice ? Math.max(1, Math.min(mice, Math.ceil(mice * base.target / base.mice - 1e-9))) : targetFor(mice);
+    s.rules = { ...s.rules, total, cats, mice, ...(s.rules.target !== undefined ? { target } : {}) };
+  }
   shrinkRulesAfterExit(s) {
-    const base = s.baseRules;
-    if (base && s.rules.total > base.total) {
-      const total = Math.max(base.total, this.nonRefereeMembers(s).length);
-      const cats = Math.max(1, Math.min(total - 1, Math.round(total * base.cats / base.total)));
-      const mice = total - cats;
-      const target = base.target && base.mice ? Math.max(1, Math.min(mice, Math.ceil(mice * base.target / base.mice - 1e-9))) : targetFor(mice);
-      s.rules = { ...s.rules, total, cats, mice, ...(s.rules.target !== undefined ? { target } : {}) };
+    if (s.baseRules && s.rules.total > s.baseRules.total) {
+      this.resizeLobby(s,Math.max(s.baseRules.total,this.nonRefereeMembers(s).length));
     }
   }
   async deleteRoom(id, actor) {
@@ -904,7 +939,58 @@ class Service {
     await db.query('DELETE FROM organizer_access WHERE room_id=$1 AND actor_id=$2', [room.id,actor]);
     if (room.owner_id === actor) await db.query('DELETE FROM organizer_screens WHERE room_id=$1', [room.id]);
   }
-  async leave(id, actor) { let leavingRoomId;const result=await this.mutate(id, actor, async (room, db) => { leavingRoomId=room.id;await this.clearDeskAccess(db,room,actor);const m = room.state.match; if (m && !terminal(m)) { const p=m.participants.find(p=>p.id===actor),wasActive=p?.status==='active';if(p&&['active','joining'].includes(p.status)){p.status='left';room.state.members.find(p=>p.id===actor).ready=false;room.state.version++;await this.event(db,m,'LEAVE',{playerId:actor});}if(room.owner_id===actor){const nextOwner=m.participants.find(x=>x.id!==actor&&x.status==='active')?.id||room.state.members.find(x=>x.id!==actor)?.id;if(nextOwner)room.owner_id=nextOwner;}if(!(await this.settleDepletedTeams(room,db))&&wasActive&&m.phase!=='PAUSED'){m.resumePhase=m.phase;m.remainingMs=Math.max(0,m.endsAt-this.now());m.phase='PAUSED';m.pausedAt=this.now();m.pauseReason='leave';m.tokens={};await this.event(db,m,'PAUSE',{reason:'leave'});} } else { room.state.members=room.state.members.filter(p=>p.id!==actor);if(room.state.lobbyRoles)delete room.state.lobbyRoles[actor];if(!room.state.members.length){room._deleted=true;await db.query('DELETE FROM rooms WHERE id=$1',[room.id]);return {left:true};}if(room.owner_id===actor){room.owner_id=room.state.members[0].id;if(room.state.hostMode==='referee'&&room.state.refereeId===actor)room.state.refereeId=room.owner_id;}this.shrinkRulesAfterExit(room.state);if(room.state.hostMode==='referee')this.syncLobbyRoles(room.state);room.state.version++; } return { left: true }; }); this.positions.delete(positionKey(leavingRoomId,actor));this.outside.delete(positionKey(leavingRoomId,actor));return result; }
+  async leave(id, actor) {
+    let leavingRoomId, removed=[];
+    const result=await this.mutate(id,actor,async(room,db)=>{
+      leavingRoomId=room.id;
+      await this.clearDeskAccess(db,room,actor);
+      const s=room.state,m=s.match,live=m&&!terminal(m),owner=room.owner_id===actor;
+      const others=s.members.filter(p=>p.id!==actor && p.simulationDriver!=='server');
+      if(live) {
+        const player=m.participants.find(p=>p.id===actor),wasActive=player?.status==='active';
+        if(player&&['active','joining'].includes(player.status)){
+          player.status='left';s.members.find(p=>p.id===actor).ready=false;s.version++;
+          await this.event(db,m,'LEAVE',{playerId:actor});
+        }
+        if(owner){
+          const hasServerBots=s.members.some(p=>p.simulationDriver==='server');
+          const available=hasServerBots?others.filter(p=>m.participants.find(x=>x.id===p.id)?.status!=='left'):others;
+          const active=m.participants.find(p=>p.status==='active'&&available.some(other=>other.id===p.id));
+          const next=active||available[0];
+          if(next)room.owner_id=next.id;
+          else if(hasServerBots){
+            await this.cancelInside(room,db,'empty_room');
+            removed=s.members.map(p=>p.id);room._deleted=true;
+            await db.query('DELETE FROM rooms WHERE id=$1',[room.id]);return {left:true};
+          }
+        }
+        if(!(await this.settleDepletedTeams(room,db))&&wasActive&&m.phase!=='PAUSED'){
+          m.resumePhase=m.phase;m.remainingMs=Math.max(0,m.endsAt-this.now());m.phase='PAUSED';m.pausedAt=this.now();m.pauseReason='leave';m.tokens={};
+          await this.event(db,m,'PAUSE',{reason:'leave'});
+        }
+      } else {
+        s.members=s.members.filter(p=>p.id!==actor);
+        if(s.lobbyRoles)delete s.lobbyRoles[actor];
+        if(!s.members.length || (owner&&!others.length)){
+          removed=s.members.map(p=>p.id);room._deleted=true;
+          await db.query('DELETE FROM rooms WHERE id=$1',[room.id]);return {left:true};
+        }
+        if(owner){
+          room.owner_id=others[0].id;
+          if(s.hostMode==='referee'&&s.refereeId===actor)s.refereeId=room.owner_id;
+        }
+        this.shrinkRulesAfterExit(s);
+        if(s.hostMode==='referee')this.syncLobbyRoles(s);
+        s.version++;
+      }
+      return {left:true};
+    });
+    for(const memberId of [actor,...removed]){
+      const key=positionKey(leavingRoomId,memberId);
+      this.positions.delete(key);this.outside.delete(key);this.qualityReports.delete(key);
+    }
+    return result;
+  }
   pruneMemory(maxIdleMs = 3600000) {
     const cutoff = this.now() - maxIdleMs;
     for (const [k, v] of this.lastSeen) if (v < cutoff) this.lastSeen.delete(k);

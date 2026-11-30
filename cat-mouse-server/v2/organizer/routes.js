@@ -121,7 +121,7 @@ function register({app, store, service, auth, route, rateLimit,simulation}) {
   app.get(prefix+'/state', authorized(async (room, actor, _req, role) => {
     const s = room.state, m = s.match;
     const roster = s.members.map(p => ({
-      id:p.id, name:p.nickname, role:p.id === room.owner_id ? 'host' : s.referees?.includes(p.id) ? 'referee' : 'player',
+      id:p.id, name:p.nickname, simulated:p.simulated===true, role:p.id === room.owner_id ? 'host' : s.referees?.includes(p.id) ? 'referee' : 'player',
       ready:p.ready, fresh:!!service.fresh(p.id,room.id,s.venueRevision||0), status:m?.participants.find(a => a.id===p.id)?.status || null
     }));
     const screen = role === 'host' ? (await store.query('SELECT digest FROM organizer_screens WHERE room_id=$1 AND owner_id=$2 AND expires_at>$3',[room.id,actor,service.now()])).rows[0] : null;
