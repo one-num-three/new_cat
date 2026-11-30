@@ -1,7 +1,7 @@
 export type Place={lat:number;lng:number};
 export type Fix=Place&{accuracy:number;sampledAt:number};
 export type Quality={level:'good'|'fair'|'poor'|'stale'|'missing';accuracy:number|null;at:number|null;accepted:boolean|null};
-export type Member={id:string;name:string;team:'cat'|'mouse'|null;status:string;online:boolean;ready:boolean;outside:boolean;score:number;position:Fix|null;quality:Quality;sos:{id:string;at:number}|null};
+export type Member={id:string;name:string;simulated:boolean;team:'cat'|'mouse'|null;status:string;online:boolean;ready:boolean;outside:boolean;score:number;position:Fix|null;quality:Quality;sos:{id:string;at:number}|null};
 export type RoomChoice={id:string;code:string;name:string|null;venueName:string;phase:string;joined:number};
 export type Board={phase:string;remainingMs:number;captured:number;target:number;score:{cat:number;mouse:number};revision:number};
 export type Room={id:string;code:string;name:string|null;venueName:string;mapScope:'team'|'field';matchId:string|null;seq:number;at:number;board:Board;venue:{id:string;center:Place;boundary:Place[];revision:number};members:Member[]};

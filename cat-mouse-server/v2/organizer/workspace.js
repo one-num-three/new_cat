@@ -20,6 +20,7 @@ function playing(room,service,actor){
 }
 async function roomSnapshot(store,service,room,actor){
   const s=room.state,m=s.match,now=service.now(),revision=s.venueRevision||0;
+  if(s.members.some(p=>p.simulationDriver==='server'))service.updates.emit('simulationAudience',room.id);
   const teamFixes=playing(room,service,actor)
     ? new Map(service.view(room,actor).visiblePositions.map(p=>[p.id,p]))
     : null;
@@ -27,11 +28,11 @@ async function roomSnapshot(store,service,room,actor){
   if(m&&!m.playerScores)await ensurePlayerScores(store.db,m);
   const entries=service.nonRefereeMembers(s).map(p=>{
     const key=room.id+':'+p.id,fix=service.positions.get(key),part=people.get(p.id);
-    const valid=fix&&(fix.venueRevision||0)===revision&&(!m||(!ended(m)&&fix.receivedAt>=m.startedAt-5000));
+    const valid=fix&&(fix.venueRevision||0)===revision&&(!m||(!ended(m)&&fix.receivedAt>=m.startedAt-5000)||(ended(m)&&!part));
     const outside=service.outside.get(key);
     const visible=teamFixes?.get(p.id);
     const shown=teamFixes ? (visible?{...visible,sampledAt:fix?.sampledAt??visible.receivedAt}:null) : valid?fix:null;
-    return {id:p.id,name:p.nickname,team:part?.role||null,status:part?.status||'lobby',ready:p.ready,
+    return {id:p.id,name:p.nickname,simulated:p.simulated===true,team:part?.role||null,status:part?.status||'lobby',ready:p.ready,
       online:now-(service.lastSeen.get(p.id)||0)<=15000,outside:!!outside&&(outside.venueRevision||0)===revision,
       score:m?.playerScores?.[p.id]||0,sos:!ended(m)&&m?.helpRequests?.[p.id]||null,position:position(shown)};
   });
@@ -102,6 +103,11 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
     const access=await identity(req),room=await permitted(access,req.params.id),after=Number(req.query.after||0);
     if(!Number.isSafeInteger(after)||after<0)throw Error('INVALID_CONFIG');
     return detail(store,service,room,req.params.player,req.query.match,after,access.actor);
+  }));
+  app.post(prefix+'/rooms/:id/simulated-players',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,80,60000);
+    return service.addSimulatedPlayer(room.id,access.actor,req.body,access.platform);
   }));
   app.post(prefix+'/rooms/:id/ruling',route(async req=>{
     const access=await identity(req),room=await permitted(access,req.params.id);

@@ -333,6 +333,7 @@
               <image src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" />
               <view>
                 <text class="rosterName">{{item.nickname}}</text>
+                <text wx:if="{{item.simulated}}" class="rosterState">测试模拟</text>
                 <text class="rosterState">{{item.status==='joining'?'定位中':item.status==='left'?'已退出':item.presence==='online'?'在线':'重连中'}}</text>
               </view>
               <text wx:if="{{canManage && !terminal && !offline}}" class="rulingTag">裁决</text>
@@ -349,6 +350,7 @@
               <image src="/assets/sdv-v1/hud-mouse.svg" mode="aspectFit" />
               <view>
                 <text class="rosterName">{{item.nickname}}</text>
+                <text wx:if="{{item.simulated}}" class="rosterState">测试模拟</text>
                 <text class="rosterState {{item.status==='captured'?'caught':''}}">{{item.status==='joining'?'定位中':item.status==='captured'?'已核验':item.status==='left'?'已退出':item.presence==='online'?'在线':'重连中'}}</text>
               </view>
               <text wx:if="{{canManage && !terminal && !offline}}" class="rulingTag">裁决</text>

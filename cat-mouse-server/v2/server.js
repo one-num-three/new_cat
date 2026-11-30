@@ -8,6 +8,7 @@ const { RANGE_RULE_VERSION, TEAM_VISION_RULE_VERSION, TEAM_RANGE_VISION } = requ
 const maps=require('./map-catalog'),qr=require('../shared/qr-protocol');
 const tracks=require('./tracks');
 const steps=require('./organizer/steps');
+const {startMotion}=require('./organizer/simulated-motion');
 async function createServer(options = {}) {
   const env = options.env || process.env;
   if (env.NODE_ENV === 'production' && !env.DATABASE_URL) throw new Error('DATABASE_URL_REQUIRED');
@@ -24,7 +25,7 @@ async function createServer(options = {}) {
   const rateLimit=(key,limit,windowMs)=>{const now=service.now(),b=buckets.get(key);if(!b||now>=b.resetAt){if(!b&&buckets.size>=MAX_BUCKETS){for(const [k,v] of buckets)if(now>=v.resetAt)buckets.delete(k);while(buckets.size>=MAX_BUCKETS)buckets.delete(buckets.keys().next().value);}buckets.set(key,{count:1,resetAt:now+windowMs});return;}if(++b.count>limit){const e=new Error('RATE_LIMITED');e.code='RATE_LIMITED';throw e;}};
   app.get('/health', (_, res) => res.json({ ok: true }));
   app.get('/ready', async (_, res) => { try { await store.query('SELECT 1'); res.json({ ready: true }); } catch { res.status(503).json({ ready: false }); } });
-  app.get('/api/version', (_, res) => res.json({ version:'0.6.1',rulesVersion:TEAM_VISION_RULE_VERSION,supportedRuleVersions:['pilot-0.2','pilot-0.3',RANGE_RULE_VERSION,TEAM_VISION_RULE_VERSION],capabilities:{organizerMap:'room-map-v1',organizerConsole:'organizer-v1',supplyZones:require('./supply-zones').VERSION,nativeMapVenues:true,mapCalibration:true,customTeams:true,lobbyTeamEdit:true,deleteRoom:true,customTarget:true,multiVenueMaps:true,polygonVenues:true,mapCatalog:true,roomInvites:true,createCommands:true,captureProtocol:'capture-v1',lateJoin:'reinforce-v2',dynamicCaptureTarget:'joined-mice-60-v1',roundReadiness:'fresh-v1',snapshotViewer:true,matchBoundLocation:true,rangeVision:TEAM_RANGE_VISION.version,trackExport:'tracks-v1',trackHighlights:'track-highlights-v1',refereeConsole:true,extendTime:true,participatingHostRulings:true,teamScopedOrganizerMap:true} }));
+  app.get('/api/version', (_, res) => res.json({ version:'0.6.1',rulesVersion:TEAM_VISION_RULE_VERSION,supportedRuleVersions:['pilot-0.2','pilot-0.3',RANGE_RULE_VERSION,TEAM_VISION_RULE_VERSION],capabilities:{organizerSimulatedPlayers:'room-bots-v1',organizerMap:'room-map-v1',organizerConsole:'organizer-v1',supplyZones:require('./supply-zones').VERSION,nativeMapVenues:true,mapCalibration:true,customTeams:true,lobbyTeamEdit:true,deleteRoom:true,customTarget:true,multiVenueMaps:true,polygonVenues:true,mapCatalog:true,roomInvites:true,createCommands:true,captureProtocol:'capture-v1',lateJoin:'reinforce-v2',dynamicCaptureTarget:'joined-mice-60-v1',roundReadiness:'fresh-v1',snapshotViewer:true,matchBoundLocation:true,rangeVision:TEAM_RANGE_VISION.version,trackExport:'tracks-v1',trackHighlights:'track-highlights-v1',refereeConsole:true,extendTime:true,participatingHostRulings:true,teamScopedOrganizerMap:true} }));
   app.get('/api/v2/maps',(_,res)=>res.json(maps.list()));
   const route = fn => async (req, res) => { try { res.json(await fn(req, res)); } catch (e) { const raw = e.code || e.message || 'INTERNAL',code=/^[A-Z0-9_]+$/.test(raw)?raw:'INTERNAL'; if(code==='INTERNAL'&&env.NODE_ENV!=='test')console.error(JSON.stringify({requestId:req.requestId,error:e?.code||e?.name||'Error',message:String(e?.message||'').slice(0,160)})); res.status(code === 'UNAUTHENTICATED' ? 401 : code === 'FORBIDDEN' || code === 'NOT_MEMBER' ? 403 : code === 'RATE_LIMITED' ? 429 : code === 'INTERNAL' ? 500 : 400).json({ error: code }); } };
   const auth = async req => { const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1]; const id = await store.session(token); if (!id) { const e = new Error('UNAUTHENTICATED'); e.code = 'UNAUTHENTICATED'; throw e; } service.touch(id); return id; };
@@ -60,7 +61,11 @@ async function createServer(options = {}) {
   }));
   app.post('/api/v2/rooms', route(async req => { const actor = await auth(req); rateLimit('create:' + actor, 15, 60000); return service.create(actor, req.body); }));
   app.post('/api/v2/rooms/:id/join', route(async req => { const actor = await auth(req); rateLimit('join:' + actor, 60, 60000); return service.join(req.params.id, actor, req.body?.nickname); }));
-  app.get('/api/v2/rooms/:id', route(async req => service.read(req.params.id, await auth(req))));
+  app.get('/api/v2/rooms/:id', route(async req => {
+    const snapshot=await service.read(req.params.id,await auth(req));
+    if(snapshot.roster.some(p=>p.simulated))service.updates.emit('simulationAudience',snapshot.roomId);
+    return snapshot;
+  }));
   app.get('/api/v2/rooms/:id/invite',route(async req=>{
     const actor=await auth(req);rateLimit('invite:'+actor,30,60000);
     const s=await service.read(req.params.id,actor);
@@ -189,6 +194,7 @@ async function createServer(options = {}) {
           let room = await store.room(roomId, store.db, false);
           if (!room) { for (const ws of clients) ws.close(); continue; }
           if (service.needsTick(room)) await service.mutate(roomId, clients[0].actor, r => { room = r; return null; });
+          if(room.state.members.some(p=>p.simulationDriver==='server')&&clients.some(ws=>room.state.members.some(p=>p.id===ws.actor)))service.updates.emit('simulationAudience',room.id);
           for (const ws of clients) {
             try {
               if (!room.state.members.some(p => p.id === ws.actor)) { ws.close(); continue; }
@@ -215,7 +221,8 @@ async function createServer(options = {}) {
     catch (e) { console.error('clock error', e.code || e.message); }
     finally { ticking = false; }
   }, 1000); clock.unref();
-  return { app, server, store, service, close: async () => { clearInterval(timer); clearInterval(clock); workspaceStreams.close(); for (const ws of wss.clients) ws.terminate(); await new Promise(resolve => server.close(resolve)); await store.close(); } };
+  const simulations=startMotion(service,store);
+  return { app, server, store, service, simulations, close: async () => { clearInterval(timer); clearInterval(clock); workspaceStreams.close(); for (const ws of wss.clients) ws.terminate(); await simulations.close(); await new Promise(resolve => server.close(resolve)); await store.close(); } };
 }
 if (require.main === module) createServer().then(({ server }) => server.listen(process.env.PORT || 4000, process.env.HOST || '127.0.0.1', () => console.log('cat-mouse v2 ready'))).catch(e => { console.error('startup failed', e.code || (/^[A-Z_]+$/.test(e.message)?e.message:'INTERNAL')); process.exitCode = 1; });
 module.exports = { createServer };

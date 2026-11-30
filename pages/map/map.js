@@ -191,14 +191,20 @@ Page({
     const m=s.match,isReferee=!!s.isReferee,godView=!!(isReferee&&s.godView),myId=this.devPreview?'dev-preview-me':wx.getStorageSync('v2UserId'),visible=Array.isArray(s.visiblePositions)?s.visiblePositions:[],mine=isReferee?null:visible.find(p=>p.id===myId);
     if(this.qualityViewer!==myId){this.qualityViewer=myId;this.localQuality=null;this.snapshotQuality=null;}
     if(mine&&Number.isFinite(mine.receivedAt)&&Number.isFinite(s.serverTime))this.snapshotQuality={accuracy:mine.accuracy,at:Date.now()-Math.max(0,s.serverTime-mine.receivedAt),issue:'',accepted:true};
-    let markers=[],geoPoints=[];
-    if(godView&&Array.isArray(s.allPositions)){
-      const validAll=s.allPositions.filter(p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng));
-      markers=validAll.map((p,i)=>{const st=refPointStyle(p);return {id:i+1,latitude:p.lat,longitude:p.lng,title:p.nickname||'成员',...mapMarkers.sprite(st.tone),callout:mapMarkers.callout(st.tone,st.label)};});
-      geoPoints=validAll.map(p=>({lat:p.lat,lng:p.lng,...refPointStyle(p)}));
-    }else{
-      markers=visible.map((p,i)=>{const st=pointStyle(p,myId),nick=s.roster.find(x=>x.id===p.id)?.nickname || '成员',badgeText=st.tone==='ally'?nick.slice(0,8):st.label;return {id:i+1,latitude:p.lat,longitude:p.lng,title:nick,...mapMarkers.sprite(st.tone),callout:mapMarkers.callout(st.tone,badgeText)};});
-      geoPoints=visible.map(p=>({lat:p.lat,lng:p.lng,...pointStyle(p,myId)}));
+    const rosterById=new Map(s.roster.map(member=>[member.id,member]));
+    const sourcePoints=godView&&Array.isArray(s.allPositions)
+      ? s.allPositions.filter(p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng))
+      : visible;
+    const geoPoints=[],markers=[];
+    for(const [index,p] of sourcePoints.entries()){
+      const member=rosterById.get(p.id);
+      const style=godView?refPointStyle(p):pointStyle(p,myId);
+      const nick=member?.nickname||p.nickname||'成员';
+      const suffix=member?.simulated?' · 测试模拟':'';
+      const label=style.label+suffix;
+      const badge=style.tone==='ally'?nick.slice(0,8)+suffix:label;
+      geoPoints.push({lat:p.lat,lng:p.lng,tone:style.tone,label});
+      markers.push({id:index+1,latitude:p.lat,longitude:p.lng,title:nick+suffix,...mapMarkers.sprite(style.tone),callout:mapMarkers.callout(style.tone,badge)});
     }
     markers.push({id:1000,latitude:s.venue.lat,longitude:s.venue.lng,...mapMarkers.sprite('venue'),callout:mapMarkers.callout('venue','集合点')});
     geoPoints.push({...s.venue,label:'集合点',tone:'venue'});

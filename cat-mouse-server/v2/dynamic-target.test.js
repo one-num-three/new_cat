@@ -1,5 +1,42 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
 const {Store}=require('./store'),{Service}=require('./service');
+const {setReferee}=require('./organizer/activity');
+
+test('simulation seats respect capacity, authority and last human departure',async t=>{
+ const store=new Store({dataDir:'memory://'});await store.init();t.after(()=>store.close());
+ const service=new Service(store,{localTest:true}),host=crypto.randomUUID(),second=crypto.randomUUID();
+ const venue={lat:32,lng:118,radiusM:200,confirmed:true};
+ const add=id=>service.addSimulatedPlayer(id,host,{commandId:crypto.randomUUID()});
+ const {roomId:lobby}=await service.create(host,{total:2,nickname:'host',venue});
+ const bot=await add(lobby);
+ const view=await service.read(lobby,host);
+ await assert.rejects(setReferee(service,lobby,host,{playerId:bot.playerId,enabled:true,expectedVersion:view.version,commandId:crypto.randomUUID()}),/INVALID_MEMBER/);
+ await assert.rejects(service.join(lobby,second,'member'),/ROOM_FULL/);
+ await service.kick(lobby,host,bot.playerId);
+ await service.join(lobby,second,'member');
+ for(let n=2;n<60;n++)await add(lobby);
+ assert.equal((await service.read(lobby,host)).rules.total,60);
+ await assert.rejects(add(lobby),/ROOM_FULL/);
+ await service.leave(lobby,host);
+ assert.equal((await store.room(lobby)).owner_id,second);
+ await service.leave(lobby,second);
+ assert.equal(await store.room(lobby),null);
+
+ const {roomId:live}=await service.create(host,{total:2,nickname:'host',venue});
+ const {playerId}=await add(live);
+ for(const id of [host,playerId]){
+   await service.location(live,id,{lat:32,lng:118,accuracy:5,sampledAt:service.now(),sampleSeq:1,coordinateSystem:'gcj02'});
+   await service.ready(live,id,true);
+ }
+ const round=await service.start(live,host);
+ await service.leave(live,host);
+ assert.equal(await store.room(live),null);
+ const archived=(await store.query('SELECT result FROM match_results WHERE match_id=$1',[round.match.id])).rows[0].result;
+ assert.equal(archived.reason,'empty_room');
+ assert.equal(archived.ownerId,host);
+ assert.equal(archived.participants.find(p=>p.id===playerId).simulated,true);
+});
+
 async function fixture(run){
  const verifyUrl=process.env.DYNAMIC_VERIFY_DATABASE_URL;
  if(verifyUrl){assert.equal(process.env.NODE_ENV,'test');assert.match(new URL(verifyUrl).pathname,/^\/catmouse_verify_[0-9_]+$/);}
@@ -11,10 +48,13 @@ async function fixture(run){
   for(const id of ids.slice(1,8))await service.join(roomId,id,'player');
   const locate=id=>service.location(roomId,id,{lat:32,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});
   for(const id of ids.slice(0,8)){await locate(id);await service.ready(roomId,id,true);}
-  await service.start(roomId,ids[0]);for(let step=0;step<2;step++){now+=30000;for(const id of ids.slice(0,8))await locate(id);}
+  const finishHiding=async end=>{
+   while(now<end){now=Math.min(end,now+30000);for(const id of ids.slice(0,8))await locate(id);}
+  };
+  const started=await service.start(roomId,ids[0]);await finishHiding(started.match.endsAt);
   const view=()=>service.read(roomId,ids[0]),initial=await view(),cat=initial.roster.find(p=>p.role==='cat').id,mice=initial.roster.filter(p=>p.role==='mouse').map(p=>p.id);
   const catchMouse=async mouse=>{const proof=await service.token(roomId,mouse);return service.capture(roomId,cat,{commandId:crypto.randomUUID(),matchId:proof.matchId,token:proof.token});};
-  await run({store,service,ids,roomId,locate,view,initial,cat,mice,catchMouse,setNow:value=>now=value});
+  await run({store,service,ids,roomId,locate,view,initial,cat,mice,catchMouse,finishHiding,setNow:value=>now=value});
  }finally{await store.close();assert.ok(fs.realpathSync(dir).startsWith(tempRoot+path.sep));fs.rmSync(dir,{recursive:true,force:true});}
 }
 test('dynamic targets count admitted mice once across cat joins, concurrent joins, rollback, exit and restart',()=>fixture(async f=>{
@@ -49,8 +89,7 @@ test('a committed win or deadline cannot be reopened or rewritten by a late join
  const results=await Promise.allSettled([f.service.capture(f.roomId,f.cat,{commandId:crypto.randomUUID(),matchId:proof.matchId,token:proof.token}),f.service.join(f.roomId,f.ids[8],'late')]);
  assert.equal(results[0].value.outcome,'cat_win');assert.equal(results[1].status,'rejected');const win=await f.view();assert.equal(win.match.target,4);assert.equal(win.roster.length,8);
  for(const uid of f.ids.slice(0,8)){await f.locate(uid);await f.service.ready(f.roomId,uid,true);}const next=await f.service.start(f.roomId,f.ids[0]);assert.notEqual(next.match.id,win.match.id);
- f.setNow(next.match.endsAt-30000);for(const uid of f.ids.slice(0,8))await f.locate(uid);
- f.setNow(next.match.endsAt);for(const uid of f.ids.slice(0,8))await f.locate(uid);const chase=await f.view();assert.equal(chase.match.phase,'CHASING');
+ await f.finishHiding(next.match.endsAt);const chase=await f.view();assert.equal(chase.match.phase,'CHASING');
  f.setNow(chase.match.endsAt);await assert.rejects(f.service.join(f.roomId,f.ids[8],'deadline'),/ROOM_FULL/);const timed=await f.view();assert.equal(timed.match.outcome,'mouse_win');assert.equal(timed.match.target,4);assert.equal(timed.roster.length,8);
  const rows=(await f.store.query('SELECT result FROM match_results WHERE room_id=$1',[f.roomId])).rows;assert.equal(rows.length,2);assert.equal(rows.find(r=>r.result.matchId===win.match.id).result.target,4);
 }));

@@ -49,7 +49,7 @@
     };
     $('roster').replaceChildren(...state.roster.map(p=>{
       const row=element('div'),info=element('div');row.className='roster-item';
-      info.append(element('strong',p.name),element('small',[roles[p.role],live(state.board.phase)?statuses[p.status]:(p.ready?'已就绪':'未准备'),p.fresh?'定位有效':'等待定位'].filter(Boolean).join(' · ')));
+      info.append(element('strong',p.name),element('small',[p.simulated?'测试模拟':'',roles[p.role],live(state.board.phase)?statuses[p.status]:(p.ready?'已就绪':'未准备'),p.fresh?'定位有效':'等待定位'].filter(Boolean).join(' · ')));
       row.append(info);
       if(state.role==='host'&&p.role!=='host'&&(!live(state.board.phase)||p.status!=='left')){
         row.append(appoint(p,p.role!=='referee',p.role==='referee'?'撤销裁判':'设为裁判'));
@@ -198,7 +198,7 @@
     const metrics=[['猫队 / 鼠队积分',data.score.cat+' / '+data.score.mouse],['抓捕 / 目标',data.captured+' / '+data.target],['有效活动时长',data.activeMs==null?'—':clock(data.activeMs)],['抓捕所得',data.capturePoints+' 分'],['裁判调整（猫 / 鼠）',signed(data.adjustments.cat)+' / '+signed(data.adjustments.mouse)],['暂停 / 补入',data.pauses+' 次 / '+data.lateJoins+' 人']];
     $('report-metrics').replaceChildren(...metrics.map(([k,v])=>{const a=element('article');a.append(element('span',k),element('strong',v));return a;}));
     text('reconcile',data.reconciled?'事件积分、核验数与结算记录一致。':'事件汇总与结算记录存在差异，请核对下方记录。');
-    $('report-people').replaceChildren(...data.participants.map(p=>{const tr=element('tr');for(const v of [p.name,teams[p.team],statuses[p.status]||p.status,p.captures,p.points??0])tr.append(element('td',v));return tr;}));
+    $('report-people').replaceChildren(...data.participants.map(p=>{const tr=element('tr');for(const v of [p.name+(p.simulated?' · 测试模拟':''),teams[p.team],statuses[p.status]||p.status,p.captures,p.points??0])tr.append(element('td',v));return tr;}));
     ledger($('report-ledger'),data.timeline);
   }
   $('round').onchange=loadReport;$('print').onclick=()=>window.print();$('download').onclick=()=>{

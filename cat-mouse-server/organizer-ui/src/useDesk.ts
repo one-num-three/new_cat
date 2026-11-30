@@ -1,7 +1,7 @@
 import {computed,onMounted,onUnmounted,ref,shallowRef} from 'vue';
 import {api,ApiError,type Room,type Directory,type Detail,type Capture,type RoomChoice} from './types';
 const base='organizer/workspace';
-const explain:Record<string,string>={INVALID_PAIR:'配对码无效或已过期。',VERSION_CONFLICT:'本场记录刚刚更新，请核对后重新提交。',MATCH_CHANGED:'场次已经切换。',FORBIDDEN:'当前账号没有这项权限。',INVALID_REASON:'请填写 1 至 120 字。',LOCATION_REQUIRED:'需要一组定位新鲜且相距 50 米内的猫鼠。',NOT_CHASING:'进入追逐阶段后即可操作。',SUPPLY_EMPTY:'模拟玩家还在等待领取补给。',IN_PROGRESS:'本轮正在进行。',RATE_LIMITED:'操作较频繁，请稍后再试。'};
+const explain:Record<string,string>={INVALID_PAIR:'配对码无效或已过期。',ROOM_FULL:'房间人数已达上限。',JOIN_BUSY:'房间正在处理其他成员入场，请稍后重试。',COMMAND_CONFLICT:'操作编号冲突，请重新添加。',VERSION_CONFLICT:'本场记录刚刚更新，请核对后重新提交。',MATCH_CHANGED:'场次已经切换。',FORBIDDEN:'当前账号没有这项权限。',INVALID_REASON:'请填写 1 至 120 字。',LOCATION_REQUIRED:'需要一组定位新鲜且相距 50 米内的猫鼠。',NOT_CHASING:'进入追逐阶段后即可操作。',SUPPLY_EMPTY:'模拟玩家还在等待领取补给。',IN_PROGRESS:'本轮正在进行。',RATE_LIMITED:'操作较频繁，请稍后再试。'};
 export const reason=(e:unknown)=>e instanceof ApiError?(explain[e.code]||e.code):'暂时无法连接服务';
 export function useDesk(){
  const rooms=ref<RoomChoice[]>([]),room=shallowRef<Room|null>(null),current=ref(''),role=ref(''),signed=ref(false);

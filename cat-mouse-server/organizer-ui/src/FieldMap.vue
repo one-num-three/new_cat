@@ -83,9 +83,9 @@ onUnmounted(()=>{run++;observer?.disconnect();});
 <template>
  <div ref="el" class="field-map" aria-label="本房间实时地图" @pointerdown="start" @pointermove="move" @pointerup="end" @pointercancel="end" @wheel.prevent="zoom(Math.exp(-$event.deltaY*.0015),$event.clientX,$event.clientY)">
    <canvas ref="base" class="map-layer"></canvas><canvas ref="overlay" class="map-layer"></canvas>
-   <button v-for="{m,x,y} in pins" :key="m.id" class="map-pin" :class="[m.team||'lobby',{chosen:m.id===selected,distress:!!m.sos,muted:!m.online||m.status==='captured'||m.status==='left',weak:['poor','stale'].includes(m.quality.level)||m.outside}]" :style="{left:x+'px',top:y+'px'}" :aria-label="m.name+'，'+team(m)+'，'+memberState(m)+'，定位'+qualityNames[m.quality.level]" :aria-pressed="m.id===selected" :data-player="m.id" @click.stop="emit('pick',m.id)">
+   <button v-for="{m,x,y} in pins" :key="m.id" class="map-pin" :class="[m.team||'lobby',{chosen:m.id===selected,distress:!!m.sos,muted:!m.online||m.status==='captured'||m.status==='left',weak:['poor','stale'].includes(m.quality.level)||m.outside}]" :style="{left:x+'px',top:y+'px'}" :aria-label="m.name+(m.simulated?'，测试模拟':'')+'，'+team(m)+'，'+memberState(m)+'，定位'+qualityNames[m.quality.level]" :aria-pressed="m.id===selected" :data-player="m.id" @click.stop="emit('pick',m.id)">
      <span class="pin-body"><span class="animal"><i></i></span></span>
-     <span v-if="m.id===selected||m.outside||cam.scale>1.4&&pins.length<=30" class="pin-label">{{m.name}}</span>
+     <span v-if="m.simulated||m.id===selected||m.outside||cam.scale>1.4&&pins.length<=30" class="pin-label"><span v-if="m.id===selected||m.outside||cam.scale>1.4&&pins.length<=30">{{m.name}}</span><span v-if="m.simulated" class="pin-sim">测试模拟</span></span>
    </button>
    <div class="map-credit"><a v-if="known" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a><span v-else>GCJ-02 场地坐标图</span></div>
    <div class="map-scale" :style="{width:Math.round(scaleBar*cam.scale)+'px'}">{{scaleBar}} 米</div>

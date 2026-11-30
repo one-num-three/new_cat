@@ -2,11 +2,32 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {walkersFor,terrainFor}=require('./organizer/walking-routes.cjs');
+const {walkersFor,terrainFor,walkerForMember}=require('./organizer/walking-routes.cjs');
+const {outsideDistance}=require('../shared/venue-boundary');
 const sites=[
   {mapId:'xuanwu-v4',lat:32.0715232,lng:118.793971,radiusM:145,count:20},
   {mapId:'seu-jiulonghu-v1',lat:31.8877743,lng:118.8192074,radiusM:240,count:10}
 ];
+
+test('individually added players spawn, walk and resume inside their room polygon',()=>{
+  const venue={mapId:'native',lat:31,lng:119};
+  const projection=terrainFor({...venue,radiusM:100});
+  venue.boundary=[[-20,-20],[100,-20],[100,10],[15,10],[15,85],[-20,85]].map(([x,y])=>projection.coordinate({x,y}));
+  const terrain=terrainFor(venue);
+  for(let i=0;i<12;i++){
+    const seed='native-room:'+i;
+    const person=walkerForMember(terrain,seed);
+    let metres=0;
+    for(let j=0;j<120;j++){
+      const next=person.advance(1.5);
+      assert.equal(outsideDistance(venue,terrain.coordinate(next)),0);
+      metres+=next.metres;
+    }
+    assert.ok(metres>30);
+    const recovered=walkerForMember(terrain,seed,terrain.coordinate(person.position));
+    assert.ok(Math.hypot(recovered.position.x-person.position.x,recovered.position.y-person.position.y)<.001);
+  }
+});
 
 function roadSegments(venue) {
   const east=111320*Math.cos(venue.lat*Math.PI/180);

@@ -4,6 +4,7 @@ const path=require('node:path');
 const express=require('express');
 const {createServer}=require('../server');
 const {distance}=require('../rules');
+const {markRehearsalMembers}=require('./simulated-motion');
 
 const sites=[
   {mapId:'xuanwu-v4',lat:32.0715232,lng:118.793971,radiusM:145},
@@ -30,7 +31,10 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
       res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});next();
     });
     app.use('/rehearsal',express.static(path.join(__dirname,'map-practice')));
-    app.get('/rehearsal/status',(_req,res)=>res.json({ready,rooms:rooms.map(r=>({id:r.id,code:r.code,venue:r.label,count:r.bots.length}))}));
+    app.get('/rehearsal/status',route(async()=>({ready,rooms:await Promise.all(rooms.map(async r=>{
+      const room=await ctx.store.room(r.id);
+      return {id:r.id,code:r.code,venue:r.label,count:room?.state.members.filter(p=>p.simulated).length||0};
+    }))})));
     app.post('/rehearsal/pair',route(req=>{
       if(!ready)throw Error('REHEARSAL_STARTING');
       return pair(req.body.room?getRoom(req.body.room):rooms[0],req.body.role==='referee'?official:host);
@@ -41,7 +45,15 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
       if(req.body.action==='capture')return capture(room);
       if(req.body.action==='item')return useItem(room);
       if(req.body.action==='quality'){
-        const b=room.bots.find(p=>p.user.id===req.body.playerId)||room.bots[2];
+        const id=req.body.playerId;
+        const b=id?room.bots.find(p=>p.user.id===id):room.bots[2];
+        if(!b){
+          const current=await ctx.store.room(room.id);
+          const member=current?.state.members.find(p=>p.id===id&&p.simulated&&p.simulationDriver==='server');
+          await ctx.simulations.poll();
+          if(!member||!ctx.simulations.simulateWeak(room.id,id))throw Error('NOT_MEMBER');
+          return {name:member.nickname};
+        }
         b.weakUntil=Date.now()+9000;return {name:b.name};
       }
       if(req.body.action==='restart')return startRoom(room);
@@ -66,14 +78,15 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
   async function capture(r){
     const snap=await send(r,'','GET');
     if(snap.match?.phase!=='CHASING')throw Error('NOT_CHASING');
-    const active=role=>r.bots.filter(b=>snap.roster.some(p=>p.id===b.user.id&&p.role===role&&p.status==='active'));
-    const pairs=active('cat').flatMap(cat=>active('mouse').map(mouse=>({cat,mouse,metres:distance(point(r.venue,cat.x,cat.y),point(r.venue,mouse.x,mouse.y))})));
+    const active=role=>snap.roster.filter(p=>p.simulated===true&&p.role===role&&p.status==='active')
+      .map(p=>({...p,position:ctx.service.fresh(p.id,r.id)})).filter(p=>p.position);
+    const pairs=active('cat').flatMap(cat=>active('mouse').map(mouse=>({cat,mouse,metres:distance(cat.position,mouse.position)})));
     const chosen=pairs.sort((a,b)=>a.metres-b.metres)[0];
     if(!chosen||chosen.metres>48)throw Error('LOCATION_REQUIRED');
-    const proof=await send(r,'/token','POST',{},chosen.mouse.user);
-    const result=await send(r,'/capture','POST',{matchId:proof.matchId,token:proof.token,commandId:randomUUID()},chosen.cat.user);
+    const proof=await ctx.service.token(r.id,chosen.mouse.id);
+    const result=await ctx.service.capture(r.id,chosen.cat.id,{matchId:proof.matchId,token:proof.token,commandId:randomUUID()});
     r.lastCapture=Date.now();
-    return {...result,cat:chosen.cat.name,mouse:chosen.mouse.name};
+    return {...result,cat:chosen.cat.nickname,mouse:chosen.mouse.nickname};
   }
   async function useItem(r){
     const snap=await send(r,'','GET');
@@ -138,6 +151,7 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
         await send(r,'/join','POST',{nickname:name},user);
         r.bots.push({user,name,...p,walker:walkers[i],seq:0,steps:0,walked:0,stepAt:0,accuracy:[4,8,12,22,9,32,6,17][i%8]});
       }
+      await markRehearsalMembers(ctx.service,r.id,host.id,r.bots.map(b=>b.user.id));
       await upload(r,{...r.bots[0],user:host},false,Date.now());
       let state=await send(r,'','GET');
       const added=await send(r,'/supply','PUT',{action:'addHere',walkableConfirmed:true,expectedVersion:state.version,commandId:randomUUID()});

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,ref,watch} from 'vue';
+import {computed,reactive,ref,watch} from 'vue';
 import FieldMap from './FieldMap.vue';
 import {useDesk,reason} from './useDesk';
 import {api,ApiError,phases,qualityNames,age,memberState,team,time,type Capture,type Member} from './types';
@@ -7,6 +7,47 @@ const {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback
 const map=ref<InstanceType<typeof FieldMap>>(),panel=ref(''),query=ref(''),filter=ref('all'),code=ref(''),note=ref(''),message=ref(''),busy=ref(false),scoreDelta=ref(0);
 const rows=ref<{seq:number;at:number;kind:string;text?:string;minutes?:number;member?:string;cat?:string;mouse?:string;reason?:string;delta?:number}[]>([]);
 let command='',stamp=0,requestRun=0,submittedNote:string|null=null;
+const addingIn=reactive(new Set<string>());
+const addCommands=new Map<string,string>();
+const lastAdded=ref<{playerId:string;name:string}|null>(null);
+const retryAdd=ref(false);
+let roomVisit=0;
+function pendingCommand(id:string){
+  try{return addCommands.get(id)||sessionStorage.getItem('organizer.addPlayer.'+id);}
+  catch{return addCommands.get(id);}
+}
+function saveCommand(id:string,value:string|null){
+  if(value)addCommands.set(id,value);else addCommands.delete(id);
+  try{
+    const key='organizer.addPlayer.'+id;
+    if(value)sessionStorage.setItem(key,value);else sessionStorage.removeItem(key);
+  }catch{/* The in-memory command still protects retries in this tab. */}
+}
+watch(current,id=>{roomVisit++;lastAdded.value=null;retryAdd.value=!!pendingCommand(id);},{flush:'sync'});
+async function addPlayer(){
+  const id=current.value,visit=roomVisit;
+  if(!id || room.value?.id!==id || addingIn.has(id))return;
+  const commandId=pendingCommand(id)||crypto.randomUUID();
+  saveCommand(id,commandId);addingIn.add(id);
+  try{
+    const added=await api<{playerId:string;name:string}>('organizer/workspace/rooms/'+id+'/simulated-players','POST',{commandId});
+    saveCommand(id,null);
+    if(current.value===id){
+      retryAdd.value=false;
+      if(roomVisit===visit){lastAdded.value=added;feedback.value=added.name+' 已加入本房间';}
+      await refresh();
+      void directory();
+    }
+  }catch(e){
+    const uncertain=!(e instanceof ApiError)||e.status>=500;
+    if(!uncertain)saveCommand(id,null);
+    if(current.value===id){
+      retryAdd.value=uncertain;
+      if(roomVisit===visit)feedback.value=uncertain?'暂未收到添加结果，可点击重试核对本次操作。':reason(e);
+    }
+  }finally{addingIn.delete(id);}
+}
+const addedMember=computed(()=>lastAdded.value&&room.value?.members.find(m=>m.id===lastAdded.value?.playerId));
 const active=computed(()=>!!room.value?.matchId&&!['FINISHED','CANCELLED'].includes(room.value.board.phase));
 const canScore=computed(()=>active.value&&status.value!=='重连中'&&!!person.value?.team);
 const shown=computed(()=>(room.value?.members||[]).filter(p=>p.name.toLowerCase().includes(query.value.toLowerCase())&&(filter.value==='all'||filter.value==='issue'&&(p.quality.level!=='good'||!p.online||p.outside)||filter.value===p.team)));
@@ -68,7 +109,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
    <div class="live-pill" :class="{waiting:status!=='实时'}"><i></i>{{status}}<span v-if="room">{{phases[room.board.phase]}}{{room.mapScope==='team'?' · 本队视野':''}}</span></div></header>
   <section v-if="panel==='rooms'" class="float room-menu"><div class="panel-title"><h2>切换房间</h2><button class="close" @click="panel=''">×</button></div><button v-for="r in rooms" :key="r.id" class="room-row" :class="{on:r.id===current}" @click="switchRoom(r.id)"><span><b>{{r.name||r.venueName}}</b><small>{{r.venueName}} · {{r.code}} · {{r.joined}} 人 · {{phases[r.phase]}}</small></span><strong>{{r.id===current?'✓':'›'}}</strong></button><button class="link-button" @click="logout">退出工作台</button></section>
   <button v-if="pendingSos.length&&!person" class="sos-alert" @click="find(pendingSos[0])">SOS · {{pendingSos[0].name}} 请求帮助</button>
-  <aside v-if="person&&room" class="float inspector" aria-label="玩家详情"><div class="panel-title"><div class="person-title"><span class="small-team" :class="person.team||'lobby'"><span class="animal"><i></i></span></span><div><h2>{{person.name}}</h2><small>{{team(person)}} · {{memberState(person)}}</small></div></div><button class="close" aria-label="关闭玩家详情" @click="dismiss">×</button></div>
+  <aside v-if="person&&room" class="float inspector" aria-label="玩家详情"><div class="panel-title"><div class="person-title"><span class="small-team" :class="person.team||'lobby'"><span class="animal"><i></i></span></span><div><h2>{{person.name}} <span v-if="person.simulated" class="sim-tag">测试模拟</span></h2><small>{{team(person)}} · {{memberState(person)}}</small></div></div><button class="close" aria-label="关闭玩家详情" @click="dismiss">×</button></div>
    <div class="metrics"><div><small>本场步数</small><strong>{{detail?.steps?detail.steps.count.toLocaleString():'待同步'}}</strong><small v-if="detail?.steps">{{detail.steps.source==='simulation'?'模拟计步':'微信运动'}} · {{time(detail.steps.at)}}</small></div><div><small>积分</small><div class="points-line"><strong data-testid="player-score">{{person.score}}</strong><button aria-label="减一分" :disabled="!canScore" @click="scoring(-1)">−1</button><button aria-label="加一分" :disabled="!canScore" @click="scoring(1)">+1</button></div></div></div>
    <form v-if="scoreDelta" class="adjust" @submit.prevent="commitScore"><label for="why">{{person.name}} {{scoreDelta>0?'加 1 分':'减 1 分'}}的原因</label><input id="why" v-model="note" maxlength="120" required placeholder="填写裁判记录"><button class="primary" :disabled="busy||!note.trim()">确认记分</button></form>
    <div class="quality" :class="qualityLevel"><div><span class="signal-bars" aria-hidden="true"><i v-for="i in 3" :key="i" :class="{lit:i<=bars}"></i></span><b>定位质量 · {{qualityNames[qualityLevel]}}</b><strong>{{person.quality.accuracy!==null?'±'+Math.round(person.quality.accuracy)+' 米':'—'}}</strong></div><small>最近上报 {{age(serverClock,person.quality.at)}}<template v-if="person.quality.accepted===false"> · 此次点位已过滤</template></small><small v-if="person.position&&(person.quality.accepted===false||qualityLevel==='stale')">最后有效位置 {{time(person.position.sampledAt)}}</small></div>
@@ -77,10 +118,13 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
    <button v-if="demo&&active" class="test-quality" :disabled="busy" @click="action('quality')">演练弱定位</button>
    <button v-if="person.sos" class="sos-action" @click="action('resolve')">确认已处理求助</button>
   </aside>
-  <aside v-if="panel==='people'" class="float utility"><div class="panel-title"><h2>找人 <em>{{room?.members.length||0}}</em></h2><button class="close" @click="dismiss">×</button></div><input v-model="query" aria-label="搜索玩家" placeholder="搜索玩家昵称"><div class="filter"><button v-for="[k,n] in [['all','全部'],['cat','猫队'],['mouse','鼠队'],['issue','定位与连接']]" :key="k" :class="{on:filter===k}" @click="filter=k">{{n}}</button></div><div class="scroll-list"><button v-for="m in shown" :key="m.id" class="person-row" @click="find(m)"><i :class="m.team||'lobby'"></i><b>{{m.name}}</b><small>{{memberState(m)}} · {{qualityNames[m.quality.level]}}</small></button><p v-if="!shown.length">没有匹配的玩家</p></div></aside>
+  <aside v-if="panel==='people'" class="float utility"><div class="panel-title"><h2>找人 <em>{{room?.members.length||0}}</em></h2><button class="close" @click="dismiss">×</button></div><input v-model="query" aria-label="搜索玩家" placeholder="搜索玩家昵称"><div class="filter"><button v-for="[k,n] in [['all','全部'],['cat','猫队'],['mouse','鼠队'],['issue','定位与连接']]" :key="k" :class="{on:filter===k}" @click="filter=k">{{n}}</button></div><div class="scroll-list"><button v-for="m in shown" :key="m.id" class="person-row" @click="find(m)"><i :class="m.team||'lobby'"></i><b>{{m.name}}</b><span v-if="m.simulated" class="sim-tag">测试模拟</span><small>{{memberState(m)}} · {{qualityNames[m.quality.level]}}</small></button><p v-if="!shown.length">没有匹配的玩家</p></div></aside>
   <aside v-if="panel==='events'" class="float utility"><div class="panel-title"><h2>本场事件</h2><button class="close" @click="dismiss">×</button></div><div class="scroll-list"><div v-for="e in rows" :key="e.seq" class="event-row"><time>{{time(e.at)}}</time><b>{{eventName(e)}}</b></div><p v-if="!rows.length">暂无事件</p></div></aside>
   <aside v-if="panel==='broadcast'" class="float utility"><div class="panel-title"><h2>房间广播</h2><button class="close" @click="dismiss">×</button></div><form @submit.prevent="action('broadcast')"><label for="broadcast">发送给当前房间的玩家</label><textarea id="broadcast" v-model="message" maxlength="120" required placeholder="输入集合地点或活动提醒"></textarea><button class="primary" :disabled="!active||busy||!message.trim()">发送广播</button></form></aside>
-  <aside v-if="panel==='controls'&&room" class="float utility"><div class="panel-title"><h2>场次控制</h2><button class="close" @click="dismiss">×</button></div><p class="room-code">房间 {{room.code}} · {{room.members.length}} 人</p><div class="scoreboard"><span>猫队 <b>{{room.board.score.cat}}</b></span><span>鼠队 <b>{{room.board.score.mouse}}</b></span></div><p>{{phases[room.board.phase]}} · {{clock}}</p><a v-if="role==='host'" class="primary block" :href="deskLink">主持、投屏与复盘 ↗</a><div v-if="demo" class="demo-tools"><h3>本机演练</h3><button :disabled="busy||room.board.phase!=='CHASING'" @click="action('capture')">模拟扫码抓捕</button><button :disabled="busy||room.board.phase!=='CHASING'" @click="action('item')">模拟使用道具</button><button v-if="!active" :disabled="busy" @click="action('restart')">开始新一轮演练</button></div></aside>
+  <aside v-if="panel==='controls'&&room" class="float utility"><div class="panel-title"><h2>场次控制</h2><button class="close" @click="dismiss">×</button></div><p class="room-code">房间 {{room.code}} · {{room.members.length}} 人</p><div class="scoreboard"><span>猫队 <b>{{room.board.score.cat}}</b></span><span>鼠队 <b>{{room.board.score.mouse}}</b></span></div><p>{{phases[room.board.phase]}} · {{clock}}</p><a v-if="role==='host'" class="primary block" :href="deskLink">主持、投屏与复盘 ↗</a><div class="sim-control">
+   <button type="button" class="add-player" :disabled="addingIn.has(current)" @click="$event.detail < 2 && addPlayer()">{{addingIn.has(current)?'正在添加…':retryAdd?'重试添加模拟玩家':'添加模拟玩家'}}</button>
+   <button v-if="addedMember" type="button" class="link-button" @click="find(addedMember)">查看 {{addedMember.name}} ›</button>
+  </div><div v-if="demo" class="demo-tools"><h3>本机演练</h3><button :disabled="busy||room.board.phase!=='CHASING'" @click="action('capture')">模拟扫码抓捕</button><button :disabled="busy||room.board.phase!=='CHASING'" @click="action('item')">模拟使用道具</button><button v-if="!active" :disabled="busy" @click="action('restart')">开始新一轮演练</button></div></aside>
   <div v-if="room" class="legend"><span><i class="cat"></i>猫队</span><span><i class="mouse"></i>鼠队</span><span><i class="lobby"></i>离线</span></div>
   <nav v-if="room" class="dock" aria-label="地图工具"><button v-for="[id,icon,title] in [['people','⌕','找人'],['broadcast','◁','广播'],['events','ϟ','事件'],['controls','☷','控场']]" :key="id" :class="{on:panel===id}" @click="open(id)"><i>{{icon}}</i>{{title}}</button></nav>
   <div v-if="room" class="map-nav"><button aria-label="查看整个场地" title="查看整个场地" @click="map?.fit()">⌖</button><button aria-label="放大地图" @click="map?.zoom(1.5)">＋</button><button aria-label="缩小地图" @click="map?.zoom(1/1.5)">−</button></div>

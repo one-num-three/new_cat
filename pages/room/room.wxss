@@ -1336,3 +1336,5 @@ page{
 .fontLarge .rosterFlexBar,.fontLarge .roomDangerBar,.fontLarge .targetControlRow{flex-wrap:wrap}
 .fontLarge .codeRow{flex-wrap:wrap}
 .fontLarge .roomActions{flex-direction:column}
+
+.memberSimTag{font-size:calc(20rpx * var(--font-scale,1));line-height:1.3;color:var(--sdv-ink,#573a23)}
