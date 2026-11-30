@@ -6,6 +6,7 @@ const { randomUUID } = require('node:crypto');
 const path = require('node:path');
 const express = require('express');
 const { createServer } = require('../server');
+const {markRehearsalMembers}=require('./simulated-motion');
 
 async function main() {
   const port=Number(process.argv[2] || 4178);
@@ -56,6 +57,7 @@ async function main() {
     const created=(await call('/api/v2/rooms','POST',{total:4,cats:1,mice:3,target:2,venue,nickname:names[0]},players[0])).data;
     roomPath='/api/v2/rooms/'+created.roomId;roomCode=created.code;
     for(const [i,p] of players.entries())if(i)await call(roomPath+'/join','POST',{nickname:names[i]},p);
+    await markRehearsalMembers(ctx.service,created.roomId,players[0].id,players.map(p=>p.id));
     await call(roomPath+'/organizer/check-in','POST',{nickname:'场边裁判'},official);
     const ticket=await getPair(players[0]);
     const {cookie}=await call('/api/v2/organizer/login','POST',{code:ticket.code});

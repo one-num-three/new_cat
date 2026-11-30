@@ -20,7 +20,7 @@ function ledgerRow(row, names) {
       return row.kind === 'RULE_CHANGE' ? { ...result, ...staff, before:p.before, after:p.after }
         : { ...result, ...staff, team:p.team, delta:p.delta, ...(p.playerId?{playerId:p.playerId,member:who(p.playerId)}:{}) };
     }
-    case 'JOIN': return { ...result, member:who(p.playerId), team:p.role, beforeTarget:p.previousTarget, target:p.target };
+    case 'JOIN': return { ...result, member:who(p.playerId), ...(p.simulated?{simulated:true}:{}), team:p.role, beforeTarget:p.previousTarget, target:p.target };
     case 'JOIN_READY': case 'JOIN_EXPIRED': case 'LEAVE': return { ...result, member:who(p.playerId) };
     case 'PAUSE': case 'RESULT': return { ...result, reason:p.reason, ...(p.outcome ? {outcome:p.outcome} : {}) };
     default: return result;
@@ -46,7 +46,7 @@ async function report(db, roomId, actor, matchId) {
   if (!result) throw Error('RESULT_NOT_FOUND');
   if (result.ownerId !== actor) throw Error('FORBIDDEN');
   const {rows} = await db.query(ascendingEvents, [matchId]);
-  const people = new Map(result.participants.map(p => [p.id, {playerId:p.id, name:p.nickname, team:p.role, status:p.status, captures:0,points:0}]));
+  const people = new Map(result.participants.map(p => [p.id, {playerId:p.id, name:p.nickname, simulated:p.simulated===true, team:p.role, status:p.status, captures:0,points:0}]));
   const names = new Map(result.participants.map(p => [p.id,p.nickname]));
   const score = {cat:0, mouse:0}, adjustments = {cat:0, mouse:0};
   let captured = 0, currentCaptured = 0, capturePoints = 0, lateJoins = 0, pauses = 0, pausedMs = 0, pauseAt = null;

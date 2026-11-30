@@ -8,6 +8,55 @@ const {createServer}=require('./server');
 
 const root='/api/v2/organizer/';
 const publicKeys=['capacity','capturePoints','captured','joined','outcome','phase','ready','remainingMs','revision','score','serverTime','target'].sort();
+test('host adds marked simulation members across phases with room isolation and retry-safe receipts', async t=>{
+  const f=await fixture(t,{disk:true});
+  const path=root+'workspace/rooms/'+f.room.roomId;
+  const add=(body,identity=f.desk,status=200)=>f.call(path+'/simulated-players','POST',body,identity,status);
+  await add({commandId:randomUUID()}, {},401);
+  await f.grant();
+  const official=await f.login(f.ref);
+  await add({commandId:randomUUID()},official,403);
+  const foreign=await f.call('/api/v2/rooms','POST',f.config,f.outsider);
+  await f.call(root+'workspace/rooms/'+foreign.roomId+'/simulated-players','POST',{commandId:randomUUID()},f.desk,403);
+  const before=(await f.snap()).roster.length;
+  const command={commandId:randomUUID()};
+  const [a,b]=await Promise.all([add(command),add(command)]);
+  assert.equal(a.playerId,b.playerId);
+  assert.equal(typeof a.name,'string');
+  const lobby=await f.call(path,'GET',undefined,f.desk);
+  assert.equal(lobby.members.length,before+1);
+  assert.equal(lobby.members.find(p=>p.id===a.playerId).simulated,true);
+  assert.ok(!lobby.members.find(p=>p.id===f.player.id).simulated);
+  const publicToken=(await f.op('screen','POST',{enabled:true})).token;
+  checkPublic(await f.screen(publicToken),[a.playerId,a.name]);
+  const normal=await f.call('/api/v2/session/test','POST',{});
+  await f.call('/api/v2/rooms/'+foreign.roomId+'/join','POST',{nickname:'测试模拟',simulated:true},normal);
+  assert.ok(!(await f.call('/api/v2/rooms/'+foreign.roomId,'GET',undefined,f.outsider)).roster.find(p=>p.id===normal.id).simulated);
+
+  async function waitMember(id,predicate){
+    for(let n=0;n<24;n++){
+      const m=(await f.call(path,'GET',undefined,f.desk)).members.find(p=>p.id===id);
+      if(m&&predicate(m))return m;
+      await new Promise(resolve=>setTimeout(resolve,200));f.step(200);
+    }
+    assert.fail('simulated member did not reach expected state');
+  }
+  await waitMember(a.playerId,p=>p.ready&&p.position);
+  const match=await f.start();
+  const late=await add({commandId:randomUUID()});
+  await waitMember(late.playerId,p=>p.position&&p.status==='active');
+  assert.equal((await f.snap()).roster.find(p=>p.id===late.playerId).simulated,true);
+  await f.control('pause');
+  const paused=await add({commandId:randomUUID()});
+  assert.equal((await f.snap()).match.phase,'PAUSED');
+  assert.equal((await f.call(path,'GET',undefined,f.desk)).members.find(p=>p.id===paused.playerId).simulated,true);
+  await f.control('cancel');
+  const report=await f.op('reports/'+match);
+  assert.equal(report.participants.find(p=>p.playerId===late.playerId).simulated,true);
+  await f.reboot();
+  assert.equal((await add(command)).playerId,a.playerId);
+  assert.equal((await f.call(path,'GET',undefined,f.desk)).members.filter(p=>p.simulated).length,3);
+});
 async function fixture(t,{disk=false}={}){
   const dbUrl=process.env.ORGANIZER_TEST_DATABASE_URL;
   if(dbUrl){const u=new URL(dbUrl);assert.ok(['127.0.0.1','localhost','[::1]'].includes(u.hostname)&&/^\/[a-z0-9_]+_organizertest$/.test(u.pathname));}
@@ -81,7 +130,7 @@ async function fixture(t,{disk=false}={}){
   }
   return {raw,call,op,room,rp,config,members,host,ref,player,other,outsider,desk,pair,login,snap,stamp,control,grant,locate,start,chase,capture,wire,
     screen:(token,status=200)=>call('/api/v2/screen','GET',undefined,{token},status),step(ms){now+=ms;},
-    get store(){return ctx.store;},get service(){return ctx.service;},async reboot(){await ctx.close();ctx=null;await boot();}};
+    get store(){return ctx.store;},get service(){return ctx.service;},get simulations(){return ctx.simulations;},async reboot(){await ctx.close();ctx=null;await boot();}};
 }
 function checkPublic(data,privateStrings=[]){
   assert.deepEqual(Object.keys(data).sort(),publicKeys);assert.deepEqual(Object.keys(data.score).sort(),['cat','mouse']);
@@ -314,4 +363,47 @@ test('微信运动按本场授权基线累计，重复同步、错误身份水�
   const update=read(make(4524));assert.equal((await save(update)).steps,14);assert.equal((await save(update)).steps,14);
   const d=await f.op('workspace/rooms/'+f.room.roomId+'/players/'+f.player.id+'?match='+id);
   assert.equal(d.steps.count,14);assert.equal(d.steps.source,'werun');assert(!JSON.stringify(d).includes('4524'));
+});
+
+test('idle lobby bots wake from organizer and player views, and native PostgreSQL hands the driver to one standby',async t=>{
+  const f=await fixture(t);
+  const roomId=f.room.roomId;
+  const result=await f.service.addSimulatedPlayer(roomId,f.host.id,{commandId:randomUUID()});
+  const key=roomId+':'+result.playerId;
+  await f.simulations.poll();
+  const initial=f.service.positions.get(key);
+  assert.ok(initial);
+  f.step(31000);
+  await f.simulations.poll();
+  assert.equal(f.service.positions.get(key).sampledAt,initial.sampledAt,'offline lobby stayed idle');
+  await f.call(root+'workspace/rooms/'+roomId,'GET',undefined,f.desk);
+  await f.simulations.poll();
+  assert.ok(f.service.fresh(result.playerId,roomId),'host map woke the bot');
+  f.step(31000);
+  await f.simulations.poll();
+  assert.equal(f.service.fresh(result.playerId,roomId),null);
+  await f.snap(f.player);
+  await f.simulations.poll();
+  assert.ok(f.service.fresh(result.playerId,roomId),'player room view woke the bot');
+  if(f.store.embedded)return;
+  const {Service}=require('./service');
+  const {startMotion}=require('./organizer/simulated-motion');
+  const other=new Service(f.store,{now:f.service.now});
+  const standby=startMotion(other,f.store);
+  try{
+    await standby.poll();
+    assert.ok(!other.positions.has(key),'only the primary wrote simulated positions');
+    f.step(31000);
+    await f.simulations.poll();
+    other.updates.emit('simulationAudience',roomId);
+    for(let n=0;n<25&&!f.service.fresh(result.playerId,roomId);n++){
+      await new Promise(resolve=>setTimeout(resolve,40));
+      await f.simulations.poll();
+    }
+    assert.ok(f.service.fresh(result.playerId,roomId),'remote viewer woke the primary via PostgreSQL');
+    await f.simulations.close();
+    f.step(1700);
+    await standby.poll();
+    assert.ok(other.fresh(result.playerId,roomId),'standby took over after primary released its lock');
+  }finally{await standby.close();}
 });
