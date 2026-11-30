@@ -19,7 +19,7 @@ function deskCookie(req, res, token, maxAge) {
   res.append('Set-Cookie', cookieName+'='+token+'; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(req.secure ? '; Secure' : ''));
 }
 
-function register({app, store, service, auth, route, rateLimit,simulation}) {
+function register({app, store, service, auth, route, rateLimit,simulation,directEntry}) {
   app.use('/organizer', (_req, res, next) => {
     res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
       'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"});
@@ -62,39 +62,68 @@ function register({app, store, service, auth, route, rateLimit,simulation}) {
       return res.status(403).json({error:'FORBIDDEN'});
     next();
   });
-  app.post(prefix+'/login', route(async (req,res) => {
-    rateLimit('desk-login:'+req.ip, 30, 60000);
-    const code = req.body?.code;
-    if (typeof code !== 'string' || !/^[0-9a-f]{12}$/i.test(code)) throw Error('INVALID_PAIR');
+  async function issueDesk(req,res,credentials,hostOnly=false) {
     const token = secret();
     const result = await store.tx(async db => {
-      const ticket = (await db.query("DELETE FROM organizer_access WHERE digest=$1 AND kind IN ('pair','ops-pair') AND expires_at>$2 RETURNING *", [hash(code.toUpperCase()),service.now()])).rows[0];
+      const ticket = await credentials(db);
       if (!ticket) throw Error('INVALID_PAIR');
-      const parent = (await db.query('SELECT expires_at FROM sessions WHERE token_hash=$1 AND expires_at>$2', [ticket.source_hash,Date.now()])).rows[0];
+      const parent = (await db.query('SELECT expires_at FROM sessions WHERE token_hash=$1 AND user_id=$2 AND expires_at>$3', [ticket.source_hash,ticket.actor_id,Date.now()])).rows[0];
       if (!parent) throw Error('INVALID_PAIR');
       const platform=ticket.kind==='ops-pair';
-      const room = platform?null:await store.room(ticket.room_id, db);
+      const room = platform?null:await store.room(ticket.room_id, db,hostOnly);
       if (platform?!service.operators.has(ticket.actor_id):!room) throw Error('INVALID_PAIR');
-      const role = platform?'operator':requireRole(room, ticket.actor_id);
+      const role = platform?'operator':requireRole(room, ticket.actor_id,hostOnly);
+      if(hostOnly&&cookie(req)){
+        const active=await lookupDesk(req,db);
+        if(active){
+          if(active.kind!=='desk'||active.actor_id!==ticket.actor_id)throw Error('FORBIDDEN');
+          if(active.room_id!==room.id){
+            const paired=await store.room(active.room_id,db);
+            if(!paired||paired.owner_id!==ticket.actor_id)throw Error('FORBIDDEN');
+          }
+          return {role,expiresAt:Number(active.expires_at),reuse:true};
+        }
+      }
       const expiresAt = Math.min(service.now()+hours(8),Number(parent.expires_at));
       await db.query('INSERT INTO organizer_access VALUES ($1,$2,$3,$4,$5,$6)', [hash(token),platform?'ops':'desk',ticket.room_id,ticket.actor_id,ticket.source_hash,expiresAt]);
       return {role,expiresAt};
     });
-    deskCookie(req,res,token,Math.max(0,Math.floor((result.expiresAt-service.now())/1000)));
-    return result;
+    if(!result.reuse)deskCookie(req,res,token,Math.max(0,Math.floor((result.expiresAt-service.now())/1000)));
+    return {role:result.role,expiresAt:result.expiresAt};
+  }
+  app.post(prefix+'/login', route(async (req,res) => {
+    rateLimit('desk-login:'+req.ip, 30, 60000);
+    const code = req.body?.code;
+    if (typeof code !== 'string' || !/^[0-9a-f]{12}$/i.test(code)) throw Error('INVALID_PAIR');
+    return issueDesk(req,res,async db=>(await db.query("DELETE FROM organizer_access WHERE digest=$1 AND kind IN ('pair','ops-pair') AND expires_at>$2 RETURNING *", [hash(code.toUpperCase()),service.now()])).rows[0]);
   }));
+  if(directEntry){
+    const rehearsalHost=new URL(directEntry.origin).host;
+    app.post(prefix+'/rehearsal-session',route(async(req,res)=>{
+      if(req.get('Host')!==rehearsalHost || req.get('Origin')!==directEntry.origin)throw Error('FORBIDDEN');
+      fields(req.body,[]);
+      rateLimit('rehearsal-session:'+req.socket.remoteAddress,30,60000);
+      return issueDesk(req,res,()=>{
+        const {roomId,hostId,token}=directEntry.hostSession();
+        return {kind:'desk',room_id:roomId,actor_id:hostId,source_hash:hash(token)};
+      },true);
+    }));
+  }
   app.post(prefix+'/logout', route(async (req,res) => {
     if (cookie(req)) await store.query("DELETE FROM organizer_access WHERE digest=$1 AND kind IN ('desk','ops')", [hash(cookie(req))]);
     deskCookie(req,res,'',0);
     return {loggedOut:true};
   }));
 
-  const identify = async req => {
+  async function lookupDesk(req,db) {
     const token = cookie(req);
-    if (!token) throw Error('UNAUTHENTICATED');
-    const access = (await store.query(`SELECT a.kind,a.room_id,a.actor_id FROM organizer_access a
+    if (!token) return null;
+    return (await db.query(`SELECT a.kind,a.room_id,a.actor_id,a.expires_at FROM organizer_access a
       JOIN sessions s ON s.token_hash=a.source_hash WHERE a.digest=$1 AND a.kind IN ('desk','ops') AND a.expires_at>$2 AND s.expires_at>$3`,
       [hash(token),service.now(),Date.now()])).rows[0];
+  }
+  const identify = async req => {
+    const access=await lookupDesk(req,store);
     if (!access) throw Error('UNAUTHENTICATED');
     return access;
   };

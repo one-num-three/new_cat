@@ -29,9 +29,10 @@ async function createServer(options = {}) {
   app.get('/api/v2/maps',(_,res)=>res.json(maps.list()));
   const route = fn => async (req, res) => { try { res.json(await fn(req, res)); } catch (e) { const raw = e.code || e.message || 'INTERNAL',code=/^[A-Z0-9_]+$/.test(raw)?raw:'INTERNAL'; if(code==='INTERNAL'&&env.NODE_ENV!=='test')console.error(JSON.stringify({requestId:req.requestId,error:e?.code||e?.name||'Error',message:String(e?.message||'').slice(0,160)})); res.status(code === 'UNAUTHENTICATED' ? 401 : code === 'FORBIDDEN' || code === 'NOT_MEMBER' ? 403 : code === 'RATE_LIMITED' ? 429 : code === 'INTERNAL' ? 500 : 400).json({ error: code }); } };
   const auth = async req => { const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1]; const id = await store.session(token); if (!id) { const e = new Error('UNAUTHENTICATED'); e.code = 'UNAUTHENTICATED'; throw e; } service.touch(id); return id; };
-  app.get('/api/v2/organizer/entry', (_req,res) => res.json({rehearsal:!!(localTest && options.rehearsal)}));
-  if (localTest && options.rehearsal) options.rehearsal(app,route);
-  const workspaceStreams=require('./organizer/routes').register({app,store,service,auth,route,rateLimit,simulation:localTest?options.simulation:null});
+  const rehearsal=!!(localTest && options.rehearsal);
+  const directEntry=rehearsal?options.rehearsal(app,route)?.directEntry:null;
+  app.get('/api/v2/organizer/entry', (_req,res) => res.json(directEntry?{rehearsal,directEntry:true}:{rehearsal}));
+  const workspaceStreams=require('./organizer/routes').register({app,store,service,auth,route,rateLimit,directEntry,simulation:localTest?options.simulation:null});
   app.post('/api/v2/session/test', route(async req => { if (!localTest) throw new Error('FORBIDDEN'); return store.createSession(); }));
   app.post('/api/v2/session/wechat', route(async req => {
     rateLimit('wx:' + (req.ip || 'unknown'), 120, 60000);
