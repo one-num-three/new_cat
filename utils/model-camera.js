@@ -15,4 +15,20 @@ function project(p,m,width,height){const a=[p.x,p.y||0,p.z,1],v=[0,0,0,0];for(le
 function move(c,dx,dy,width,height){const h0=Number.isFinite(height)&&height>0?height:375,cam=constrain(c),unit=cam.size/h0,cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),sp=Math.sin(cam.pitch);return constrain({...cam,x:cam.x-dx*unit*cy-dy*unit*sy/sp,z:cam.z+dx*unit*sy-dy*unit*cy/sp});}
 function gesture(touches){const t=touches||[];if(!t.length)return null;const pick=(p,ks)=>{for(const k of ks)if(Number.isFinite(p?.[k]))return p[k];return NaN;};const coords=t.slice(0,2).map(p=>({x:pick(p,['x','clientX','pageX']),y:pick(p,['y','clientY','pageY'])})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));if(!coords.length)return null;if(coords.length===1)return {x:coords[0].x,y:coords[0].y,count:1};const [a,b]=coords,dx=b.x-a.x,dy=b.y-a.y;return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(dx,dy),angle:Math.atan2(dy,dx),count:2};}
 function update(c,previous,next,width,height){if(!previous||!next||previous.count!==next.count)return c;let out=move(c,next.x-previous.x,next.y-previous.y,width,height);if(next.count===2&&previous.d>10&&next.d>10){const angle=Math.atan2(Math.sin(next.angle-previous.angle),Math.cos(next.angle-previous.angle));out=constrain({...out,size:out.size*previous.d/next.d,yaw:out.yaw+angle});}return out;}
-module.exports={initial,constrain,matrix,project,move,gesture,update};
+// Invert the orthographic ground plane, including yaw and tilt. Coordinates of
+// the checker pixels are model coordinates, independent of the screen origin.
+function fogPlane(m,cameraSize,width,height,cssHeight){
+ const step=2**Math.round(Math.log2(cameraSize/cssHeight*8));
+ const base=project({x:0,y:1,z:0},m,width,height);
+ if(!base)return null;
+ const a=m[0]*width/2*step,b=-m[1]*height/2*step,c=m[8]*width/2*step,d=-m[9]*height/2*step;
+ const det=a*d-b*c;
+ if(!Number.isFinite(det)||Math.abs(det)<1e-6)return null;
+ const inverse=([sx,sy])=>{const x=sx-base.x,y=sy-base.y;return [(d*x-c*y)/det,(a*y-b*x)/det];};
+ const corners=[[0,0],[width,0],[width,height],[0,height]].map(inverse);
+ const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+ const lower=n=>Math.floor(n/8)*8,upper=n=>Math.ceil(n/8)*8;
+ return {step,transform:[a,b,c,d,base.x,base.y],
+  bounds:{left:lower(Math.min(...xs)),right:upper(Math.max(...xs)),top:lower(Math.min(...ys)),bottom:upper(Math.max(...ys))}};
+}
+module.exports={initial,constrain,matrix,project,move,gesture,update,fogPlane};

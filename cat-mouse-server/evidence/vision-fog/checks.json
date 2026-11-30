@@ -1,0 +1,145 @@
+{
+  "date": "2026-11-30",
+  "environment": "微信开发者工具，九龙湖场地，开发模式模拟定位",
+  "artGestures": "模拟器 touchstart/touchmove/touchend，双指缩放，点击定位按钮",
+  "art": [
+    {
+      "step": "initial",
+      "x": -9.606060608240398,
+      "y": -5.384370012430566,
+      "scale": 1
+    },
+    {
+      "step": "drag",
+      "x": -104.6060606082404,
+      "y": 64.61562998756943,
+      "scale": 1
+    },
+    {
+      "step": "pinch",
+      "x": -336.1363636404507,
+      "y": -176.3456937733073,
+      "scale": 1.875
+    },
+    {
+      "step": "new GPS, camera stays",
+      "x": -336.1363636404507,
+      "y": -176.3456937733073,
+      "scale": 1.875
+    },
+    {
+      "step": "locate",
+      "x": -187.8063908346516,
+      "y": -313.04169635058815,
+      "scale": 1.875
+    }
+  ],
+  "native": [
+    {
+      "gesture": "WeChat drag end event",
+      "initial": {
+        "latitude": 31.887014134547908,
+        "longitude": 118.81542356867979
+      },
+      "dragged": {
+        "latitude": 31.887014134547908,
+        "longitude": 118.81542356867979
+      }
+    },
+    {
+      "step": "native move + drag end and snapshot",
+      "before": {
+        "latitude": 31.892200000000024,
+        "longitude": 118.82455000000004
+      },
+      "after": {
+        "latitude": 31.892200000000024,
+        "longitude": 118.82455000000004
+      }
+    },
+    {
+      "step": "locate",
+      "target": {
+        "latitude": 31.887014134547908,
+        "longitude": 118.81542356867979
+      }
+    }
+  ],
+  "nativeGesture": "原生 SDK 不响应自动化合成的手指移动，通过微信 drag 结束事件设置视口，使用原生 getCenterLocation 读取后续真实视口。",
+  "model": {
+    "initial": {
+      "camera": {
+        "x": 0,
+        "z": 0,
+        "yaw": 0,
+        "pitch": 0.88,
+        "size": 3856.43076923077
+      },
+      "light": 2,
+      "pins": 3
+    },
+    "after": {
+      "camera": {
+        "x": -319.84615384615387,
+        "z": 177.85131492619504,
+        "yaw": 0,
+        "pitch": 1.5697963267948967,
+        "size": 2966.485207100592
+      },
+      "light": 2,
+      "pins": 3
+    },
+    "fixed": {
+      "camera": {
+        "x": -319.84615384615387,
+        "z": 177.85131492619504,
+        "yaw": 0,
+        "pitch": 1.5697963267948967,
+        "size": 2966.485207100592
+      },
+      "light": 2,
+      "pins": 3
+    }
+  },
+  "modelOfflineCleared": true,
+  "teamComparisonPixels": {
+    "crop": "source PNG [25,270,600,1150]",
+    "brightenedBy12OrMore": 232387,
+    "unchanged": 154242,
+    "cropPixels": 506000
+  },
+  "tests": {
+    "tests": 300,
+    "pass": 300,
+    "fail": 0,
+    "skipped": 0
+  },
+  "wechatLocalCompiler": {
+    "wxml": 27,
+    "wxss": 38
+  },
+  "mainSourceBudgetBytes": 1146440,
+  "device": "iOS、Android 真机和户外 GPS 待验证",
+  "mainSelectiveIntegration": {
+    "base": "8edb7b03ce3cd2adc93ab6d7b26ad65b73be5a31",
+    "verifiedMapDependencyBlobs": 9,
+    "patchesAppliedCleanly": ["dffdc9c", "2ccbc40"],
+    "registeredJiulonghuMaskAndClear": true
+  },
+  "pixelShading": {
+    "layers": [
+      "exact veil",
+      "stepped shadow beyond the sight union",
+      "two-tone ground-aligned dither"
+    ],
+    "nativeFleckLimit": 160,
+    "views": [
+      "day",
+      "night",
+      "team",
+      "independent",
+      "hiding",
+      "chasing"
+    ]
+  }
+}

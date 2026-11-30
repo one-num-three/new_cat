@@ -108,9 +108,9 @@
 
 <block wx:else>
   <view class="mapCanvas" aria-label="活动定位地图">
-    <campus-model wx:if="{{modelMode}}" class="campusModel" compact="{{true}}" image-id="{{venueMapId}}" geo-data="{{geoData}}" layout-key="{{viewportWidth+'x'+viewportHeight}}" bindready="onMapReady" bindfallback="useArtMap" />
-    <venue-art class="venueArt" style="--venue-dock-display:none;--venue-attr-bottom:calc(68px + max(var(--safe-bottom,0px),env(safe-area-inset-bottom)))" wx:elif="{{artMode}}" bindready="onMapReady" src="{{parkArt}}" image-id="{{venueMapId}}" registration="{{mapCalibration}}" osm-reference="{{true}}" geo-data="{{geoData}}" bindprojection="onArtProjection" bindcamera="onArtCamera" auto-tour="{{false}}" compact="{{true}}" layout-key="{{viewportWidth+'x'+viewportHeight+'-'+fontScale+'-'+uiState}}" />
-    <map wx:else id="gameMap" class="gameMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{mapScale}}" markers="{{markers}}" circles="{{circles}}" polygons="{{venuePolygons}}" show-location="{{false}}" enable-rotate="{{false}}" enable-overlooking="{{false}}" bindregionchange="onMapRegion" />
+    <campus-model wx:if="{{modelMode}}" class="campusModel" compact="{{true}}" image-id="{{venueMapId}}" geo-data="{{geoData}}" layout-key="{{viewportWidth+'x'+viewportHeight}}" bindready="onMapReady" bindmanualcamera="markManualCamera" bindfallback="useArtMap" />
+    <venue-art class="venueArt" style="--venue-dock-display:none;--venue-attr-bottom:calc(68px + max(var(--safe-bottom,0px),env(safe-area-inset-bottom)))" wx:elif="{{artMode}}" bindready="onMapReady" bindmanualcamera="markManualCamera" src="{{parkArt}}" image-id="{{venueMapId}}" registration="{{mapCalibration}}" osm-reference="{{true}}" geo-data="{{geoData}}" bindprojection="onArtProjection" bindcamera="onArtCamera" auto-tour="{{false}}" compact="{{true}}" layout-key="{{viewportWidth+'x'+viewportHeight+'-'+fontScale+'-'+uiState}}" />
+    <map wx:else id="gameMap" class="gameMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{mapScale}}" markers="{{markers}}" circles="{{circles}}" polygons="{{nativePolygons}}" show-location="{{false}}" enable-rotate="{{false}}" enable-overlooking="{{false}}" bindregionchange="onMapRegion" />
   </view>
 
   <view class="playHud compactHud {{isReferee?'role-referee':'role-'+match.myRole}}" aria-label="本场活动状态">
@@ -416,6 +416,7 @@
             <view class="legendItem"><view class="legendSwatch swatchFlag"></view><text>集合点</text></view>
             <view class="legendItem"><view class="legendSwatch swatchCat"></view><text>共享</text></view>
           </view>
+          <text wx:if="{{match.vision}}" class="legendFoot">亮区为{{match.vision.teamShare?'全队':'本人'}}视野，暗处仍可看清道路。橙圈是大致线索，隐身中的对手不会显形。</text>
           <text class="legendFoot">当面扫码核验 · GPS辅助</text>
         </view>
       </view>

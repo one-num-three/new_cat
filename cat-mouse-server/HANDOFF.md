@@ -1,6 +1,10 @@
 # 猫鼠行动接手指南
 
-## 当前可复现版本
+## 步行补给功能分支
+
+`codex/feature-supply-zones` 的运行提交 `2e93c70` 已同时部署到 122 并上传微信 `0.6.4`。用户已在微信公众平台确认该版本标为体验版。122 公网 `/catmouse/api/version` 中 `capabilities.supplyZones` 为 `supply-v1`。本地启动方法见下文，检出此功能时把示例中的分支名换成 `codex/feature-supply-zones`。一猫一鼠可验证同点领取和隐身，标准试点继续使用 8 人场。 [现场设置和三级道具](balance/items-v1/SUPPLY.md) · [数据库、安全与负载验证](balance/items-v1/SUPPLY-VERIFICATION.md) · [上线核对](../RELEASE.md)
+
+## 上一轮共享视野版本（2026-11-29）
 
 - GitHub 仓库 `one-num-three/new_cat`，维护分支 `codex/general-native-map`。本机导入微信开发者工具的目录是 `D:\cat-mouse-miniprogram\wechat-current`，其他机器导入各自检出的仓库根目录。
 - 2026-11-29 的前后端发布源码均来自 `fed8a3ca489e173d92c1be0063da5677d0ba2d98`。后端接口版本为 `0.6.1`，最新试点规则为 `pilot-0.5`，微信端已上传开发版 `0.6.3`。 [源码提交](https://github.com/one-num-three/new_cat/commit/fed8a3ca489e173d92c1be0063da5677d0ba2d98) · [公网版本](https://seu-link.fit/catmouse/api/version)

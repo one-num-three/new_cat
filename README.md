@@ -2,6 +2,8 @@
 
 [组织者现场地图、服务器接口与交接](cat-mouse-server/ORGANIZER-HANDOFF.md) · [演练和使用说明](cat-mouse-server/ORGANIZER.md)
 
+本地功能分支 `codex/feature-supply-zones` 提供房主可选的步行补给。经现场登记的直径 100 米补给圈按时段轮换，玩家进入后停稳 10 秒获得一次道具。房主在准备页「配置 → 视野、道具与轨迹」开启。 [规则、回测与试点步骤](cat-mouse-server/balance/items-v1/SUPPLY.md) · [工程验证](cat-mouse-server/balance/items-v1/SUPPLY-VERIFICATION.md)
+
 ## 接手当前小程序
 
 维护分支为 `codex/general-native-map`。2026-11-29 的后端试点规则为 `pilot-0.5`，微信开发版为 `0.6.3`。接手从仓库根目录导入微信开发者工具，按指南检出运行资源、启动后端并验证共享视野。下方各日期条目保留当时的状态。 [接手指南](cat-mouse-server/HANDOFF.md) · [发布与试点](RELEASE.md) · [工作记录](WORK_LOG.md)

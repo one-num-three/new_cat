@@ -1,0 +1,3366 @@
+{
+  "comparison": "one gold seat vs quiet + cloak at the same seed and same mouse ID",
+  "spec": {
+    "main": [
+      2000,
+      41113026
+    ],
+    "confirmation": [
+      800,
+      81113026
+    ]
+  },
+  "main": {
+    "compact": {
+      "base": {
+        "n": 2000,
+        "wins": 993,
+        "catWin": 0.4965,
+        "ci95": [
+          0.47461,
+          0.5184
+        ],
+        "meanCaptures": 3.2045,
+        "meanDuration": 308.8,
+        "roundsWithCapture": 1984,
+        "meanFirstIfCaptured": 78.10887,
+        "cohorts": {
+          "cat2": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 308.8,
+            "catches": 2.572,
+            "caughtSomeone": 0.979,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "cat0": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 308.8,
+            "catches": 0.6325,
+            "caughtSomeone": 0.503,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse1": {
+            "n": 4000,
+            "risk": 0.5255,
+            "earlyRisk": 0.1285,
+            "time": 247.018,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse2": {
+            "n": 4000,
+            "risk": 0.32725,
+            "earlyRisk": 0.078,
+            "time": 272.676,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse0": {
+            "n": 4000,
+            "risk": 0.7495,
+            "earlyRisk": 0.3045,
+            "time": 190.0545,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          }
+        },
+        "kits": {},
+        "protectedMice": 0,
+        "delta": {
+          "catWin": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowRisk": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "fastRisk": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "riskGap": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowTime": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "two": {
+        "n": 2000,
+        "wins": 1022,
+        "catWin": 0.511,
+        "ci95": [
+          0.48909,
+          0.53287
+        ],
+        "meanCaptures": 3.245,
+        "meanDuration": 307.128,
+        "roundsWithCapture": 1990,
+        "meanFirstIfCaptured": 83.92764,
+        "cohorts": {
+          "cat2": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 307.128,
+            "catches": 2.581,
+            "caughtSomeone": 0.9835,
+            "income": 5.775,
+            "spend": 5.459,
+            "uses": 2.091
+          },
+          "cat0": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 307.128,
+            "catches": 0.664,
+            "caughtSomeone": 0.52,
+            "income": 5.775,
+            "spend": 5.465,
+            "uses": 2.1305
+          },
+          "mouse1": {
+            "n": 4000,
+            "risk": 0.52575,
+            "earlyRisk": 0.12375,
+            "time": 246.5205,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.37825,
+            "spend": 4.81175,
+            "uses": 1.81575
+          },
+          "mouse2": {
+            "n": 4000,
+            "risk": 0.3445,
+            "earlyRisk": 0.0835,
+            "time": 270.047,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.5295,
+            "spend": 5.0325,
+            "uses": 1.918
+          },
+          "mouse0": {
+            "n": 4000,
+            "risk": 0.75225,
+            "earlyRisk": 0.27475,
+            "time": 193.14,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.00375,
+            "spend": 4.19725,
+            "uses": 1.5465
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 4000,
+            "bought": 4000,
+            "uses": 8443,
+            "tiers": [
+              4789,
+              2346,
+              1308
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 120876,
+            "changedTeamTargetSecondsPerCast": 14.31671
+          },
+          "cloak": {
+            "equipped": 12000,
+            "bought": 11924,
+            "uses": 21121,
+            "tiers": [
+              11257,
+              5804,
+              4060
+            ],
+            "useRate": 0.99367,
+            "changedTeamTargetSeconds": 421008,
+            "changedTeamTargetSecondsPerCast": 19.93315
+          }
+        },
+        "protectedMice": 0,
+        "delta": {
+          "catWin": {
+            "n": 2000,
+            "delta": 0.0145,
+            "ci95": [
+              -0.01096,
+              0.03996
+            ]
+          },
+          "slowRisk": {
+            "n": 2000,
+            "delta": 0.00275,
+            "ci95": [
+              -0.01171,
+              0.01721
+            ]
+          },
+          "fastRisk": {
+            "n": 2000,
+            "delta": 0.01725,
+            "ci95": [
+              0.0015,
+              0.033
+            ]
+          },
+          "riskGap": {
+            "n": 2000,
+            "delta": -0.0145,
+            "ci95": [
+              -0.03715,
+              0.00815
+            ]
+          },
+          "slowTime": {
+            "n": 2000,
+            "delta": 3.0855,
+            "ci95": [
+              -0.1818,
+              6.3528
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 2000,
+            "delta": 0.017,
+            "ci95": [
+              -0.00728,
+              0.04128
+            ]
+          }
+        }
+      },
+      "random": {
+        "n": 2000,
+        "wins": 949,
+        "catWin": 0.4745,
+        "ci95": [
+          0.45268,
+          0.49641
+        ],
+        "meanCaptures": 3.176,
+        "meanDuration": 311.627,
+        "roundsWithCapture": 1987,
+        "meanFirstIfCaptured": 85.69502,
+        "cohorts": {
+          "cat2": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 311.627,
+            "catches": 2.542,
+            "caughtSomeone": 0.9805,
+            "income": 5.7985,
+            "spend": 5.524,
+            "uses": 2.117
+          },
+          "cat0": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 311.627,
+            "catches": 0.634,
+            "caughtSomeone": 0.502,
+            "income": 5.7985,
+            "spend": 5.5245,
+            "uses": 2.1565
+          },
+          "mouse1": {
+            "n": 4000,
+            "risk": 0.51225,
+            "earlyRisk": 0.11925,
+            "time": 250.935,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.40625,
+            "spend": 4.3865,
+            "uses": 1.64575
+          },
+          "mouse2": {
+            "n": 4000,
+            "risk": 0.331,
+            "earlyRisk": 0.0845,
+            "time": 274.4065,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.55575,
+            "spend": 4.4595,
+            "uses": 1.69025
+          },
+          "mouse0": {
+            "n": 4000,
+            "risk": 0.74475,
+            "earlyRisk": 0.26875,
+            "time": 197.5575,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.035,
+            "spend": 3.9365,
+            "uses": 1.43975
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 4000,
+            "bought": 4000,
+            "uses": 8547,
+            "tiers": [
+              4852,
+              2387,
+              1308
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 122294,
+            "changedTeamTargetSecondsPerCast": 14.30841
+          },
+          "cloak": {
+            "equipped": 10000,
+            "bought": 9942,
+            "uses": 17802,
+            "tiers": [
+              9595,
+              4835,
+              3372
+            ],
+            "useRate": 0.9942,
+            "changedTeamTargetSeconds": 353472,
+            "changedTeamTargetSecondsPerCast": 19.85575
+          },
+          "gold": {
+            "equipped": 2000,
+            "bought": 1301,
+            "uses": 1301,
+            "tiers": [
+              406,
+              445,
+              450
+            ],
+            "useRate": 0.6505,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 366,
+        "delta": {
+          "catWin": {
+            "n": 2000,
+            "delta": -0.0365,
+            "ci95": [
+              -0.05285,
+              -0.02015
+            ]
+          },
+          "slowRisk": {
+            "n": 2000,
+            "delta": -0.0075,
+            "ci95": [
+              -0.01666,
+              0.00166
+            ]
+          },
+          "fastRisk": {
+            "n": 2000,
+            "delta": -0.0135,
+            "ci95": [
+              -0.02309,
+              -0.00391
+            ]
+          },
+          "riskGap": {
+            "n": 2000,
+            "delta": 0.006,
+            "ci95": [
+              -0.00786,
+              0.01986
+            ]
+          },
+          "slowTime": {
+            "n": 2000,
+            "delta": 4.4175,
+            "ci95": [
+              2.48742,
+              6.34758
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 2000,
+            "delta": -0.018,
+            "ci95": [
+              -0.03225,
+              -0.00375
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 2000,
+            "delta": 8.935,
+            "ci95": [
+              5.52362,
+              12.34638
+            ]
+          },
+          "holderRisk": {
+            "n": 2000,
+            "delta": -0.0455,
+            "ci95": [
+              -0.06127,
+              -0.02973
+            ]
+          },
+          "otherSlowTime": {
+            "n": 2000,
+            "delta": 4.22,
+            "ci95": [
+              2.07693,
+              6.36307
+            ]
+          }
+        }
+      },
+      "slow": {
+        "n": 2000,
+        "wins": 973,
+        "catWin": 0.4865,
+        "ci95": [
+          0.46464,
+          0.50841
+        ],
+        "meanCaptures": 3.185,
+        "meanDuration": 311.289,
+        "roundsWithCapture": 1985,
+        "meanFirstIfCaptured": 85.90831,
+        "cohorts": {
+          "cat2": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 311.289,
+            "catches": 2.548,
+            "caughtSomeone": 0.978,
+            "income": 5.801,
+            "spend": 5.5205,
+            "uses": 2.1165
+          },
+          "cat0": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 311.289,
+            "catches": 0.637,
+            "caughtSomeone": 0.5015,
+            "income": 5.801,
+            "spend": 5.5285,
+            "uses": 2.1575
+          },
+          "mouse1": {
+            "n": 4000,
+            "risk": 0.523,
+            "earlyRisk": 0.1205,
+            "time": 249.5415,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.397,
+            "spend": 4.83975,
+            "uses": 1.83
+          },
+          "mouse2": {
+            "n": 4000,
+            "risk": 0.33425,
+            "earlyRisk": 0.08375,
+            "time": 274.1255,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.558,
+            "spend": 5.08725,
+            "uses": 1.9415
+          },
+          "mouse0": {
+            "n": 4000,
+            "risk": 0.73525,
+            "earlyRisk": 0.26525,
+            "time": 199.941,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.04925,
+            "spend": 3.32975,
+            "uses": 1.1805
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 4000,
+            "bought": 4000,
+            "uses": 8548,
+            "tiers": [
+              4854,
+              2386,
+              1308
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 122176,
+            "changedTeamTargetSecondsPerCast": 14.29293
+          },
+          "cloak": {
+            "equipped": 10000,
+            "bought": 9952,
+            "uses": 18218,
+            "tiers": [
+              9816,
+              4993,
+              3409
+            ],
+            "useRate": 0.9952,
+            "changedTeamTargetSeconds": 361402,
+            "changedTeamTargetSecondsPerCast": 19.83763
+          },
+          "gold": {
+            "equipped": 2000,
+            "bought": 1590,
+            "uses": 1590,
+            "tiers": [
+              527,
+              526,
+              537
+            ],
+            "useRate": 0.795,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 584,
+        "delta": {
+          "catWin": {
+            "n": 2000,
+            "delta": -0.0245,
+            "ci95": [
+              -0.04219,
+              -0.00681
+            ]
+          },
+          "slowRisk": {
+            "n": 2000,
+            "delta": -0.017,
+            "ci95": [
+              -0.02762,
+              -0.00638
+            ]
+          },
+          "fastRisk": {
+            "n": 2000,
+            "delta": -0.01025,
+            "ci95": [
+              -0.02076,
+              0.00026
+            ]
+          },
+          "riskGap": {
+            "n": 2000,
+            "delta": -0.00675,
+            "ci95": [
+              -0.02252,
+              0.00902
+            ]
+          },
+          "slowTime": {
+            "n": 2000,
+            "delta": 6.801,
+            "ci95": [
+              4.45662,
+              9.14538
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 2000,
+            "delta": -0.0185,
+            "ci95": [
+              -0.03438,
+              -0.00262
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 2000,
+            "delta": 6.985,
+            "ci95": [
+              3.29977,
+              10.67023
+            ]
+          },
+          "holderRisk": {
+            "n": 2000,
+            "delta": -0.024,
+            "ci95": [
+              -0.04037,
+              -0.00763
+            ]
+          },
+          "otherSlowTime": {
+            "n": 2000,
+            "delta": 6.617,
+            "ci95": [
+              3.7348,
+              9.4992
+            ]
+          }
+        }
+      },
+      "fast": {
+        "n": 2000,
+        "wins": 956,
+        "catWin": 0.478,
+        "ci95": [
+          0.45617,
+          0.49991
+        ],
+        "meanCaptures": 3.182,
+        "meanDuration": 311.441,
+        "roundsWithCapture": 1991,
+        "meanFirstIfCaptured": 85.94274,
+        "cohorts": {
+          "cat2": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 311.441,
+            "catches": 2.547,
+            "caughtSomeone": 0.9815,
+            "income": 5.7975,
+            "spend": 5.517,
+            "uses": 2.115
+          },
+          "cat0": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 311.441,
+            "catches": 0.635,
+            "caughtSomeone": 0.503,
+            "income": 5.7975,
+            "spend": 5.515,
+            "uses": 2.1515
+          },
+          "mouse1": {
+            "n": 4000,
+            "risk": 0.5305,
+            "earlyRisk": 0.12025,
+            "time": 248.296,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.387,
+            "spend": 4.81925,
+            "uses": 1.8205
+          },
+          "mouse2": {
+            "n": 4000,
+            "risk": 0.30925,
+            "earlyRisk": 0.07675,
+            "time": 277.8355,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.5795,
+            "spend": 3.323,
+            "uses": 1.23325
+          },
+          "mouse0": {
+            "n": 4000,
+            "risk": 0.75125,
+            "earlyRisk": 0.27275,
+            "time": 195.414,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.02125,
+            "spend": 4.24,
+            "uses": 1.56375
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 4000,
+            "bought": 4000,
+            "uses": 8533,
+            "tiers": [
+              4843,
+              2382,
+              1308
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 122116,
+            "changedTeamTargetSecondsPerCast": 14.31103
+          },
+          "cloak": {
+            "equipped": 10000,
+            "bought": 9943,
+            "uses": 17456,
+            "tiers": [
+              9285,
+              4789,
+              3382
+            ],
+            "useRate": 0.9943,
+            "changedTeamTargetSeconds": 348340,
+            "changedTeamTargetSecondsPerCast": 19.95532
+          },
+          "gold": {
+            "equipped": 2000,
+            "bought": 1014,
+            "uses": 1014,
+            "tiers": [
+              325,
+              342,
+              347
+            ],
+            "useRate": 0.507,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 181,
+        "delta": {
+          "catWin": {
+            "n": 2000,
+            "delta": -0.033,
+            "ci95": [
+              -0.04824,
+              -0.01776
+            ]
+          },
+          "slowRisk": {
+            "n": 2000,
+            "delta": -0.001,
+            "ci95": [
+              -0.00914,
+              0.00714
+            ]
+          },
+          "fastRisk": {
+            "n": 2000,
+            "delta": -0.03525,
+            "ci95": [
+              -0.04502,
+              -0.02548
+            ]
+          },
+          "riskGap": {
+            "n": 2000,
+            "delta": 0.03425,
+            "ci95": [
+              0.02072,
+              0.04778
+            ]
+          },
+          "slowTime": {
+            "n": 2000,
+            "delta": 2.274,
+            "ci95": [
+              0.53873,
+              4.00927
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 2000,
+            "delta": -0.017,
+            "ci95": [
+              -0.03091,
+              -0.00309
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 2000,
+            "delta": 11.004,
+            "ci95": [
+              7.70606,
+              14.30194
+            ]
+          },
+          "holderRisk": {
+            "n": 2000,
+            "delta": -0.056,
+            "ci95": [
+              -0.07186,
+              -0.04014
+            ]
+          },
+          "otherSlowTime": {
+            "n": 2000,
+            "delta": 2.274,
+            "ci95": [
+              0.53873,
+              4.00927
+            ]
+          }
+        }
+      }
+    },
+    "standard": {
+      "base": {
+        "n": 2000,
+        "wins": 186,
+        "catWin": 0.093,
+        "ci95": [
+          0.08104,
+          0.10652
+        ],
+        "meanCaptures": 2.034,
+        "meanDuration": 353.407,
+        "roundsWithCapture": 1878,
+        "meanFirstIfCaptured": 110.32375,
+        "cohorts": {
+          "cat2": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 353.407,
+            "catches": 1.752,
+            "caughtSomeone": 0.9055,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "cat0": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 353.407,
+            "catches": 0.282,
+            "caughtSomeone": 0.2535,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse1": {
+            "n": 4000,
+            "risk": 0.2915,
+            "earlyRisk": 0.03875,
+            "time": 313.1295,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse2": {
+            "n": 4000,
+            "risk": 0.1615,
+            "earlyRisk": 0.02925,
+            "time": 329.505,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse0": {
+            "n": 4000,
+            "risk": 0.564,
+            "earlyRisk": 0.23925,
+            "time": 240.8095,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          }
+        },
+        "kits": {},
+        "protectedMice": 0,
+        "delta": {
+          "catWin": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowRisk": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "fastRisk": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "riskGap": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowTime": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 2000,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "two": {
+        "n": 2000,
+        "wins": 178,
+        "catWin": 0.089,
+        "ci95": [
+          0.0773,
+          0.10228
+        ],
+        "meanCaptures": 1.9535,
+        "meanDuration": 353.1,
+        "roundsWithCapture": 1847,
+        "meanFirstIfCaptured": 120.81754,
+        "cohorts": {
+          "cat2": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 353.1,
+            "catches": 1.6535,
+            "caughtSomeone": 0.8815,
+            "income": 5.976,
+            "spend": 5.9355,
+            "uses": 2.2955
+          },
+          "cat0": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 353.1,
+            "catches": 0.3,
+            "caughtSomeone": 0.269,
+            "income": 5.976,
+            "spend": 5.931,
+            "uses": 2.3285
+          },
+          "mouse1": {
+            "n": 4000,
+            "risk": 0.28775,
+            "earlyRisk": 0.03875,
+            "time": 313.17,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.757,
+            "spend": 5.05125,
+            "uses": 1.922
+          },
+          "mouse2": {
+            "n": 4000,
+            "risk": 0.153,
+            "earlyRisk": 0.03125,
+            "time": 331.0015,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.84475,
+            "spend": 5.13575,
+            "uses": 1.9615
+          },
+          "mouse0": {
+            "n": 4000,
+            "risk": 0.536,
+            "earlyRisk": 0.1975,
+            "time": 250.034,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.356,
+            "spend": 4.6195,
+            "uses": 1.7235
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 4000,
+            "bought": 4000,
+            "uses": 9248,
+            "tiers": [
+              5319,
+              2621,
+              1308
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 131560,
+            "changedTeamTargetSecondsPerCast": 14.22578
+          },
+          "cloak": {
+            "equipped": 12000,
+            "bought": 11844,
+            "uses": 22428,
+            "tiers": [
+              12089,
+              6308,
+              4031
+            ],
+            "useRate": 0.987,
+            "changedTeamTargetSeconds": 441664,
+            "changedTeamTargetSecondsPerCast": 19.69253
+          }
+        },
+        "protectedMice": 0,
+        "delta": {
+          "catWin": {
+            "n": 2000,
+            "delta": -0.004,
+            "ci95": [
+              -0.01648,
+              0.00848
+            ]
+          },
+          "slowRisk": {
+            "n": 2000,
+            "delta": -0.028,
+            "ci95": [
+              -0.04293,
+              -0.01307
+            ]
+          },
+          "fastRisk": {
+            "n": 2000,
+            "delta": -0.0085,
+            "ci95": [
+              -0.01971,
+              0.00271
+            ]
+          },
+          "riskGap": {
+            "n": 2000,
+            "delta": -0.0195,
+            "ci95": [
+              -0.0384,
+              -0.0006
+            ]
+          },
+          "slowTime": {
+            "n": 2000,
+            "delta": 9.2245,
+            "ci95": [
+              6.34595,
+              12.10305
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 2000,
+            "delta": 0.0155,
+            "ci95": [
+              -0.00392,
+              0.03492
+            ]
+          }
+        }
+      },
+      "random": {
+        "n": 2000,
+        "wins": 169,
+        "catWin": 0.0845,
+        "ci95": [
+          0.07309,
+          0.0975
+        ],
+        "meanCaptures": 1.9345,
+        "meanDuration": 353.679,
+        "roundsWithCapture": 1853,
+        "meanFirstIfCaptured": 123.03184,
+        "cohorts": {
+          "cat2": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 353.679,
+            "catches": 1.6485,
+            "caughtSomeone": 0.885,
+            "income": 5.9795,
+            "spend": 5.9475,
+            "uses": 2.3005
+          },
+          "cat0": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 353.679,
+            "catches": 0.286,
+            "caughtSomeone": 0.257,
+            "income": 5.9795,
+            "spend": 5.935,
+            "uses": 2.331
+          },
+          "mouse1": {
+            "n": 4000,
+            "risk": 0.28,
+            "earlyRisk": 0.03725,
+            "time": 314.9865,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.76825,
+            "spend": 4.45975,
+            "uses": 1.68775
+          },
+          "mouse2": {
+            "n": 4000,
+            "risk": 0.1565,
+            "earlyRisk": 0.03,
+            "time": 331.0095,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.84575,
+            "spend": 4.3095,
+            "uses": 1.642
+          },
+          "mouse0": {
+            "n": 4000,
+            "risk": 0.53075,
+            "earlyRisk": 0.19325,
+            "time": 251.6735,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.36525,
+            "spend": 4.1725,
+            "uses": 1.5475
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 4000,
+            "bought": 4000,
+            "uses": 9263,
+            "tiers": [
+              5332,
+              2623,
+              1308
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 131740,
+            "changedTeamTargetSecondsPerCast": 14.22217
+          },
+          "cloak": {
+            "equipped": 10000,
+            "bought": 9875,
+            "uses": 18726,
+            "tiers": [
+              10137,
+              5242,
+              3347
+            ],
+            "useRate": 0.9875,
+            "changedTeamTargetSeconds": 368276,
+            "changedTeamTargetSecondsPerCast": 19.66656
+          },
+          "gold": {
+            "equipped": 2000,
+            "bought": 783,
+            "uses": 783,
+            "tiers": [
+              244,
+              265,
+              274
+            ],
+            "useRate": 0.3915,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 230,
+        "delta": {
+          "catWin": {
+            "n": 2000,
+            "delta": -0.0045,
+            "ci95": [
+              -0.0119,
+              0.0029
+            ]
+          },
+          "slowRisk": {
+            "n": 2000,
+            "delta": -0.00525,
+            "ci95": [
+              -0.01352,
+              0.00302
+            ]
+          },
+          "fastRisk": {
+            "n": 2000,
+            "delta": 0.0035,
+            "ci95": [
+              -0.00274,
+              0.00974
+            ]
+          },
+          "riskGap": {
+            "n": 2000,
+            "delta": -0.00875,
+            "ci95": [
+              -0.01906,
+              0.00156
+            ]
+          },
+          "slowTime": {
+            "n": 2000,
+            "delta": 1.6395,
+            "ci95": [
+              0.13266,
+              3.14634
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 2000,
+            "delta": -0.012,
+            "ci95": [
+              -0.02281,
+              -0.00119
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 2000,
+            "delta": 3.982,
+            "ci95": [
+              1.14555,
+              6.81845
+            ]
+          },
+          "holderRisk": {
+            "n": 2000,
+            "delta": -0.018,
+            "ci95": [
+              -0.03156,
+              -0.00444
+            ]
+          },
+          "otherSlowTime": {
+            "n": 2000,
+            "delta": 0.889,
+            "ci95": [
+              -0.65019,
+              2.42819
+            ]
+          }
+        }
+      },
+      "slow": {
+        "n": 2000,
+        "wins": 165,
+        "catWin": 0.0825,
+        "ci95": [
+          0.07123,
+          0.09537
+        ],
+        "meanCaptures": 1.936,
+        "meanDuration": 354.031,
+        "roundsWithCapture": 1849,
+        "meanFirstIfCaptured": 124.90211,
+        "cohorts": {
+          "cat2": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 354.031,
+            "catches": 1.649,
+            "caughtSomeone": 0.8815,
+            "income": 5.982,
+            "spend": 5.956,
+            "uses": 2.304
+          },
+          "cat0": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 354.031,
+            "catches": 0.287,
+            "caughtSomeone": 0.2595,
+            "income": 5.982,
+            "spend": 5.947,
+            "uses": 2.335
+          },
+          "mouse1": {
+            "n": 4000,
+            "risk": 0.281,
+            "earlyRisk": 0.037,
+            "time": 315.242,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.7695,
+            "spend": 5.0815,
+            "uses": 1.9355
+          },
+          "mouse2": {
+            "n": 4000,
+            "risk": 0.1575,
+            "earlyRisk": 0.03,
+            "time": 331.166,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.84875,
+            "spend": 5.13075,
+            "uses": 1.9565
+          },
+          "mouse0": {
+            "n": 4000,
+            "risk": 0.5295,
+            "earlyRisk": 0.18125,
+            "time": 254.4355,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.386,
+            "spend": 3.263,
+            "uses": 1.177
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 4000,
+            "bought": 4000,
+            "uses": 9278,
+            "tiers": [
+              5336,
+              2634,
+              1308
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 131980,
+            "changedTeamTargetSecondsPerCast": 14.22505
+          },
+          "cloak": {
+            "equipped": 10000,
+            "bought": 9871,
+            "uses": 19028,
+            "tiers": [
+              10316,
+              5333,
+              3379
+            ],
+            "useRate": 0.9871,
+            "changedTeamTargetSeconds": 373772,
+            "changedTeamTargetSecondsPerCast": 19.64326
+          },
+          "gold": {
+            "equipped": 2000,
+            "bought": 1248,
+            "uses": 1248,
+            "tiers": [
+              411,
+              416,
+              421
+            ],
+            "useRate": 0.624,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 490,
+        "delta": {
+          "catWin": {
+            "n": 2000,
+            "delta": -0.0065,
+            "ci95": [
+              -0.01585,
+              0.00285
+            ]
+          },
+          "slowRisk": {
+            "n": 2000,
+            "delta": -0.0065,
+            "ci95": [
+              -0.01728,
+              0.00428
+            ]
+          },
+          "fastRisk": {
+            "n": 2000,
+            "delta": 0.0045,
+            "ci95": [
+              -0.00236,
+              0.01136
+            ]
+          },
+          "riskGap": {
+            "n": 2000,
+            "delta": -0.011,
+            "ci95": [
+              -0.02383,
+              0.00183
+            ]
+          },
+          "slowTime": {
+            "n": 2000,
+            "delta": 4.4015,
+            "ci95": [
+              2.24606,
+              6.55694
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 2000,
+            "delta": -0.0095,
+            "ci95": [
+              -0.02253,
+              0.00353
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 2000,
+            "delta": 6.494,
+            "ci95": [
+              2.74338,
+              10.24462
+            ]
+          },
+          "holderRisk": {
+            "n": 2000,
+            "delta": -0.007,
+            "ci95": [
+              -0.0234,
+              0.0094
+            ]
+          },
+          "otherSlowTime": {
+            "n": 2000,
+            "delta": 2.309,
+            "ci95": [
+              -0.07183,
+              4.68983
+            ]
+          }
+        }
+      },
+      "fast": {
+        "n": 2000,
+        "wins": 163,
+        "catWin": 0.0815,
+        "ci95": [
+          0.0703,
+          0.09431
+        ],
+        "meanCaptures": 1.9265,
+        "meanDuration": 353.954,
+        "roundsWithCapture": 1844,
+        "meanFirstIfCaptured": 122.06508,
+        "cohorts": {
+          "cat2": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 353.954,
+            "catches": 1.6395,
+            "caughtSomeone": 0.8745,
+            "income": 5.9785,
+            "spend": 5.944,
+            "uses": 2.299
+          },
+          "cat0": {
+            "n": 2000,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 353.954,
+            "catches": 0.287,
+            "caughtSomeone": 0.26,
+            "income": 5.9785,
+            "spend": 5.9375,
+            "uses": 2.3315
+          },
+          "mouse1": {
+            "n": 4000,
+            "risk": 0.28875,
+            "earlyRisk": 0.03875,
+            "time": 314.141,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.764,
+            "spend": 5.0705,
+            "uses": 1.93075
+          },
+          "mouse2": {
+            "n": 4000,
+            "risk": 0.14425,
+            "earlyRisk": 0.0285,
+            "time": 333.248,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.85775,
+            "spend": 2.91475,
+            "uses": 1.099
+          },
+          "mouse0": {
+            "n": 4000,
+            "risk": 0.53025,
+            "earlyRisk": 0.19425,
+            "time": 251.598,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.36425,
+            "spend": 4.638,
+            "uses": 1.73225
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 4000,
+            "bought": 4000,
+            "uses": 9261,
+            "tiers": [
+              5328,
+              2625,
+              1308
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 131770,
+            "changedTeamTargetSecondsPerCast": 14.22849
+          },
+          "cloak": {
+            "equipped": 10000,
+            "bought": 9886,
+            "uses": 18582,
+            "tiers": [
+              10004,
+              5217,
+              3361
+            ],
+            "useRate": 0.9886,
+            "changedTeamTargetSeconds": 366516,
+            "changedTeamTargetSecondsPerCast": 19.72425
+          },
+          "gold": {
+            "equipped": 2000,
+            "bought": 466,
+            "uses": 466,
+            "tiers": [
+              156,
+              162,
+              148
+            ],
+            "useRate": 0.233,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 79,
+        "delta": {
+          "catWin": {
+            "n": 2000,
+            "delta": -0.0075,
+            "ci95": [
+              -0.01463,
+              -0.00037
+            ]
+          },
+          "slowRisk": {
+            "n": 2000,
+            "delta": -0.00575,
+            "ci95": [
+              -0.01219,
+              0.00069
+            ]
+          },
+          "fastRisk": {
+            "n": 2000,
+            "delta": -0.00875,
+            "ci95": [
+              -0.01522,
+              -0.00228
+            ]
+          },
+          "riskGap": {
+            "n": 2000,
+            "delta": 0.003,
+            "ci95": [
+              -0.00625,
+              0.01225
+            ]
+          },
+          "slowTime": {
+            "n": 2000,
+            "delta": 1.564,
+            "ci95": [
+              0.51731,
+              2.61069
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 2000,
+            "delta": -0.009,
+            "ci95": [
+              -0.01776,
+              -0.00024
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 2000,
+            "delta": 3.968,
+            "ci95": [
+              1.96878,
+              5.96722
+            ]
+          },
+          "holderRisk": {
+            "n": 2000,
+            "delta": -0.0155,
+            "ci95": [
+              -0.02635,
+              -0.00465
+            ]
+          },
+          "otherSlowTime": {
+            "n": 2000,
+            "delta": 1.564,
+            "ci95": [
+              0.51731,
+              2.61069
+            ]
+          }
+        }
+      }
+    }
+  },
+  "confirmation": {
+    "compact": {
+      "base": {
+        "n": 800,
+        "wins": 423,
+        "catWin": 0.52875,
+        "ci95": [
+          0.4941,
+          0.56312
+        ],
+        "meanCaptures": 3.25625,
+        "meanDuration": 304.4675,
+        "roundsWithCapture": 798,
+        "meanFirstIfCaptured": 82.97494,
+        "cohorts": {
+          "cat2": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 304.4675,
+            "catches": 2.56375,
+            "caughtSomeone": 0.98,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "cat0": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 304.4675,
+            "catches": 0.6925,
+            "caughtSomeone": 0.54,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse1": {
+            "n": 1600,
+            "risk": 0.5375,
+            "earlyRisk": 0.1275,
+            "time": 242.96625,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse0": {
+            "n": 1600,
+            "risk": 0.75125,
+            "earlyRisk": 0.3025,
+            "time": 187.5275,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse2": {
+            "n": 1600,
+            "risk": 0.33938,
+            "earlyRisk": 0.07875,
+            "time": 270.76125,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          }
+        },
+        "kits": {},
+        "protectedMice": 0,
+        "delta": {
+          "catWin": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowRisk": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "fastRisk": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "riskGap": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowTime": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "two": {
+        "n": 800,
+        "wins": 402,
+        "catWin": 0.5025,
+        "ci95": [
+          0.46792,
+          0.53705
+        ],
+        "meanCaptures": 3.21875,
+        "meanDuration": 307.7475,
+        "roundsWithCapture": 795,
+        "meanFirstIfCaptured": 86.13585,
+        "cohorts": {
+          "cat2": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 307.7475,
+            "catches": 2.5325,
+            "caughtSomeone": 0.97375,
+            "income": 5.78,
+            "spend": 5.46625,
+            "uses": 2.1275
+          },
+          "cat0": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 307.7475,
+            "catches": 0.68625,
+            "caughtSomeone": 0.54625,
+            "income": 5.78,
+            "spend": 5.4825,
+            "uses": 2.09875
+          },
+          "mouse1": {
+            "n": 1600,
+            "risk": 0.5275,
+            "earlyRisk": 0.12063,
+            "time": 247.92875,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.38625,
+            "spend": 4.8,
+            "uses": 1.82125
+          },
+          "mouse0": {
+            "n": 1600,
+            "risk": 0.73,
+            "earlyRisk": 0.27,
+            "time": 198.3375,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.03625,
+            "spend": 4.24375,
+            "uses": 1.57
+          },
+          "mouse2": {
+            "n": 1600,
+            "risk": 0.35188,
+            "earlyRisk": 0.0875,
+            "time": 267.99875,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.51313,
+            "spend": 4.9925,
+            "uses": 1.90438
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 1600,
+            "bought": 1600,
+            "uses": 3381,
+            "tiers": [
+              1922,
+              921,
+              538
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 48398,
+            "changedTeamTargetSecondsPerCast": 14.3147
+          },
+          "cloak": {
+            "equipped": 4800,
+            "bought": 4775,
+            "uses": 8473,
+            "tiers": [
+              4492,
+              2450,
+              1531
+            ],
+            "useRate": 0.99479,
+            "changedTeamTargetSeconds": 168362,
+            "changedTeamTargetSecondsPerCast": 19.87041
+          }
+        },
+        "protectedMice": 0,
+        "delta": {
+          "catWin": {
+            "n": 800,
+            "delta": -0.02625,
+            "ci95": [
+              -0.06612,
+              0.01362
+            ]
+          },
+          "slowRisk": {
+            "n": 800,
+            "delta": -0.02125,
+            "ci95": [
+              -0.04609,
+              0.00359
+            ]
+          },
+          "fastRisk": {
+            "n": 800,
+            "delta": 0.0125,
+            "ci95": [
+              -0.01206,
+              0.03706
+            ]
+          },
+          "riskGap": {
+            "n": 800,
+            "delta": -0.03375,
+            "ci95": [
+              -0.0724,
+              0.0049
+            ]
+          },
+          "slowTime": {
+            "n": 800,
+            "delta": 10.81,
+            "ci95": [
+              5.48024,
+              16.13976
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 800,
+            "delta": 0.00625,
+            "ci95": [
+              -0.03196,
+              0.04446
+            ]
+          }
+        }
+      },
+      "random": {
+        "n": 800,
+        "wins": 389,
+        "catWin": 0.48625,
+        "ci95": [
+          0.45176,
+          0.52087
+        ],
+        "meanCaptures": 3.15875,
+        "meanDuration": 311.405,
+        "roundsWithCapture": 791,
+        "meanFirstIfCaptured": 88.62453,
+        "cohorts": {
+          "cat2": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 311.405,
+            "catches": 2.49375,
+            "caughtSomeone": 0.975,
+            "income": 5.81,
+            "spend": 5.52875,
+            "uses": 2.15125
+          },
+          "cat0": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 311.405,
+            "catches": 0.665,
+            "caughtSomeone": 0.52125,
+            "income": 5.81,
+            "spend": 5.53875,
+            "uses": 2.125
+          },
+          "mouse1": {
+            "n": 1600,
+            "risk": 0.51625,
+            "earlyRisk": 0.11125,
+            "time": 252.26875,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.41125,
+            "spend": 4.335,
+            "uses": 1.63
+          },
+          "mouse0": {
+            "n": 1600,
+            "risk": 0.73188,
+            "earlyRisk": 0.26125,
+            "time": 200.49875,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.05625,
+            "spend": 3.96125,
+            "uses": 1.455
+          },
+          "mouse2": {
+            "n": 1600,
+            "risk": 0.33125,
+            "earlyRisk": 0.0825,
+            "time": 274.18375,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.55938,
+            "spend": 4.43188,
+            "uses": 1.6825
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 1600,
+            "bought": 1600,
+            "uses": 3421,
+            "tiers": [
+              1947,
+              936,
+              538
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 48934,
+            "changedTeamTargetSecondsPerCast": 14.304
+          },
+          "cloak": {
+            "equipped": 4000,
+            "bought": 3976,
+            "uses": 7139,
+            "tiers": [
+              3768,
+              2101,
+              1270
+            ],
+            "useRate": 0.994,
+            "changedTeamTargetSeconds": 142084,
+            "changedTeamTargetSecondsPerCast": 19.90251
+          },
+          "gold": {
+            "equipped": 800,
+            "bought": 489,
+            "uses": 489,
+            "tiers": [
+              174,
+              162,
+              153
+            ],
+            "useRate": 0.61125,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 142,
+        "delta": {
+          "catWin": {
+            "n": 800,
+            "delta": -0.01625,
+            "ci95": [
+              -0.04407,
+              0.01157
+            ]
+          },
+          "slowRisk": {
+            "n": 800,
+            "delta": 0.00188,
+            "ci95": [
+              -0.0148,
+              0.01855
+            ]
+          },
+          "fastRisk": {
+            "n": 800,
+            "delta": -0.02062,
+            "ci95": [
+              -0.03678,
+              -0.00447
+            ]
+          },
+          "riskGap": {
+            "n": 800,
+            "delta": 0.0225,
+            "ci95": [
+              -0.00197,
+              0.04697
+            ]
+          },
+          "slowTime": {
+            "n": 800,
+            "delta": 2.16125,
+            "ci95": [
+              -0.97431,
+              5.29681
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 800,
+            "delta": -0.025,
+            "ci95": [
+              -0.05042,
+              0.00042
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 800,
+            "delta": 5.99,
+            "ci95": [
+              0.18287,
+              11.79713
+            ]
+          },
+          "holderRisk": {
+            "n": 800,
+            "delta": -0.00875,
+            "ci95": [
+              -0.0368,
+              0.0193
+            ]
+          },
+          "otherSlowTime": {
+            "n": 800,
+            "delta": 3.44625,
+            "ci95": [
+              -0.22887,
+              7.12137
+            ]
+          }
+        }
+      },
+      "slow": {
+        "n": 800,
+        "wins": 398,
+        "catWin": 0.4975,
+        "ci95": [
+          0.46295,
+          0.53208
+        ],
+        "meanCaptures": 3.195,
+        "meanDuration": 309.6,
+        "roundsWithCapture": 793,
+        "meanFirstIfCaptured": 85.90668,
+        "cohorts": {
+          "cat2": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 309.6,
+            "catches": 2.57375,
+            "caughtSomeone": 0.97625,
+            "income": 5.79875,
+            "spend": 5.505,
+            "uses": 2.14125
+          },
+          "cat0": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 309.6,
+            "catches": 0.62125,
+            "caughtSomeone": 0.49875,
+            "income": 5.79875,
+            "spend": 5.515,
+            "uses": 2.11375
+          },
+          "mouse1": {
+            "n": 1600,
+            "risk": 0.51313,
+            "earlyRisk": 0.11438,
+            "time": 249.325,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.39375,
+            "spend": 4.82063,
+            "uses": 1.82688
+          },
+          "mouse0": {
+            "n": 1600,
+            "risk": 0.74438,
+            "earlyRisk": 0.27125,
+            "time": 197.65125,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.03562,
+            "spend": 3.3075,
+            "uses": 1.18188
+          },
+          "mouse2": {
+            "n": 1600,
+            "risk": 0.34,
+            "earlyRisk": 0.08438,
+            "time": 271.995,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.54188,
+            "spend": 5.04313,
+            "uses": 1.92563
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 1600,
+            "bought": 1600,
+            "uses": 3404,
+            "tiers": [
+              1934,
+              932,
+              538
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 48740,
+            "changedTeamTargetSecondsPerCast": 14.31845
+          },
+          "cloak": {
+            "equipped": 4000,
+            "bought": 3982,
+            "uses": 7260,
+            "tiers": [
+              3888,
+              2085,
+              1287
+            ],
+            "useRate": 0.9955,
+            "changedTeamTargetSeconds": 144074,
+            "changedTeamTargetSecondsPerCast": 19.8449
+          },
+          "gold": {
+            "equipped": 800,
+            "bought": 635,
+            "uses": 635,
+            "tiers": [
+              208,
+              229,
+              198
+            ],
+            "useRate": 0.79375,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 219,
+        "delta": {
+          "catWin": {
+            "n": 800,
+            "delta": -0.005,
+            "ci95": [
+              -0.03338,
+              0.02338
+            ]
+          },
+          "slowRisk": {
+            "n": 800,
+            "delta": 0.01438,
+            "ci95": [
+              -0.00455,
+              0.0333
+            ]
+          },
+          "fastRisk": {
+            "n": 800,
+            "delta": -0.01187,
+            "ci95": [
+              -0.02844,
+              0.00469
+            ]
+          },
+          "riskGap": {
+            "n": 800,
+            "delta": 0.02625,
+            "ci95": [
+              -0.00088,
+              0.05338
+            ]
+          },
+          "slowTime": {
+            "n": 800,
+            "delta": -0.68625,
+            "ci95": [
+              -4.58643,
+              3.21393
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 800,
+            "delta": -0.0475,
+            "ci95": [
+              -0.07526,
+              -0.01974
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 800,
+            "delta": -0.5825,
+            "ci95": [
+              -6.61838,
+              5.45338
+            ]
+          },
+          "holderRisk": {
+            "n": 800,
+            "delta": 0.02125,
+            "ci95": [
+              -0.0059,
+              0.0484
+            ]
+          },
+          "otherSlowTime": {
+            "n": 800,
+            "delta": -0.79,
+            "ci95": [
+              -5.37068,
+              3.79068
+            ]
+          }
+        }
+      },
+      "fast": {
+        "n": 800,
+        "wins": 394,
+        "catWin": 0.4925,
+        "ci95": [
+          0.45797,
+          0.5271
+        ],
+        "meanCaptures": 3.1975,
+        "meanDuration": 313.495,
+        "roundsWithCapture": 792,
+        "meanFirstIfCaptured": 87.70455,
+        "cohorts": {
+          "cat2": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 313.495,
+            "catches": 2.52875,
+            "caughtSomeone": 0.96875,
+            "income": 5.8125,
+            "spend": 5.54125,
+            "uses": 2.15875
+          },
+          "cat0": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 313.495,
+            "catches": 0.66875,
+            "caughtSomeone": 0.5275,
+            "income": 5.8125,
+            "spend": 5.55875,
+            "uses": 2.13
+          },
+          "mouse1": {
+            "n": 1600,
+            "risk": 0.54625,
+            "earlyRisk": 0.12063,
+            "time": 249.5975,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.39125,
+            "spend": 4.82375,
+            "uses": 1.83125
+          },
+          "mouse0": {
+            "n": 1600,
+            "risk": 0.73438,
+            "earlyRisk": 0.2675,
+            "time": 200.50125,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.05125,
+            "spend": 4.27375,
+            "uses": 1.58188
+          },
+          "mouse2": {
+            "n": 1600,
+            "risk": 0.31813,
+            "earlyRisk": 0.07313,
+            "time": 278.59625,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.58438,
+            "spend": 3.23313,
+            "uses": 1.21188
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 1600,
+            "bought": 1600,
+            "uses": 3431,
+            "tiers": [
+              1951,
+              942,
+              538
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 49134,
+            "changedTeamTargetSecondsPerCast": 14.32061
+          },
+          "cloak": {
+            "equipped": 4000,
+            "bought": 3979,
+            "uses": 7033,
+            "tiers": [
+              3728,
+              2043,
+              1262
+            ],
+            "useRate": 0.99475,
+            "changedTeamTargetSeconds": 139778,
+            "changedTeamTargetSecondsPerCast": 19.87459
+          },
+          "gold": {
+            "equipped": 800,
+            "bought": 367,
+            "uses": 367,
+            "tiers": [
+              120,
+              132,
+              115
+            ],
+            "useRate": 0.45875,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 70,
+        "delta": {
+          "catWin": {
+            "n": 800,
+            "delta": -0.01,
+            "ci95": [
+              -0.03426,
+              0.01426
+            ]
+          },
+          "slowRisk": {
+            "n": 800,
+            "delta": 0.00438,
+            "ci95": [
+              -0.00986,
+              0.01861
+            ]
+          },
+          "fastRisk": {
+            "n": 800,
+            "delta": -0.03375,
+            "ci95": [
+              -0.05057,
+              -0.01693
+            ]
+          },
+          "riskGap": {
+            "n": 800,
+            "delta": 0.03813,
+            "ci95": [
+              0.01348,
+              0.06277
+            ]
+          },
+          "slowTime": {
+            "n": 800,
+            "delta": 2.16375,
+            "ci95": [
+              -0.42567,
+              4.75317
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 800,
+            "delta": -0.01875,
+            "ci95": [
+              -0.04105,
+              0.00355
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 800,
+            "delta": 15.115,
+            "ci95": [
+              9.91053,
+              20.31947
+            ]
+          },
+          "holderRisk": {
+            "n": 800,
+            "delta": -0.06375,
+            "ci95": [
+              -0.08967,
+              -0.03783
+            ]
+          },
+          "otherSlowTime": {
+            "n": 800,
+            "delta": 2.16375,
+            "ci95": [
+              -0.42567,
+              4.75317
+            ]
+          }
+        }
+      }
+    },
+    "standard": {
+      "base": {
+        "n": 800,
+        "wins": 84,
+        "catWin": 0.105,
+        "ci95": [
+          0.08561,
+          0.12816
+        ],
+        "meanCaptures": 2.10375,
+        "meanDuration": 353.26,
+        "roundsWithCapture": 747,
+        "meanFirstIfCaptured": 104.78983,
+        "cohorts": {
+          "cat2": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 353.26,
+            "catches": 1.835,
+            "caughtSomeone": 0.90875,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "cat0": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 353.26,
+            "catches": 0.26875,
+            "caughtSomeone": 0.2425,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse1": {
+            "n": 1600,
+            "risk": 0.32063,
+            "earlyRisk": 0.04375,
+            "time": 308.85375,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse0": {
+            "n": 1600,
+            "risk": 0.58125,
+            "earlyRisk": 0.24875,
+            "time": 235.40375,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          },
+          "mouse2": {
+            "n": 1600,
+            "risk": 0.15,
+            "earlyRisk": 0.025,
+            "time": 331.995,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 0,
+            "spend": 0,
+            "uses": 0
+          }
+        },
+        "kits": {},
+        "protectedMice": 0,
+        "delta": {
+          "catWin": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowRisk": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "fastRisk": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "riskGap": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowTime": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "two": {
+        "n": 800,
+        "wins": 65,
+        "catWin": 0.08125,
+        "ci95": [
+          0.06426,
+          0.10224
+        ],
+        "meanCaptures": 1.97,
+        "meanDuration": 354.0875,
+        "roundsWithCapture": 746,
+        "meanFirstIfCaptured": 119.06166,
+        "cohorts": {
+          "cat2": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 354.0875,
+            "catches": 1.68625,
+            "caughtSomeone": 0.895,
+            "income": 5.9825,
+            "spend": 5.95,
+            "uses": 2.33375
+          },
+          "cat0": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 354.0875,
+            "catches": 0.28375,
+            "caughtSomeone": 0.2525,
+            "income": 5.9825,
+            "spend": 5.9375,
+            "uses": 2.29625
+          },
+          "mouse1": {
+            "n": 1600,
+            "risk": 0.29,
+            "earlyRisk": 0.04625,
+            "time": 310.29625,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.735,
+            "spend": 5.04,
+            "uses": 1.91813
+          },
+          "mouse0": {
+            "n": 1600,
+            "risk": 0.55375,
+            "earlyRisk": 0.20188,
+            "time": 246.59375,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.32625,
+            "spend": 4.57188,
+            "uses": 1.705
+          },
+          "mouse2": {
+            "n": 1600,
+            "risk": 0.14125,
+            "earlyRisk": 0.0225,
+            "time": 334.79125,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.87063,
+            "spend": 5.15188,
+            "uses": 1.96625
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 1600,
+            "bought": 1600,
+            "uses": 3704,
+            "tiers": [
+              2140,
+              1026,
+              538
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 52680,
+            "changedTeamTargetSecondsPerCast": 14.22246
+          },
+          "cloak": {
+            "equipped": 4800,
+            "bought": 4745,
+            "uses": 8943,
+            "tiers": [
+              4733,
+              2684,
+              1526
+            ],
+            "useRate": 0.98854,
+            "changedTeamTargetSeconds": 176378,
+            "changedTeamTargetSecondsPerCast": 19.72246
+          }
+        },
+        "protectedMice": 0,
+        "delta": {
+          "catWin": {
+            "n": 800,
+            "delta": -0.02375,
+            "ci95": [
+              -0.04434,
+              -0.00316
+            ]
+          },
+          "slowRisk": {
+            "n": 800,
+            "delta": -0.0275,
+            "ci95": [
+              -0.05061,
+              -0.00439
+            ]
+          },
+          "fastRisk": {
+            "n": 800,
+            "delta": -0.00875,
+            "ci95": [
+              -0.02581,
+              0.00831
+            ]
+          },
+          "riskGap": {
+            "n": 800,
+            "delta": -0.01875,
+            "ci95": [
+              -0.04819,
+              0.01069
+            ]
+          },
+          "slowTime": {
+            "n": 800,
+            "delta": 11.19,
+            "ci95": [
+              6.44088,
+              15.93912
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 800,
+            "delta": 0.01,
+            "ci95": [
+              -0.01662,
+              0.03662
+            ]
+          }
+        }
+      },
+      "random": {
+        "n": 800,
+        "wins": 53,
+        "catWin": 0.06625,
+        "ci95": [
+          0.051,
+          0.08564
+        ],
+        "meanCaptures": 1.96625,
+        "meanDuration": 355.635,
+        "roundsWithCapture": 748,
+        "meanFirstIfCaptured": 121.53209,
+        "cohorts": {
+          "cat2": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 355.635,
+            "catches": 1.69,
+            "caughtSomeone": 0.8975,
+            "income": 5.9875,
+            "spend": 5.96875,
+            "uses": 2.3425
+          },
+          "cat0": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 355.635,
+            "catches": 0.27625,
+            "caughtSomeone": 0.24875,
+            "income": 5.9875,
+            "spend": 5.95125,
+            "uses": 2.3025
+          },
+          "mouse1": {
+            "n": 1600,
+            "risk": 0.29063,
+            "earlyRisk": 0.04125,
+            "time": 312.1725,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.74688,
+            "spend": 4.32375,
+            "uses": 1.63688
+          },
+          "mouse0": {
+            "n": 1600,
+            "risk": 0.54875,
+            "earlyRisk": 0.2,
+            "time": 249.17875,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.34313,
+            "spend": 4.18938,
+            "uses": 1.55063
+          },
+          "mouse2": {
+            "n": 1600,
+            "risk": 0.14375,
+            "earlyRisk": 0.02188,
+            "time": 335.89,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.87563,
+            "spend": 4.3975,
+            "uses": 1.67688
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 1600,
+            "bought": 1600,
+            "uses": 3716,
+            "tiers": [
+              2150,
+              1028,
+              538
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 52862,
+            "changedTeamTargetSecondsPerCast": 14.22551
+          },
+          "cloak": {
+            "equipped": 4000,
+            "bought": 3945,
+            "uses": 7425,
+            "tiers": [
+              3934,
+              2232,
+              1259
+            ],
+            "useRate": 0.98625,
+            "changedTeamTargetSeconds": 146438,
+            "changedTeamTargetSecondsPerCast": 19.72229
+          },
+          "gold": {
+            "equipped": 800,
+            "bought": 358,
+            "uses": 358,
+            "tiers": [
+              131,
+              113,
+              114
+            ],
+            "useRate": 0.4475,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 107,
+        "delta": {
+          "catWin": {
+            "n": 800,
+            "delta": -0.015,
+            "ci95": [
+              -0.02793,
+              -0.00207
+            ]
+          },
+          "slowRisk": {
+            "n": 800,
+            "delta": -0.005,
+            "ci95": [
+              -0.01808,
+              0.00808
+            ]
+          },
+          "fastRisk": {
+            "n": 800,
+            "delta": 0.0025,
+            "ci95": [
+              -0.00683,
+              0.01183
+            ]
+          },
+          "riskGap": {
+            "n": 800,
+            "delta": -0.0075,
+            "ci95": [
+              -0.02375,
+              0.00875
+            ]
+          },
+          "slowTime": {
+            "n": 800,
+            "delta": 2.585,
+            "ci95": [
+              0.34021,
+              4.82979
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 800,
+            "delta": -0.00375,
+            "ci95": [
+              -0.02019,
+              0.01269
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 800,
+            "delta": 3.8025,
+            "ci95": [
+              -0.63009,
+              8.23509
+            ]
+          },
+          "holderRisk": {
+            "n": 800,
+            "delta": 0.005,
+            "ci95": [
+              -0.0172,
+              0.0272
+            ]
+          },
+          "otherSlowTime": {
+            "n": 800,
+            "delta": 3.1775,
+            "ci95": [
+              0.75706,
+              5.59794
+            ]
+          }
+        }
+      },
+      "slow": {
+        "n": 800,
+        "wins": 64,
+        "catWin": 0.08,
+        "ci95": [
+          0.06315,
+          0.10087
+        ],
+        "meanCaptures": 1.9575,
+        "meanDuration": 354.54,
+        "roundsWithCapture": 742,
+        "meanFirstIfCaptured": 118.85984,
+        "cohorts": {
+          "cat2": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 354.54,
+            "catches": 1.695,
+            "caughtSomeone": 0.895,
+            "income": 5.985,
+            "spend": 5.9575,
+            "uses": 2.3375
+          },
+          "cat0": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 354.54,
+            "catches": 0.2625,
+            "caughtSomeone": 0.22875,
+            "income": 5.985,
+            "spend": 5.9425,
+            "uses": 2.29875
+          },
+          "mouse1": {
+            "n": 1600,
+            "risk": 0.28625,
+            "earlyRisk": 0.04438,
+            "time": 311.1775,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.73938,
+            "spend": 4.99375,
+            "uses": 1.89938
+          },
+          "mouse0": {
+            "n": 1600,
+            "risk": 0.54625,
+            "earlyRisk": 0.2,
+            "time": 249.5775,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.34313,
+            "spend": 3.26188,
+            "uses": 1.17938
+          },
+          "mouse2": {
+            "n": 1600,
+            "risk": 0.14625,
+            "earlyRisk": 0.0225,
+            "time": 335.61375,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.87563,
+            "spend": 5.13688,
+            "uses": 1.96063
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 1600,
+            "bought": 1600,
+            "uses": 3709,
+            "tiers": [
+              2145,
+              1026,
+              538
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 52762,
+            "changedTeamTargetSecondsPerCast": 14.2254
+          },
+          "cloak": {
+            "equipped": 4000,
+            "bought": 3944,
+            "uses": 7545,
+            "tiers": [
+              4024,
+              2246,
+              1275
+            ],
+            "useRate": 0.986,
+            "changedTeamTargetSeconds": 148450,
+            "changedTeamTargetSecondsPerCast": 19.67528
+          },
+          "gold": {
+            "equipped": 800,
+            "bought": 518,
+            "uses": 518,
+            "tiers": [
+              170,
+              190,
+              158
+            ],
+            "useRate": 0.6475,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 204,
+        "delta": {
+          "catWin": {
+            "n": 800,
+            "delta": -0.00125,
+            "ci95": [
+              -0.01445,
+              0.01195
+            ]
+          },
+          "slowRisk": {
+            "n": 800,
+            "delta": -0.0075,
+            "ci95": [
+              -0.02421,
+              0.00921
+            ]
+          },
+          "fastRisk": {
+            "n": 800,
+            "delta": 0.005,
+            "ci95": [
+              -0.00554,
+              0.01554
+            ]
+          },
+          "riskGap": {
+            "n": 800,
+            "delta": -0.0125,
+            "ci95": [
+              -0.03232,
+              0.00732
+            ]
+          },
+          "slowTime": {
+            "n": 800,
+            "delta": 2.98375,
+            "ci95": [
+              -0.45675,
+              6.42425
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 800,
+            "delta": -0.02375,
+            "ci95": [
+              -0.04314,
+              -0.00436
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 800,
+            "delta": 2.4275,
+            "ci95": [
+              -3.35412,
+              8.20912
+            ]
+          },
+          "holderRisk": {
+            "n": 800,
+            "delta": 0.0025,
+            "ci95": [
+              -0.02413,
+              0.02913
+            ]
+          },
+          "otherSlowTime": {
+            "n": 800,
+            "delta": 3.54,
+            "ci95": [
+              -0.37331,
+              7.45331
+            ]
+          }
+        }
+      },
+      "fast": {
+        "n": 800,
+        "wins": 59,
+        "catWin": 0.07375,
+        "ci95": [
+          0.0576,
+          0.09397
+        ],
+        "meanCaptures": 1.97,
+        "meanDuration": 354.49,
+        "roundsWithCapture": 745,
+        "meanFirstIfCaptured": 119.76376,
+        "cohorts": {
+          "cat2": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 354.49,
+            "catches": 1.68875,
+            "caughtSomeone": 0.8975,
+            "income": 5.985,
+            "spend": 5.95625,
+            "uses": 2.33625
+          },
+          "cat0": {
+            "n": 800,
+            "risk": 0,
+            "earlyRisk": 0,
+            "time": 354.49,
+            "catches": 0.28125,
+            "caughtSomeone": 0.24625,
+            "income": 5.985,
+            "spend": 5.94625,
+            "uses": 2.3
+          },
+          "mouse1": {
+            "n": 1600,
+            "risk": 0.29563,
+            "earlyRisk": 0.045,
+            "time": 309.9575,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.73438,
+            "spend": 5.00375,
+            "uses": 1.90125
+          },
+          "mouse0": {
+            "n": 1600,
+            "risk": 0.55125,
+            "earlyRisk": 0.19688,
+            "time": 247.455,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.33563,
+            "spend": 4.585,
+            "uses": 1.70938
+          },
+          "mouse2": {
+            "n": 1600,
+            "risk": 0.13813,
+            "earlyRisk": 0.02188,
+            "time": 335.65625,
+            "catches": 0,
+            "caughtSomeone": 0,
+            "income": 5.87625,
+            "spend": 2.885,
+            "uses": 1.09375
+          }
+        },
+        "kits": {
+          "quiet": {
+            "equipped": 1600,
+            "bought": 1600,
+            "uses": 3709,
+            "tiers": [
+              2143,
+              1028,
+              538
+            ],
+            "useRate": 1,
+            "changedTeamTargetSeconds": 52760,
+            "changedTeamTargetSecondsPerCast": 14.22486
+          },
+          "cloak": {
+            "equipped": 4000,
+            "bought": 3950,
+            "uses": 7343,
+            "tiers": [
+              3874,
+              2215,
+              1254
+            ],
+            "useRate": 0.9875,
+            "changedTeamTargetSeconds": 144844,
+            "changedTeamTargetSecondsPerCast": 19.72545
+          },
+          "gold": {
+            "equipped": 800,
+            "bought": 184,
+            "uses": 184,
+            "tiers": [
+              63,
+              61,
+              60
+            ],
+            "useRate": 0.23,
+            "changedTeamTargetSeconds": null,
+            "changedTeamTargetSecondsPerCast": null
+          }
+        },
+        "protectedMice": 22,
+        "delta": {
+          "catWin": {
+            "n": 800,
+            "delta": -0.0075,
+            "ci95": [
+              -0.01845,
+              0.00345
+            ]
+          },
+          "slowRisk": {
+            "n": 800,
+            "delta": -0.0025,
+            "ci95": [
+              -0.01275,
+              0.00775
+            ]
+          },
+          "fastRisk": {
+            "n": 800,
+            "delta": -0.00312,
+            "ci95": [
+              -0.0136,
+              0.00735
+            ]
+          },
+          "riskGap": {
+            "n": 800,
+            "delta": 0.00063,
+            "ci95": [
+              -0.01393,
+              0.01518
+            ]
+          },
+          "slowTime": {
+            "n": 800,
+            "delta": 0.86125,
+            "ci95": [
+              -0.80252,
+              2.52502
+            ]
+          },
+          "slowCatSuccess": {
+            "n": 800,
+            "delta": -0.00625,
+            "ci95": [
+              -0.02033,
+              0.00783
+            ]
+          }
+        },
+        "seatDelta": {
+          "holderTime": {
+            "n": 800,
+            "delta": 0.83,
+            "ci95": [
+              -2.53335,
+              4.19335
+            ]
+          },
+          "holderRisk": {
+            "n": 800,
+            "delta": 0,
+            "ci95": [
+              -0.01698,
+              0.01698
+            ]
+          },
+          "otherSlowTime": {
+            "n": 800,
+            "delta": 0.86125,
+            "ci95": [
+              -0.80252,
+              2.52502
+            ]
+          }
+        }
+      }
+    }
+  },
+  "simulatedMatches": 28000
+}

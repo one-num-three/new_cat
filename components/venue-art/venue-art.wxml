@@ -2,6 +2,7 @@
  <view class="venueViewport" catchtouchstart="onTouchStart" catchtouchmove="onTouchMove" bindtouchend="onTouchEnd" bindtouchcancel="onTouchCancel">
   <view class="venueScene" style="width:{{fitWidth}}px;height:{{fitHeight}}px" animation="{{imageAnimation}}">
   <image wx:for="{{imageNodes}}" wx:for-item="imageId" wx:key="*this" class="venueImage" style="width:{{fitWidth}}px;height:{{fitHeight}}px" src="{{src}}" mode="aspectFit" data-generation="{{imageId}}" bindload="onImageLoad" binderror="onImageError" aria-label="放大的场地艺术导览，拖动或双指缩放，{{registration?'房间标定，实地待验':osmReference?'OSM参考位置，未经实地核验':'尚未配准，不显示实时位置'}}" />
+   <image wx:if="{{visionMask}}" class="visionShade" src="{{visionMask}}" mode="scaleToFill" aria-hidden="true" />
    <view wx:for="{{boundaryLines}}" wx:key="id" class="venueBoundaryLine" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.width}}px;transform:rotate({{item.angle}}deg)" aria-label="活动范围边界" />
    <view wx:for="{{supplyLines}}" wx:key="id" class="venueBoundaryLine supplyRingLine" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.width}}px;transform:rotate({{item.angle}}deg)" aria-hidden="true" />
    <view wx:for="{{overlayRegions}}" wx:key="id" class="geoRegion" style="left:{{item.x-item.rx}}px;top:{{item.y-item.ry}}px;width:{{2*item.rx}}px;height:{{2*item.ry}}px;transform:rotate({{item.angle}}deg)" aria-label="大致位置区域，不是敌方精确坐标" />

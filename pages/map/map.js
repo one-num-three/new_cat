@@ -1,11 +1,13 @@
 const presentation=require('../../utils/presentation');
 const liveRoom=require('../../utils/room-live').create(require('../../utils/v2'),wx,{setInterval:(f,t)=>setInterval(f,t),clearInterval:id=>clearInterval(id),setTimeout:(f,t)=>setTimeout(f,t),clearTimeout:id=>clearTimeout(id)});
+const fog=require('../../utils/vision-fog');
+const mapCamera=require('../../utils/native-map-camera');
 const mapMarkers=require('../../utils/map-markers');
 const venueCatalog=require('../../utils/venue-catalog');
 const venueResources=require('../../utils/venue-resources');
 const venueGeometry=require('../../utils/venue-boundary');
 const modelResources=require('../../utils/model-resources');
-const api = require('../../utils/v2'); const loc = require('../../utils/location-v2'); const {shouldApply}=require('../../utils/snapshot-v2'); const preview=require('../../utils/dev-preview');
+const api = require('../../utils/v2'); const loc = require('../../utils/location-v2'); const {shouldApply,shouldApplyRoom}=require('../../utils/snapshot-v2'); const preview=require('../../utils/dev-preview');
 const proof=require('../../utils/capture-proof').create(api,wx);
 const captureFlow=require('../../utils/capture-flow').create(api,loc,wx);
 const done = m => m && (m.phase==='FINISHED' || m.phase==='CANCELLED');
@@ -23,46 +25,7 @@ const refPointStyle=p=>{
   if(p.role==='cat')return {tone:'refCat',label:'猫·'+nick+maskTag};
   return {tone:'refMouse',label:'鼠·'+nick+maskTag};
 };
-function fogColors(themeMode){
-  if(themeMode==='night')return {inner:'#22345248',outer:'#1b2b467a'};
-  if(themeMode==='dusk')return {inner:'#dcd6eb40',outer:'#cfc8e06c'};
-  return {inner:'#f2f8fc4d',outer:'#edf5fa8f'};
-}
-function circleRing(lat,lng,dLat,dLng,steps,reverse){
-  const pts=[];
-  for(let i=0;i<=steps;i++){
-    const t=reverse?(1-i/steps):(i/steps);
-    const a=Math.PI/2+t*Math.PI*2;
-    pts.push({latitude:lat+Math.sin(a)*dLat,longitude:lng+Math.cos(a)*dLng});
-  }
-  return pts;
-}
-function buildFogPolygons(lat,lng,radiusM,themeMode){
-  if(!Number.isFinite(lat)||!Number.isFinite(lng)||!Number.isFinite(radiusM)||radiusM<=0)return [];
-  const pad=0.15,cos=Math.max(0.2,Math.cos(lat*Math.PI/180)),featherM=45;
-  const dLatIn=radiusM/111195,dLngIn=radiusM/(111195*cos);
-  const dLatOut=(radiusM+featherM)/111195,dLngOut=(radiusM+featherM)/(111195*cos);
-  const c=fogColors(themeMode);
-  const outerPts=[
-    {latitude:lat+pad,longitude:lng+pad},
-    {latitude:lat-pad,longitude:lng+pad},
-    {latitude:lat-pad,longitude:lng-pad},
-    {latitude:lat+pad,longitude:lng-pad},
-    {latitude:lat+pad,longitude:lng},
-    ...circleRing(lat,lng,dLatOut,dLngOut,36,false),
-    {latitude:lat+pad,longitude:lng},
-    {latitude:lat+pad,longitude:lng+pad}
-  ];
-  const innerPts=[
-    ...circleRing(lat,lng,dLatOut,dLngOut,36,false),
-    ...circleRing(lat,lng,dLatIn,dLngIn,36,true),
-    {latitude:lat+dLatOut,longitude:lng}
-  ];
-  return [
-    {points:outerPts,strokeWidth:0,strokeColor:'#00000000',fillColor:c.outer,_fog:'outer'},
-    {points:innerPts,strokeWidth:0,strokeColor:'#00000000',fillColor:c.inner,_fog:'inner'}
-  ];
-}
+const fogTints={day:'#40596b30',dusk:'#584d7640',night:'#1b2b467a'};
 function buildFogClouds(lat,lng,radiusM){
   const sprite=mapMarkers.sprite('fogCloud');
   if(!sprite||!Number.isFinite(lat)||!Number.isFinite(lng)||!Number.isFinite(radiusM)||radiusM<=0)return [];
@@ -122,20 +85,39 @@ Page({
       }
     }finally{if(this.supplyRequest===request){this.supplyRequest=null;if(!this.unloaded)this.setData({supplyBusy:false});}}
   },
-  focusSupply(){const z=this.data.supply?.zone;if(!z||this.data.offline)return;this.closeDrawer();this.hasCenter=true;this.setData({artMode:false,modelMode:false,followSelf:false,mapScale:17,latitude:z.lat,longitude:z.lng});},
+  focusSupply(){const z=this.data.supply?.zone;if(!z||this.data.offline)return;this.closeDrawer();mapCamera.manual(this);this.hasCenter=true;const target={mapScale:17,latitude:z.lat,longitude:z.lng};this.setData({artMode:false,modelMode:false,...target,...this.nativeFogPatch(this.data.geoData?.vision,this.data.venuePolygons,target)});},
   remeasureVenue() { if(this.active)this.selectComponent('.venueArt')?.remeasure(); },
   onArtProjection(e){const n=e.detail.omittedRegions||0,s=e.detail.source,b=!!e.detail.omittedBoundary;if(this.active&&(n!==this.data.omittedArtRegions||s!==this.data.artReferenceState||b!==this.data.omittedArtBoundary))this.setData({omittedArtRegions:n,omittedArtBoundary:b,artReferenceState:s});},
   onArtCamera(e){if(this.active)this.setData({artCanZoomIn:e.detail.canZoomIn,artCanZoomOut:e.detail.canZoomOut});},
   zoomMapIn(){this.zoomMap(1);},zoomMapOut(){this.zoomMap(-1);},
-  zoomMap(direction){if(this.data.artMode||this.data.modelMode){const c=this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt');if(direction>0)c?.zoomIn();else c?.zoomOut();}else this.setData({mapScale:Math.max(3,Math.min(20,(this.data.mapScale||17)+direction))});},
-  onMapReady(){const key=this.data.match?.id+'/'+this.data.venueMapId;if(!this.active||!this.data.hasSelf||this.initialMapFocus===key)return;const c=this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt');if((this.data.artMode||this.data.modelMode)&&c?.focusSelf())this.initialMapFocus=key;},
+  zoomMap(direction){mapCamera.manual(this);if(this.data.artMode||this.data.modelMode){const c=this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt');if(direction>0)c?.zoomIn();else c?.zoomOut();}else{this.setData({mapScale:Math.max(3,Math.min(20,(this.data.mapScale||17)+direction))});this.refreshNativePixels();}},
+  onMapReady(){const key=this.data.match?.id+'/'+this.data.venueMapId;if(!this.active||this.cameraTouched||!this.data.hasSelf||this.initialMapFocus===key)return;const c=this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt');if((this.data.artMode||this.data.modelMode)&&c?.focusSelf(true))this.initialMapFocus=key;},
+  markManualCamera(){mapCamera.manual(this);},
+  clearNativeFog(){
+    this.nativeFogKey=null;
+    return this.data.nativePolygons?.length?{nativePolygons:[]}:{};
+  },
+  refreshNativePixels(){
+    if(!this.active||this.data.artMode||this.data.modelMode||!this.data.geoData?.vision)return;
+    const patch=this.nativeFogPatch(this.data.geoData.vision,this.data.venuePolygons);
+    if(patch.nativePolygons)this.setData(patch);
+  },
+  nativeFogPatch(vision,boundary=[],camera){
+    const window=vision?fog.nativeWindow({...this.data,...camera}):null;
+    const tint=fogTints[this.data.themeMode]||fogTints.day;
+    const key=JSON.stringify([vision||null,boundary,window,tint]);
+    if(key===this.nativeFogKey)return {};
+    this.nativeFogKey=key;
+    if(!vision&&!boundary.length&&!this.data.nativePolygons?.length)return {};
+    return {nativePolygons:[...fog.nativeFog(vision).map(p=>({...p,fillColor:tint})),...fog.nativePixels(vision,window),...boundary]};
+  },
   tiltModel(){this.selectComponent('.campusModel')?.tilt();},
   useArtMap(){this.selectMapLayer('art');},
-  onResize(e) { this.setData(presentation.resize(e)); },
-  data:{ navHeight:64, statusHeight:20, viewportWidth:390, viewportHeight:844, safeBottom:0, locationSignal:null, trackingText:'',trackingNotice:'',backgroundReady:false,fgTipDismissed:false,captureRetry:false,mapCompatible:true,fontScale:1, themeMode:'day', nightMode:false, roomId:'', match:null, roster:[], events:[], unreadEvents:0, vibeOn:true, meetingGuideText:'', supply:null, supplyBusy:false, supplyError:'', sharedEnemyCount:0, markers:[], circles:[],venuePolygons:[],omittedArtBoundary:false, nearbyCat:false, offline:false, latitude:32.0584,longitude:118.7968, clock:'--:--', clockAlert:'', roleText:'', phaseText:'', pauseReasonText:'', connection:'正在连接', error:'', drawer:false, owner:false, isReferee:false, godView:false, onlineCount:0, totalParticipants:0, canEmergencyControl:false, activeNotice:null, emergencyModalOpen:false, rulingModal:{visible:false,playerId:'',nickname:'',role:'',status:''}, extendSheetOpen:false, extendSheetItems:[{value:2,label:'延长 +2 分钟',hint:'追逐时间加 2 分钟并全员广播'},{value:5,label:'延长 +5 分钟',hint:'追逐时间加 5 分钟并全员广播'}], canManage:false, activeMiceCount:0, capturedMiceCount:0, loading:false, devPreview:false, artMode:true,modelMode:false,layerLoading:false,trayExpanded:true,trayDragging:false,trayDragY:0, drawerTab:'team', drawerClosing:false, codeOpen:false, image:'',seconds:0,codeError:'',hasSelf:false,locationText:'等待定位',mapScale:17,followSelf:true, layerSheetOpen:false, layerOptions:[], confirmModal:{visible:false,action:'',title:'',content:'',confirmText:'确认',confirmTone:'amber'} },
+  onResize(e) { this.setData(presentation.resize(e));this.refreshNativePixels(); },
+  data:{ navHeight:64, statusHeight:20, viewportWidth:390, viewportHeight:844, safeBottom:0, locationSignal:null, trackingText:'',trackingNotice:'',backgroundReady:false,fgTipDismissed:false,captureRetry:false,mapCompatible:true,fontScale:1, themeMode:'day', nightMode:false, roomId:'', match:null, roster:[], events:[], unreadEvents:0, vibeOn:true, meetingGuideText:'', supply:null, supplyBusy:false, supplyError:'', sharedEnemyCount:0, markers:[], circles:[],nativePolygons:[],venuePolygons:[],omittedArtBoundary:false, nearbyCat:false, offline:false, latitude:32.0584,longitude:118.7968, clock:'--:--', clockAlert:'', roleText:'', phaseText:'', pauseReasonText:'', connection:'正在连接', error:'', drawer:false, owner:false, isReferee:false, godView:false, onlineCount:0, totalParticipants:0, canEmergencyControl:false, activeNotice:null, emergencyModalOpen:false, rulingModal:{visible:false,playerId:'',nickname:'',role:'',status:''}, extendSheetOpen:false, extendSheetItems:[{value:2,label:'延长 +2 分钟',hint:'追逐时间加 2 分钟并全员广播'},{value:5,label:'延长 +5 分钟',hint:'追逐时间加 5 分钟并全员广播'}], canManage:false, activeMiceCount:0, capturedMiceCount:0, loading:false, devPreview:false, artMode:true,modelMode:false,layerLoading:false,trayExpanded:true,trayDragging:false,trayDragY:0, drawerTab:'team', drawerClosing:false, codeOpen:false, image:'',seconds:0,codeError:'',hasSelf:false,locationText:'等待定位',mapScale:17, layerSheetOpen:false, layerOptions:[], confirmModal:{visible:false,action:'',title:'',content:'',confirmText:'确认',confirmTone:'amber'} },
   onLoad(o={}) { this.devPreview=preview.accepts(o.devPreview);if(o.devPreview && !this.devPreview){this.previewDenied=true;wx.reLaunch({url:'/pages/index/index'});return;}this.previewCase=o.devPreview;this.previewMapId=this.devPreview&&venueCatalog.get(o.mapId)?o.mapId:venueCatalog.DEFAULT_ID;let vibeOn=true;try{if(typeof wx!=='undefined'&&'getStorageSync' in wx&&wx.getStorageSync('vibeOn')===false)vibeOn=false;}catch{}this.setData({...presentation.metrics(),roomId:this.devPreview?'dev-preview-room':o.roomId || wx.getStorageSync('v2RoomId'),devPreview:this.devPreview,artMode:true,vibeOn}); },
   toggleVibe(){const next=!this.data.vibeOn;this.setData({vibeOn:next});if(!this.devPreview){try{if(typeof wx!=='undefined'&&'setStorageSync' in wx)wx.setStorageSync('vibeOn',next);}catch{}try{if(typeof wx!=='undefined'&&typeof wx.showToast==='function')wx.showToast({title:next?'已开启震动提醒':'已关闭震动提醒',icon:'none',duration:1400});}catch{}}if(next)tapHaptic('medium');},
-  toggleNightMode(){tapHaptic();const cur=this.data.themeMode||(this.data.nightMode?'night':'day');const next=cur==='day'?'dusk':cur==='dusk'?'night':'day';const patch={themeMode:next,nightMode:next!=='day'};if(Array.isArray(this.data.venuePolygons)&&this.data.venuePolygons.some(p=>p._fog)){const c=fogColors(next);patch.venuePolygons=this.data.venuePolygons.map(p=>p._fog==='inner'?{...p,fillColor:c.inner}:p._fog?{...p,fillColor:c.outer}:p);}this.setData(patch);try{if(typeof wx!=='undefined'&&'setStorageSync' in wx)wx.setStorageSync('sdvTheme',next);}catch{}},
+  toggleNightMode(){tapHaptic();const cur=this.data.themeMode||(this.data.nightMode?'night':'day');const next=cur==='day'?'dusk':cur==='dusk'?'night':'day';const patch={themeMode:next,nightMode:next!=='day'};this.setData(patch,()=>this.refreshNativePixels());try{if(typeof wx!=='undefined'&&'setStorageSync' in wx)wx.setStorageSync('sdvTheme',next);}catch{}},
   clearError(){this.errorExpiresAt=0;if(this.data.error)this.setData({error:''});},
   setTransientError(msg){this.errorExpiresAt=Date.now()+4500;this.setData({error:msg});},
   onShow() { if(this.previewDenied)return;if(this._resourceHide){this._resourceHide=false;return;}this.active=true;this.backgroundTracking=false;this.fetching=false;this.lifecycle=(this.lifecycle||0)+1;if(this.data.loading||this.data.supplyBusy)this.setData({loading:false,supplyBusy:false});try{if(typeof wx!=='undefined'&&'getStorageSync' in wx){const raw=wx.getStorageSync('sdvTheme'),mode=raw==='night'||raw==='dusk'?raw:'day',n=mode!=='day';if(mode!==this.data.themeMode||n!==!!this.data.nightMode)this.setData({themeMode:mode,nightMode:n});}}catch{}if(!this._onNetChange&&!this.devPreview&&typeof wx!=='undefined'&&typeof wx.onNetworkStatusChange==='function'){this._onNetChange=res=>{if(res?.isConnected&&this.active&&!this.devPreview){this.reconnectAttempt=0;this.poll();if(!this.socketOpen)this.startSocket();}};wx.onNetworkStatusChange(this._onNetChange);}if(this.devPreview){this.lastSnapshot=null;this.apply(preview.mapSnapshot(this.previewCase,'dev-preview-me',this.previewMapId));if(this.previewCase==='offline')this.setOffline('', '重连中');else this.setData({connection:'界面预览'});return;}if(loc.status){const state=loc.status();this.locationRunning=state.running&&state.roomId===this.data.roomId&&state.matchId===this.data.match?.id;this.onTrackingStatus(this.locationRunning?state:{running:false,mode:'off',backgroundReady:false,notice:state.notice||''});}this.reconnectAttempt=0;if(this.socketOpen&&typeof this.socket?.send==='function'){try{this.socket.send({data:'PING',fail:()=>this.socketDropped(this.socket)});}catch{this.socketDropped(this.socket);}} this.poll(); if(!this.socketOpen)this.startPolling(); this.startSocket(); clearInterval(this.clockTimer); this.clockTimer=setInterval(()=>this.updateClock(),1000); },
@@ -169,7 +151,7 @@ Page({
   startSocket:liveRoom.startSocket,socketDropped:liveRoom.socketDropped,scheduleReconnect:liveRoom.scheduleReconnect,
   receiveSnapshot(s){if(this.active)this.apply(s);else if(this.backgroundTracking){loc.syncMatch?.(s);if(!loc.canBackground?.(this.data.roomId,this.data.match?.id))this.cleanup();}},
   async poll() { if(!this.active || this.fetching) return;const run=this.pollSerial=(this.pollSerial||0)+1; this.fetching=true; try { const s=await api.room(this.data.roomId);if(this.active&&run===this.pollSerial){this._reauthTried=false;this.apply(s);} } catch(e) {if(run!==this.pollSerial)return; if(this.active && e.code==='UNAUTHENTICATED'){if(!this.devPreview&&!this._reauthTried&&typeof api.session==='function'){this._reauthTried=true;try{await api.session();const s=await api.room(this.data.roomId);if(this.active&&run===this.pollSerial){this._reauthTried=false;this.apply(s);if(!this.socketOpen)this.startSocket();}return;}catch{}}this.cleanup();this.setOffline(e.message,'身份失效');}else if(this.active && e.code==='NOT_MEMBER'){this.cleanup();this.setOffline(e.message,'身份失效');}else if(this.active && this.data.offline && this.socketOpen){this.startPolling();}else if(this.active && !this.socketOpen){if(this.locationRunning){loc.stop();this.locationRunning=false;}if(!this.data.offline)this.setOffline('状态暂不可用：'+e.message,'重连中');} } finally {if(run===this.pollSerial)this.fetching=false; } },
-  setOffline(error,connection='重连中'){this.captureFeedback=null;this.closeCode();this.setData({...presentation.project({match:this.data.match,roster:this.data.roster,owner:this.data.owner,isReferee:this.data.isReferee,venue:{mapId:this.data.venueMapId||venueCatalog.DEFAULT_ID}},true),offline:true,...(this.data.drawerTab==='supply'?{drawerTab:'team'}:{}),connection,error,clock:'--:--',clockAlert:'',supply:null,supplyError:'',markers:[],circles:[],venuePolygons:[],geoData:{points:[],regions:[]},nearbyCat:false,sharedEnemyCount:0,hasSelf:false,meetingGuideText:'',locationText:'等待重连 · 位置已隐藏',locationSignal:presentation.locationSignal(null,{offline:true}),canEmergencyControl:false,emergencyModalOpen:false,'rulingModal.visible':false});},
+  setOffline(error,connection='重连中'){this.cameraRevision=(this.cameraRevision||0)+1;this.nativeFogKey=null;this.captureFeedback=null;this.closeCode();this.setData({...presentation.project({match:this.data.match,roster:this.data.roster,owner:this.data.owner,isReferee:this.data.isReferee,venue:{mapId:this.data.venueMapId||venueCatalog.DEFAULT_ID}},true),offline:true,...(this.data.drawerTab==='supply'?{drawerTab:'team'}:{}),connection,error,clock:'--:--',clockAlert:'',supply:null,supplyError:'',markers:[],circles:[],nativePolygons:[],venuePolygons:[],geoData:{points:[],regions:[]},nearbyCat:false,sharedEnemyCount:0,hasSelf:false,meetingGuideText:'',locationText:'等待重连 · 位置已隐藏',locationSignal:presentation.locationSignal(null,{offline:true}),canEmergencyControl:false,emergencyModalOpen:false,'rulingModal.visible':false});},
   processNotices(s){
     const list=Array.isArray(s.notices)?s.notices:[];
     if(!list.length)return;
@@ -199,13 +181,13 @@ Page({
   syncSteps(){return require('../../utils/organizer-player').syncSteps(this,true);},
   sendOrganizerSos(){return require('../../utils/organizer-player').sos(this,uuid);},
   apply(s) {
-    if(!this.active || s?.viewerId&&s.viewerId!==wx.getStorageSync('v2UserId') || !shouldApply(this.lastSnapshot,s)) return;
+    if(!this.active || (!this.devPreview&&s?.roomId&&this.data.roomId&&s.roomId!==this.data.roomId) || s?.viewerId&&s.viewerId!==wx.getStorageSync('v2UserId') || !(s?.match?shouldApply:shouldApplyRoom)(this.lastSnapshot,s)) return;
     if(!this.devPreview)loc.syncMatch?.(s);
     if(s?.match?.id&&this._stepMatch===s.match.id)require('../../utils/organizer-player').syncSteps(this);
-    if(!s.match){this.closeCode();syncKeepAwake(this,false);if(this.locationRunning&&!this.devPreview)loc.stop();this.locationRunning=false;this.setData({supply:null,supplyError:'',markers:[],circles:[],venuePolygons:[],hasSelf:false,meetingGuideText:'',clockAlert:'',mapCalibration:null,geoData:{points:[],regions:[]},match:null,nearbyCat:false,sharedEnemyCount:0,error:'活动尚未开始，请返回准备房间',canScan:false,canShowCode:false,canResume:false,canReplay:false,canEmergencyControl:false});return;}
-    if(this.data.match?.id && this.data.match.id!==s.match.id)this.closeCode();
-    if(this.data.match?.id!==s.match.id){this.supplyRetry=null;this.supplyRequest=null;this.setData({supplyBusy:false,supplyError:''});this.localQuality=null;this.snapshotQuality=null;this.seenEventSeq=null;this.lastNoticeSeq=null;this.lastVibeAlert='';this.lastTickAlertSec=-1;this.errorExpiresAt=0;}
-    this.lastSnapshot={viewerId:s.viewerId,version:s.version,serverTime:s.serverTime,match:{id:s.match.id}};
+    if(!s.match){this.lastSnapshot={roomId:s.roomId,viewerId:s.viewerId,version:s.version,serverTime:s.serverTime};this.nativeFogKey=null;this.closeCode();syncKeepAwake(this,false);if(this.locationRunning&&!this.devPreview)loc.stop();this.locationRunning=false;this.setData({supply:null,supplyError:'',markers:[],circles:[],nativePolygons:[],venuePolygons:[],hasSelf:false,meetingGuideText:'',clockAlert:'',mapCalibration:null,geoData:{points:[],regions:[]},match:null,nearbyCat:false,sharedEnemyCount:0,error:'活动尚未开始，请返回准备房间',canScan:false,canShowCode:false,canResume:false,canReplay:false,canEmergencyControl:false});return;}
+    if(this.data.match?.id && this.data.match.id!==s.match.id){this.closeCode();this.cameraTouched=false;}
+    if(this.data.match?.id!==s.match.id){this.cameraRevision=(this.cameraRevision||0)+1;this.hasCenter=false;this.initialMapFocus=null;this.nativeFogKey=null;this.supplyRetry=null;this.supplyRequest=null;this.setData({supplyBusy:false,supplyError:''});this.localQuality=null;this.snapshotQuality=null;this.seenEventSeq=null;this.lastNoticeSeq=null;this.lastVibeAlert='';this.lastTickAlertSec=-1;this.errorExpiresAt=0;}
+    this.lastSnapshot={roomId:s.roomId,viewerId:s.viewerId,version:s.version,serverTime:s.serverTime,match:{id:s.match.id}};
     const m=s.match,isReferee=!!s.isReferee,godView=!!(isReferee&&s.godView),myId=this.devPreview?'dev-preview-me':wx.getStorageSync('v2UserId'),visible=Array.isArray(s.visiblePositions)?s.visiblePositions:[],mine=isReferee?null:visible.find(p=>p.id===myId);
     if(this.qualityViewer!==myId){this.qualityViewer=myId;this.localQuality=null;this.snapshotQuality=null;}
     if(mine&&Number.isFinite(mine.receivedAt)&&Number.isFinite(s.serverTime))this.snapshotQuality={accuracy:mine.accuracy,at:Date.now()-Math.max(0,s.serverTime-mine.receivedAt),issue:'',accepted:true};
@@ -227,22 +209,21 @@ Page({
     if(!s.venue.boundary&&Number.isFinite(s.venue.radiusM))circles.unshift({latitude:s.venue.lat,longitude:s.venue.lng,radius:s.venue.radiusM,color:'#3F8634CC',fillColor:'#7AC45C20',strokeWidth:2});
     const venuePolygons=s.venue.boundary?[{points:s.venue.boundary.map(p=>({latitude:p.lat,longitude:p.lng})),strokeWidth:3,strokeColor:'#3F8634',fillColor:'#7AC45C26'}]:[];
     const hasSelf=!isReferee && !!mine && m.myStatus==='active' && !done(m);
-    if(!isReferee && hasSelf && m.vision && !done(m)){
-      const rangeM=m.myRole==='cat'?m.vision.catM:m.vision.mouseM;
-      if(Number.isFinite(rangeM)&&rangeM>0){
-        circles.push({latitude:mine.lat,longitude:mine.lng,radius:rangeM,color:m.myRole==='cat'?'#E87F2480':'#4A943B80',fillColor:'#00000000',strokeWidth:2});
-        const fogs=buildFogPolygons(mine.lat,mine.lng,rangeM,this.data.themeMode);
-        if(fogs.length)venuePolygons.push(...fogs);
-        const clouds=buildFogClouds(mine.lat,mine.lng,rangeM);
-        if(clouds.length)markers.push(...clouds);
-      }
+    const vision=isReferee?null:fog.coverage(s,myId);
+    if(vision?.centers.length && mine){
+      const {radiusM,centers}=vision;
+      circles.push({latitude:mine.lat,longitude:mine.lng,radius:radiusM,color:m.myRole==='cat'?'#E87F2480':'#4A943B80',fillColor:'#00000000',strokeWidth:2});
+      const clouds=buildFogClouds(mine.lat,mine.lng,radiusM).filter(cloud=>centers.every(center=>
+        venueGeometry.outsideDistance({...center,radiusM},{lat:cloud.latitude,lng:cloud.longitude})>0));
+      markers.push(...clouds);
     }
     const locationText=isReferee?'裁判上帝视角 · 全场监控':hasSelf?'本人 · '+(Number.isFinite(mine.accuracy)?'精度约'+Math.round(mine.accuracy)+'米':'已定位'):m.myStatus==='joining'?'补入'+(m.myRole==='cat'?'猫队':'鼠队')+' · 正在定位':m.myStatus==='left'?'本场退出 · 仅公开状态':m.myStatus==='captured'?'已核验 · 仅公开位置':m.phase==='PAUSED'?'已暂停 · 等待重新定位':'等待本人定位';
-    const shouldCenter=!this.hasCenter||(!isReferee&&this.data.followSelf);
-    const centerPatch=shouldCenter?{latitude:Number.isFinite(mine?.lat)?mine.lat:s.venue.lat,longitude:Number.isFinite(mine?.lng)?mine.lng:s.venue.lng}:{};
+    const firstCenter=this.hasCenter||this.cameraTouched?{}:{latitude:mine?.lat??s.venue.lat,longitude:mine?.lng??s.venue.lng};
     this.hasCenter=true;
     const pauseReasonText={host:'组织者暂停',referee:'裁判暂停，请原地等待',emergency:'成员紧急暂停',lost_position:'定位或连接失联',outside_venue:'超出活动范围',server_restart:'服务重启，等待重新定位',leave:'有成员退出'}[m.pauseReason] || '等待组织者确认';
-    const image=venueCatalog.get(s.venue.mapId||venueCatalog.DEFAULT_ID),mapCompatible=!!image&&(!s.mapRevision||s.mapRevision===image.sha256);if(!mapCompatible||image?.nativeOnly)this.setData({artMode:false,modelMode:false});
+    const image=venueCatalog.get(s.venue.mapId||venueCatalog.DEFAULT_ID),mapCompatible=!!image&&(!s.mapRevision||s.mapRevision===image.sha256);const requireNative=!mapCompatible||image?.nativeOnly;
+    if(requireNative&&(this.data.artMode||this.data.modelMode))this.setData({artMode:false,modelMode:false});
+    const nativePatch=requireNative||(!this.data.artMode&&!this.data.modelMode)?this.nativeFogPatch(vision,venuePolygons,firstCenter):{};
     const projected=presentation.project(s);if(!projected.canScan||this.captureFeedback?.matchId!==m.id)this.captureFeedback=null;if(!projected.canShowCode)this.closeCode();
     const events=(s.events||[]).map(e=>({...e,timeText:presentation.eventTime(e.at),label:eventLabel(e)}));
     const maxSeq=events.reduce((acc,e)=>Math.max(acc,Number(e.seq)||0),0);
@@ -257,7 +238,7 @@ Page({
     const capturedMiceCount=(projected.mice||[]).filter(p=>p.status==='captured').length;
     const phaseMap={HIDING:'准备阶段',CHASING:'进行中',PAUSED:'已暂停',FINISHED:'已结束',CANCELLED:'已取消'};
     const phaseText=isReferee?(phaseMap[m.phase]||'控场中'):(m.myStatus==='joining'?'正在入场':m.myStatus==='left'?'本场退出':m.myStatus==='captured' && !done(m)?'已核验':phaseMap[m.phase]);
-    this.setData({...projected,organizerRole:s.organizerRole||null,isReferee,canManage,activeMiceCount,capturedMiceCount,godView,onlineCount,totalParticipants,supply,...(!supply&&this.data.drawerTab==='supply'?{drawerTab:'team',supplyError:''}:{}),mouseTeamVision:!!m.settings?.mouseTeamVision,sharedEnemyCount:visible.filter(p=>p.relation==='enemy'&&p.visibility==='team').length,mapCompatible,hasSelf,locationText,meetingGuideText,match:m,roster:s.roster,events,unreadEvents,owner:s.owner,version:s.version,mapCalibration:s.mapCalibration||null,geoData:{supplyZone:supply?.zone||null,boundary:venueGeometry.outline(s.venue),points:geoPoints,regions:(s.intel||[]).map(p=>({lat:p.cellLat,lng:p.cellLng,radiusM:p.radiusM}))},markers,circles,venuePolygons,nearbyCat:!!s.nearbyCat,offline:false,...centerPatch,roleText:isReferee?'裁判控场':(m.myRole==='cat'?'猫队':'鼠队'),phaseText,pauseReasonText,connection:this.socketOpen?'实时连接':'轮询同步',error:this.captureFeedback?.message||''},()=>this.onMapReady());
+    this.setData({...projected,organizerRole:s.organizerRole||null,isReferee,canManage,activeMiceCount,capturedMiceCount,godView,onlineCount,totalParticipants,supply,...(!supply&&this.data.drawerTab==='supply'?{drawerTab:'team',supplyError:''}:{}),mouseTeamVision:!!m.settings?.mouseTeamVision,sharedEnemyCount:visible.filter(p=>p.relation==='enemy'&&p.visibility==='team').length,mapCompatible,hasSelf,locationText,meetingGuideText,match:m,roster:s.roster,events,unreadEvents,owner:s.owner,version:s.version,mapCalibration:s.mapCalibration||null,geoData:{vision,supplyZone:supply?.zone||null,boundary:venueGeometry.outline(s.venue),points:geoPoints,regions:(s.intel||[]).map(p=>({lat:p.cellLat,lng:p.cellLng,radiusM:p.radiusM}))},markers,circles,venuePolygons,nearbyCat:!!s.nearbyCat,offline:false,...firstCenter,...nativePatch,roleText:isReferee?'裁判控场':(m.myRole==='cat'?'猫队':'鼠队'),phaseText,pauseReasonText,connection:this.socketOpen?'实时连接':'轮询同步',error:this.captureFeedback?.message||''},()=>this.onMapReady());
     this.processNotices(s);
     if(!this.devPreview&&this.data.vibeOn){const alertKey=(s.nearbyCat?'near:':'')+m.captured+':'+m.phase;if(this.lastVibeAlert&&this.lastVibeAlert!==alertKey&&((!this.lastVibeNear&&s.nearbyCat)||m.captured>(this.lastVibeCaptured||0)||(m.phase==='PAUSED'&&this.lastVibePhase!=='PAUSED'))){tapHaptic('heavy');}this.lastVibeAlert=alertKey;this.lastVibeNear=!!s.nearbyCat;this.lastVibeCaptured=m.captured;this.lastVibePhase=m.phase;}
     this.serverRemaining=m.remainingMs; this.syncedAt=Date.now(); this.updateClock();
@@ -306,22 +287,19 @@ Page({
   },
   closeLayerSheet(){this.setData({layerSheetOpen:false});},
   onSelectLayer(e){const id=e.detail?.id;this.closeLayerSheet();if(id)this.selectMapLayer(id);},
-  async selectMapLayer(layer){if(venueCatalog.get(this.data.venueMapId)?.nativeOnly&&layer!=='native')return;if(!['art','native','model'].includes(layer)||this.data.layerLoading)return;const id=this.data.venueMapId;if(layer!=='native'&&this.data.mapCompatible===false){this.setTransientError('地图版本不一致，请更新小程序；当前使用实时地图');return;}if(layer==='model'&&id!=='seu-jiulonghu-v1')return;if(layer!=='model'){this.initialMapFocus=null;this.setData({artMode:layer==='art',modelMode:false,error:''});return;}this.setData({layerLoading:true,error:''});try{if(layer==='model')await modelResources.ensure();if(this.unloaded||this.data.venueMapId!==id)return;this.initialMapFocus=null;this.setData({artMode:layer==='art',modelMode:layer==='model'});}catch(e){if(this.active)this.setTransientError(e.message);}finally{if(!this.unloaded)this.setData({layerLoading:false});}},
+  async selectMapLayer(layer){if(venueCatalog.get(this.data.venueMapId)?.nativeOnly&&layer!=='native')return;if(!['art','native','model'].includes(layer)||this.data.layerLoading)return;const id=this.data.venueMapId;if(layer!=='native'&&this.data.mapCompatible===false){this.setTransientError('地图版本不一致，请更新小程序；当前使用实时地图');return;}if(layer==='model'&&id!=='seu-jiulonghu-v1')return;if(layer!=='model'){this.cameraRevision=(this.cameraRevision||0)+1;this.setData({artMode:layer==='art',modelMode:false,error:'',...(layer==='native'?this.nativeFogPatch(this.data.geoData?.vision,this.data.venuePolygons):this.clearNativeFog())});return;}this.setData({layerLoading:true,error:''});try{if(layer==='model')await modelResources.ensure();if(this.unloaded||this.data.venueMapId!==id)return;this.cameraRevision=(this.cameraRevision||0)+1;this.setData({artMode:layer==='art',modelMode:layer==='model',...this.clearNativeFog()});}catch(e){if(this.active)this.setTransientError(e.message);}finally{if(!this.unloaded)this.setData({layerLoading:false});}},
   openVenue() { if(this.data.devPreview)wx.navigateTo({url:'/pages/venue/venue?mapId='+encodeURIComponent(this.data.venueMapId||venueCatalog.DEFAULT_ID)}); },
   locateSelf(){
-    tapHaptic();
-    const recenter=(lat,lng)=>{try{if(typeof wx!=='undefined'&&typeof wx.createMapContext==='function')wx.createMapContext('gameMap',this)?.moveToLocation?.({latitude:lat,longitude:lng});}catch{}};
     if(this.data.isReferee){
-      if(this.data.artMode||this.data.modelMode){this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt')?.reset?.();this.clearError();return;}
-      const v=this.venueCenter||this.data.geoData?.points?.find(p=>p.tone==='venue');
-      if(v&&Number.isFinite(v.lat)&&Number.isFinite(v.lng)){this.setData({latitude:v.lat,longitude:v.lng,mapScale:16,followSelf:false});recenter(v.lat,v.lng);}
+      tapHaptic();
+      if(this.data.artMode||this.data.modelMode){
+        mapCamera.manual(this);
+        this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt')?.reset?.();
+      }else if(this.venueCenter)mapCamera.locate(this,this.venueCenter,'gameMap',wx);
       return;
     }
-    if(!this.data.hasSelf){this.setTransientError(this.data.offline?'连接恢复后可重新定位':'尚无可用的本人位置，请检查定位权限并等待同步');return;}
-    if(this.data.artMode||this.data.modelMode){if(!this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt')?.focusSelf())this.setTransientError('本人位置超出此图参考或地图尚未就绪，请切换实时地图。');else this.clearError();return;}
-    const p=this.data.geoData.points.find(p=>p.tone==='self');if(p){this.setData({latitude:p.lat,longitude:p.lng,mapScale:17,followSelf:true});recenter(p.lat,p.lng);}
-  },
-  onMapRegion(e){const cause=e.causedBy||e.detail?.causedBy||'';if(cause==='drag'||cause==='gesture'||cause==='scale'||(e.type==='begin'&&cause!=='update')){if(this.data.followSelf)this.setData({followSelf:false});}if(e.type==='end' && Number.isFinite(e.detail?.scale))this.setData({mapScale:e.detail.scale});},
+    tapHaptic();if(!this.data.hasSelf){this.setTransientError(this.data.offline?'连接恢复后可重新定位':'尚无可用的本人位置，请检查定位权限并等待同步');return;}if(this.data.artMode||this.data.modelMode){mapCamera.manual(this);if(!this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt')?.focusSelf())this.setTransientError('本人位置超出此图参考或地图尚未就绪，请切换实时地图。');else this.clearError();return;}const p=this.data.geoData.points.find(p=>p.tone==='self');if(p)mapCamera.locate(this,p,'gameMap',wx);},
+  onMapRegion(e){mapCamera.recordGesture(this,e,'gameMap',wx);},
   ignoreTouch() {},
   showCode() {
     if(!this.data.canShowCode || this.data.offline || this.data.codeOpen)return;
