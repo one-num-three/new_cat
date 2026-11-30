@@ -59,7 +59,7 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
     if(state.match&&!['FINISHED','CANCELLED'].includes(state.match.phase))throw Error('IN_PROGRESS');
     for(const b of r.bots){await upload(r,b,false,Date.now());await send(r,'/ready','POST',{ready:true},b.user);}
     const started=await send(r,'/start','POST',{});
-    r.matchId=started.match.id;r.startAt=Date.now();r.lastCapture=0;r.lastUse=0;r.completed=false;
+    r.matchId=started.match.id;r.startAt=Date.now();r.lastWalkAt=r.startAt;r.lastCapture=0;r.lastUse=0;r.completed=false;
     for(const b of r.bots){b.stepAt=0;b.steps=0;b.walked=0;}
     return {id:r.id,matchId:r.matchId};
   }
@@ -91,13 +91,23 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
     if(!phase||['FINISHED','CANCELLED'].includes(phase)){r.completed=true;return;}
     r.matchId=snap.match.id;
     r.paused=phase==='PAUSED';
-    const elapsed=(Date.now()-r.startAt)/1000;
+    const now=Date.now(),dt=Math.min(3,Math.max(0,(now-r.lastWalkAt)/1000));
+    r.lastWalkAt=now;
+    const active=new Map(snap.roster.filter(p=>p.status==='active').map(p=>[p.id,p.role]));
+    const neighbours=r.bots.filter(b=>active.has(b.user.id)&&!(b.offlineUntil>now)).map(b=>({x:b.x,y:b.y,role:active.get(b.user.id)}));
     for(const b of r.bots){
-      if(b.offlineUntil>Date.now())continue;
-      if(!snap.roster.some(p=>p.id===b.user.id&&p.status==='active'))continue;
+      const role=active.get(b.user.id);
+      if(!role||b.offlineUntil>now)continue;
       if(phase!=='PAUSED'){
-        const n=b.walk(elapsed);
-        b.walked+=Math.hypot(n.x-b.x,n.y-b.y);b.steps=Math.floor(b.walked/.72);b.x=n.x;b.y=n.y;
+        let closest=null,range=role==='cat'?52:17;
+        for(const other of neighbours){
+          if(other.role===role)continue;
+          const d=Math.hypot(other.x-b.x,other.y-b.y);
+          if(d<range){range=d;closest=other;}
+        }
+        const intent=closest&&role==='mouse'?{x:2*b.x-closest.x,y:2*b.y-closest.y}:closest;
+        const next=b.walker.advance(dt,intent);
+        b.walked+=next.metres;b.steps=Math.floor(b.walked/.72);b.x=next.x;b.y=next.y;
       }
       await upload(r,b,true,Date.now());
     }
@@ -122,11 +132,11 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
       const created=(await call('/api/v2/rooms','POST',{total,cats,mice,target:mice,activityName:j?'九龙湖校园赛':'湖畔追逐赛',chaseMinutes:minutes,venue:{...venue,confirmed:true},nickname:names[0]},host)).data;
       const r={id:created.roomId,code:created.code,label:j?'九龙湖校园场':'玄武湖公园场',venue,bots:[]};
       rooms.push(r);
-      const walks=require('./walking-routes.cjs').routesFor(venue,total);
+      const walkers=require('./walking-routes.cjs').walkersFor(venue,total,r.id);
       for(let i=0;i<total;i++){
-        const user=i?await createUser():host,name=i&&j?'校场'+names[i]:names[i],p=walks[i](0);
+        const user=i?await createUser():host,name=i&&j?'校场'+names[i]:names[i],p=walkers[i].position;
         if(i)await send(r,'/join','POST',{nickname:name},user);
-        r.bots.push({user,name,...p,walk:walks[i],seq:0,steps:0,walked:0,stepAt:0,accuracy:[4,8,12,22,9,32,6,17][i%8]});
+        r.bots.push({user,name,...p,walker:walkers[i],seq:0,steps:0,walked:0,stepAt:0,accuracy:[4,8,12,22,9,32,6,17][i%8]});
       }
       await upload(r,r.bots[0],false,Date.now());
       let state=await send(r,'','GET');

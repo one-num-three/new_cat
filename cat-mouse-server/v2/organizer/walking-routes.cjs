@@ -1,57 +1,177 @@
 'use strict';
-const path=require('node:path');
-const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function at(route,d){
- const n=route.length,t=Math.max(0,Math.min(n,d));
- for(let i=1;i<route.points.length;i++){
-   if(t>route.cumulative[i])continue;
-   const a=route.points[i-1],b=route.points[i],f=(t-route.cumulative[i-1])/(route.cumulative[i]-route.cumulative[i-1]);
-   return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};
- }
- return route.points.at(-1);
+
+const path = require('node:path');
+const {createHash} = require('node:crypto');
+
+const TAU = 2 * Math.PI;
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const between = (random, low, high) => low + random() * (high - low);
+const angleTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const towards = (p, heading, metres) => ({
+  x: p.x + Math.cos(heading) * metres, y: p.y + Math.sin(heading) * metres
+});
+
+function randomFor(seed) {
+  let value = createHash('sha256').update(seed).digest().readUInt32LE();
+  return () => {
+    value = (Math.imul(1664525, value) + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
 }
-function route(points){
- const cumulative=[0];for(let i=1;i<points.length;i++)cumulative.push(cumulative[i-1]+distance(points[i-1],points[i]));
- return {points,cumulative,length:cumulative.at(-1)};
+
+function insideRing(p, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i], b = ring[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x) inside = !inside;
+  }
+  return inside;
 }
-function routesFor(venue,n){
- const geo=require(path.join(__dirname,'web','venues',venue.mapId+'.json')),segments=[];
- const metres=111320*Math.cos(venue.lat*Math.PI/180);
- // 按原步道相邻节点插值，并在活动边界处分段，避免穿过湖面或建筑。
- for(const f of geo.features.filter(f=>f.k==='path'||f.k==='road'))for(const line of f.rings){
-   let segment=[];
-   const finish=()=>{if(segment.length>=2){const r=route(segment);if(r.length>=20)segments.push(r);}segment=[];};
-   for(let j=1;j<line.length;j++){
-     const a=line[j-1],b=line[j],length=Math.hypot((b[0]-a[0])*metres,(b[1]-a[1])*111320),parts=Math.max(1,Math.ceil(length/5));
-     for(let k=j===1?0:1;k<=parts;k++){
-       const x=(a[0]+(b[0]-a[0])*k/parts-venue.lng)*metres,y=(a[1]+(b[1]-a[1])*k/parts-venue.lat)*111320;
-       if(Math.hypot(x,y)>venue.radiusM*.9){finish();continue;}
-       const p={x,y};if(!segment.length||distance(segment.at(-1),p)>.1)segment.push(p);
-     }
-   }finish();
- }
- const samples=segments.flatMap(r=>Array.from({length:Math.max(2,Math.ceil(r.length/18))},(_,i)=>{
-   const d=Math.min(r.length,i*18);return {route:r,offset:d,p:at(r,d)};
- }));
- samples.sort((a,b)=>Math.hypot(a.p.x,a.p.y)-Math.hypot(b.p.x,b.p.y));
- if(!samples.length)throw Error('NO_SIMULATION_PATH');
- const shared=samples[0],picked=[];
- for(let i=0;i<n;i++){
-   let start=shared;
-   if(i>1){
-     let best=-1;
-     for(const candidate of samples){
-       const nearest=Math.min(...picked.map(p=>distance(candidate.p,p)));
-       if(nearest>best){start=candidate;best=nearest;}
-     }
-   }
-   const lo=i<2?Math.max(0,Math.min(start.route.length-26,start.offset-12)):0;
-   const hi=i<2?Math.min(start.route.length,lo+26):start.route.length,span=hi-lo;
-   const phase=i===1?Math.min(hi,lo+19):Math.max(lo,Math.min(hi,start.offset));
-   const speed=1.05+(i%6)*.18;
-   const walk=secs=>{const t=(phase-lo+secs*speed)%(2*span);return at(start.route,lo+(t<span?t:2*span-t));};
-   picked.push(walk(0));picked[picked.length-1].walk=walk;
- }
- return picked.map(p=>p.walk);
+
+function distanceToLine(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const ratio = Math.max(0, Math.min(1, ((p.x-a.x)*dx + (p.y-a.y)*dy)/(dx*dx + dy*dy || 1)));
+  return Math.hypot(p.x-a.x-ratio*dx, p.y-a.y-ratio*dy);
 }
-module.exports={routesFor};
+
+function terrainFor(venue) {
+  const data = require(path.join(__dirname, 'web', 'venues', venue.mapId+'.json'));
+  const east = 111320 * Math.cos(venue.lat*Math.PI/180);
+  const radius = venue.radiusM * .91;
+  const obstacles = [];
+  for (const f of data.features) {
+    if (!['building', 'water', 'wall', 'stream'].includes(f.k)) continue;
+    const rings = f.rings.map(r => r.map(([lng,lat]) => ({x:(lng-venue.lng)*east, y:(lat-venue.lat)*111320})));
+    const pts = rings.flat(), xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    const box = [Math.min(...xs)-1.5,Math.min(...ys)-1.5,Math.max(...xs)+1.5,Math.max(...ys)+1.5];
+    if (box[0] > radius || box[1] > radius || box[2] < -radius || box[3] < -radius) continue;
+    obstacles.push({rings, box, area: f.k==='building'||f.k==='water'});
+  }
+  function allows(p) {
+    if (Math.hypot(p.x,p.y) > radius) return false;
+    for (const {rings,box,area} of obstacles) {
+      if (p.x < box[0] || p.x > box[2] || p.y < box[1] || p.y > box[3]) continue;
+      if (area) {
+        // GeoJSON interior rings include the walkable islands in Xuanwu Lake.
+        if (insideRing(p,rings[0]) && !rings.slice(1).some(ring => insideRing(p,ring))) return false;
+      } else {
+        for (const ring of rings) for (let i=1;i<ring.length;i++) {
+          if (distanceToLine(p,ring[i-1],ring[i]) < 1.5) return false;
+        }
+      }
+    }
+    return true;
+  }
+  return {allows, radius};
+}
+
+function cubic(a, b, c, d, t) {
+  const u = 1-t, w1 = u*u*u, w2 = 3*u*u*t, w3 = 3*u*t*t, w4 = t*t*t;
+  return {x:w1*a.x+w2*b.x+w3*c.x+w4*d.x, y:w1*a.y+w2*b.y+w3*c.y+w4*d.y};
+}
+
+// Each leg starts tangent to the previous leg. The spacing table gives metres of
+// travel independent of render frequency, including on broad, off-road turns.
+function legFrom(start, heading, bearing, length, random, legal) {
+  const end = towards(start,bearing,length);
+  if (!legal(end)) return null;
+  const terminal = bearing + between(random,-.8,.8);
+  const b = towards(start,heading,length*between(random,.27,.42));
+  const c = towards(end,terminal+Math.PI,length*between(random,.22,.4));
+  const count = Math.ceil(length*2);
+  const points = [start], lengths = [0];
+  for(let i=1;i<=count;i++) {
+    const p = cubic(start,b,c,end,i/count);
+    if (!legal(p)) return null;
+    lengths.push(lengths[i-1]+distance(points[i-1],p));
+    points.push(p);
+  }
+  return {points,lengths,total:lengths.at(-1),terminal};
+}
+
+function walker(terrain, start, home, random) {
+  let position = {...start}, heading = random()*TAU, speed = 0;
+  let leg = null, index = 1, travelled = 0, age = 0, rest = 0;
+  let pace = 1.25, stopAfter = false, legs = 0;
+  const normal = between(random,.95,1.6), phase = random()*TAU;
+  const legal = p => terrain.allows(p) && (!home || distance(home,p)<31);
+  function choose(intent) {
+    const aim = intent && random()<.6 ? angleTo(position,intent) : heading;
+    for(let i=0;i<40;i++) {
+      const spread = i<15 ? 1.24 : Math.PI;
+      const turn = between(random,-spread,spread);
+      const bearing = aim+turn;
+      const length = between(random,i<22?13:6,home?30:60);
+      // Tight spaces allow a pedestrian to stop and turn on the spot.
+      const initial = i<28 ? heading : bearing;
+      if (speed>.25 && (i>=28 || Math.abs(angleDiff(bearing,heading))>1.65)) continue;
+      const candidate = legFrom(position,initial,bearing,length,random,legal);
+      if (!candidate) continue;
+      leg=candidate; index=1; travelled=0; legs++;
+      pace = intent ? between(random,1.45,2.35) : normal*between(random,.83,1.17);
+      stopAfter = legs%4===0 || random()<.28;
+      return true;
+    }
+    return false;
+  }
+  function step(dt,intent) {
+    age+=dt;
+    if(rest>0){rest-=dt;speed=0;return 0;}
+    if(!leg && !choose(intent)){speed=0;rest=between(random,.5,1.5);heading+=between(random,-1.3,1.3);return 0;}
+    const remaining = leg.total-travelled;
+    const cruise = pace*(1+.07*Math.sin(age*.44+phase)+.035*Math.sin(age*.15+phase));
+    const target = stopAfter ? Math.min(cruise, Math.sqrt(Math.max(0,2*.85*remaining))) : cruise;
+    speed += Math.max(-.85*dt,Math.min(.78*dt,target-speed));
+    const moved=Math.min(remaining,dt*speed);
+    travelled+=moved;
+    while(index<leg.points.length-1 && leg.lengths[index]<travelled)index++;
+    const a=leg.points[index-1],b=leg.points[index];
+    const mix=(travelled-leg.lengths[index-1])/(leg.lengths[index]-leg.lengths[index-1]||1);
+    position={x:a.x+(b.x-a.x)*mix,y:a.y+(b.y-a.y)*mix};
+    if(remaining-moved<1e-6){
+      heading=leg.terminal;leg=null;
+      if(stopAfter){speed=0;rest=between(random,2,7.5);}
+    }
+    return moved;
+  }
+  return {
+    get position(){return {...position};},
+    advance(seconds,intent) {
+      let moved=0;
+      // Substeps keep turns and acceleration consistent after an uneven server tick.
+      for(let left=Math.min(3,Math.max(0,seconds));left>1e-8;left-=.25) moved+=step(Math.min(.25,left),intent);
+      return {...position,metres:moved};
+    }
+  };
+}
+
+function walkersFor(venue,count,seed) {
+  const terrain=terrainFor(venue),random=randomFor(seed+':spawn'),origin={x:0,y:0};
+  const candidates=[];
+  for(let i=0;i<3600;i++){
+    const p=towards(origin,random()*TAU,Math.sqrt(random())*terrain.radius*.92);
+    if(terrain.allows(p))candidates.push(p);
+  }
+  const byCentre=[...candidates].sort((a,b)=>distance(a,origin)-distance(b,origin));
+  if(byCentre.length<count)throw Error('NO_WALKABLE_GROUND');
+  const meeting=byCentre[0],positions=[meeting];
+  const companion=byCentre.find(p=>distance(p,meeting)>8&&distance(p,meeting)<20);
+  if(count>1)positions.push(companion||meeting);
+  while(positions.length<count){
+    // A few participants naturally start together. The rest use the wider field.
+    const group=positions.length%4===2 && positions.length>3;
+    const pool=group?candidates.filter(p=>{const d=distance(p,positions.at(-1));return d>=9&&d<=23;}):candidates;
+    const source=pool.length?pool:candidates;
+    let picked=null,best=-1;
+    for(let i=0;i<(group?8:30);i++){
+      const p=source[Math.floor(random()*source.length)];
+      const nearest=Math.min(...positions.map(q=>distance(p,q)));
+      if(nearest>best){best=nearest;picked=p;}
+    }
+    positions.push(picked);
+  }
+  return positions.map((p,i)=>walker(terrain,p,i<2?meeting:null,randomFor(seed+':'+i)));
+}
+
+module.exports={walkersFor,terrainFor};
