@@ -156,6 +156,7 @@ test('preparation through two verified QR captures, weighted rule changes, count
   assert.equal(page.match.target,2);assert.equal(page.match.score.mouse,6);
   assert.ok(page.events.some(e=>e.label==='规则第 2 版 · 目标 2，每次抓捕 3 分'));
   assert.ok(page.events.some(e=>e.label==='裁判记录 · 鼠队 +6 分'));
+  assert.match(fs.readFileSync(path.resolve(__dirname,'../../pages/map/map.wxml'),'utf8'), /\{\{event\.label\}\}/);
   assert.ok(wire.events.some(e=>e.kind==='RULE_CHANGE'));assert.ok(wire.events.some(e=>e.kind==='RULING'));
   for(const note of [secretNote,ruleNote])assert.ok(!JSON.stringify(wire).includes(note));
   const board=await f.screen(display.token);checkPublic(board,[...f.members.map(p=>p.id),secretNote,ruleNote,mid,f.room.code,'32.05551']);

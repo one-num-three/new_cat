@@ -7,6 +7,49 @@
 - 从地图进入「主持台」可准备、开局、暂停、恢复、裁决、换规则、授权场外裁判、生成或撤销投屏，并导出赛后报告。授权场外裁判以专用裁判页面进入。投屏链接由主持台生成，投影浏览器只获取公开计分板。
 - 本机或测试服务器在 `cat-mouse-server` 运行 `npm ci`、`npm run organizer:demo`，打开 [双房演练](http://127.0.0.1:4178/rehearsal/)。默认玄武湖 20 人、九龙湖 10 人，各自移动、上报位置。可模拟弱定位、扫码抓捕、使用补给，观察房间切换。远程演练使用独立进程和回环端口，可通过 SSH 本地转发访问，演练数据保存在进程的独立数据库中。
 
+## 2026-11-30 生产交接
+
+[发布 PR #5](https://github.com/one-num-three/new_cat/pull/5) 已合入 `main`。正式 Node 服务运行提交 `286e8ea5f632b572a37436d6f945d399a3b9db63`，生产目录为 `/opt/cat-mouse/release-20261130-organizer-286e8ea5f`。工作台入口已用外网 Chrome 验证，HTML、CSS、JavaScript 均为 200，输入框显示「一次性配对码」。
+
+| 验收项 | 实测结果 |
+| --- | --- |
+| 发布版接口 | 本机组织者、既有裁判与补给 27/27 通过。本机 PostgreSQL 17.12 组织者接口 9/9 通过。 |
+| 目标服务器 | 服务器隔离库和裁判集成检查 13/13 通过，生产备份已恢复到临时库验证。切换前进行中比赛为 0，切换到就绪耗时 2.63 秒，8 张既有业务表的留存行摘要一致。 |
+| 公网网关 | HTTPS 地图、静态资产及就绪接口可读。匿名工作台目录和投屏均为 401。组织者 WS 的 Upgrade 请求已到达 Node 鉴权，匿名握手为 401。生产测试身份接口为 403，演练路径为 404。 |
+| 服务器演练 | 独立实例通过已配对的浏览器订阅实时地图，收到 16 帧房间快照。房间切换 20 → 10 → 20 人，模拟扫码成功后，从被抓记录定位到抓捕点。 |
+| 15 分钟演练 | 真实经过 903.604 秒。改规到所有 20 个玩家最长 977 ms，到主持地图 280 ms，到大屏 870 ms。弱定位 ±76 m 被过滤，保留的上次有效精度为 ±12 m。断线 30.391 秒后恢复，报告核账一致。 |
+| 微信页面 | WCC 已编译 25 个 WXML，WCSC 已编译 34 个 WXSS。内部测试身份及模拟步数只用于演练。真实手机微信登录、运动授权和现场 GPS 仍需真机验收。 |
+
+[脱敏发布回执](organizer-evidence/production-release.json) · [公网登录页截图](organizer-evidence/production-login.png) · [服务器模拟抓捕截图](organizer-evidence/server-practice-map.png) · [实时验证记录](organizer-evidence/map-live.json)
+
+### 网关与回滚
+
+服务器使用 `/etc/nginx/snippets/catmouse.conf`。除通用 HTTP 反代以外，保留玩家的 `/catmouse/api/v2/live`，并将 `/catmouse/api/v2/organizer/live` 精确转发到 `http://127.0.0.1:4000/api/v2/organizer/live`，传递 HTTP/1.1、Upgrade、Connection、原始 Host 和 HTTPS 协议。本仓库的 [Nginx 模板](../scripts/nginx-catmouse.conf) 含完整声明。该主机本次实际监听 443 的 Nginx master 以 HUP 平滑重载，生效前已通过 `nginx -t`。
+
+私有运维回执位于 `/opt/cat-mouse/.stage-organizer-286e8ea5f/deployment.json`，保留 `backup`、`unitBackup`、`previous`、切换计数和健康结果。上版是 `/opt/cat-mouse/release-20261130-referee-supply`。需要回滚时先核对当前运行目录与活动中场次，使用该回执的 `unitBackup` 恢复 `catmouse-api.service`，执行 `systemctl daemon-reload`、`systemctl restart catmouse-api.service` 并核对 `/ready` 与上版能力。网关单独备份在同一暂存目录的 `nginx-before-organizer-ws-*.conf`。应用回滚保留 PostgreSQL 现场数据。
+
+### 服务器模拟房
+
+本次已启动独立的 `catmouse-organizer-rehearsal.service`，监听服务器 `127.0.0.1:4198`，使用内存数据库，90 分钟自动退出。交付电脑当前已连接 [服务器双房演练](http://127.0.0.1:4198/rehearsal/)。地点切换、弱定位、积分、扫码抓捕和道具操作均指向模拟房间。
+
+重新连接时，维护者可在有 SSH 权限的电脑运行以下命令，网页地址始终使用 `127.0.0.1:4198`，方便演练入口校验 Host。
+
+```sh
+ssh -N -L 127.0.0.1:4198:127.0.0.1:4198 <运维账号>@seu-link.fit
+```
+
+临时服务到期后，服务器管理员可按需重新启动。每次启动重新生成两场演练。
+
+```sh
+cd /opt/cat-mouse/release-20261130-organizer-286e8ea5f
+systemd-run --collect --unit=catmouse-organizer-rehearsal \
+  --property=User=catmouse --property=Group=catmouse \
+  --property=NoNewPrivileges=yes --property=PrivateTmp=yes \
+  --property=ProtectSystem=strict --property=ProtectHome=yes \
+  --property=RuntimeMaxSec=5400 --property=WorkingDirectory="$PWD" \
+  /usr/bin/node v2/organizer/map-rehearsal.cjs 4198
+```
+
 ## 服务器接口
 
 HTTPS 基址为 `https://seu-link.fit/catmouse`。表内路径均以该基址为起点。时间戳为 Unix 毫秒，坐标系为 GCJ-02。房间目录的 `id` 是 UUID，`code` 是玩家可读入场码，`matchId` 每轮更新。
