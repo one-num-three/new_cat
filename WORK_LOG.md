@@ -1,6 +1,15 @@
-# 工作记录（更新至 2026-11-29）
+# 工作记录（更新至 2026-11-30）
 
 工程首次检出、调试入口和本轮规则见 [接手指南](cat-mouse-server/HANDOFF.md)。以下按时间保存实施和验证记录。
+
+## 2026-11-30 · 裁判控制台、道具玩法、UI 精简与房主控场更新
+
+- **独立裁判与道具系统（服务端 + 小程序）**：支持独立上帝视角裁判模式、对局道具（`cat-mouse-server/v2/supply-zones.js`）及视野裁剪联动（`masked` 状态隐藏被遮蔽目标）；修复 `pages/room/room.wxss` 大屏（>700px）下 `.venueStepCard` 按钮溢出木框的问题；该基线先前已部署至 `seu-link.fit`（`/opt/cat-mouse/release-20261130-referee-supply`）。
+- **界面精简与星露谷像素主题统一**：修复 `utils/sdv-theme.wxss` 中傍晚（Dusk）模式丢失草地平铺背景纹理的问题；精简首页（`pages/index/index.wxml`）、建房/准备页（`pages/room/room.{wxml,wxss}`）、场地范围页（`field-editor/pages/edit/edit.{wxml,wxss}`）及规则设置页（`room-tools/pages/settings/settings.wxml`），合并重复入口与冗余弹层、统一纯图标工具按钮并放大核心地图区。
+- **地图迷雾、视口交互与底栏可见性**：新增像素云雾纹理 `assets/map-markers-v3/fog-cloud.png` 与双层柔雾多边形 + 8 朵外围迷雾云标记（裁判上帝视角不渲染迷雾）；修复底栏 `.dockBtn` 在原生 `<map>` 上透明不可见的问题并移除重复恢复按钮；修复拖动/缩放地图后 `apply(s)` 强制回中弹回本人位置的问题；震动提醒开关补充 Toast 反馈。
+- **房主延时、参战房主控场、安全预警与名单隐私**：新增 `POST /api/v2/rooms/:id/extend`（60 秒躲藏期锁定，追逐期/由追逐暂停期间支持 `+2/+5` 分钟加时，累计上限 30 分钟）；参战房主可通过 `房主控场` 调用加时、广播（含原地暂停/恢复）、争议裁决及 `退赛并转上帝视角裁判`，同时严格保持 `godView: false`、不泄露敌方坐标；服务端 `location()`/`tick()` 仅向房主与裁判推送越界（>50m）和失联（>20s）私有预警，并支持一键广播边界提醒；普通非房主玩家仅可查看己方全员卡片，敌方战况折叠为数量摘要。
+- **切后台防卡死与静默自动重连**：`pages/map/map.js` 与 `pages/room/room.js` 在 `onShow()` 及 `cleanup()`/`stop()` 时强制重置 `loading`、`supplyBusy`、`readyBusy`、`teamSaving`、`fetching` 状态锁，防止小程序切后台中断请求后按钮死锁；接入 `wx.onNetworkStatusChange`（并在 `onUnload` 注销）以及 `UNAUTHENTICATED` 静默重新建连重试。
+- **本地多人仿真脚本与验证**：新增 `scripts/mock-players.cjs`（已由 `project.config.json` 打包排除）用于本地模拟多玩家加入、分散定位、准备与围栏内移动；按要求停掉全部本地后台进程并恢复 `utils/config.js` 指向 `https://seu-link.fit/catmouse`；本轮合并后复核服务端全量测试与小程序包体预算。注：延长时间、`host_boundary`/`host_signal` 预警与参战房主控场改动尚未重新部署至 `seu-link.fit`，待下轮部署同步。
 
 ## 2026-11-29 · 双队各自共享视野
 
