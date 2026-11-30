@@ -33,4 +33,4 @@ const calloutThemes={
 function sprite(tone){const s=sprites[tone];return s?{...s,anchor:{...s.anchor}}:null;}
 function callout(tone,content,opts={}){const t=calloutThemes[tone]||calloutThemes.venue;return {content:String(content||''),display:opts.display||'ALWAYS',padding:opts.padding??4,borderRadius:opts.borderRadius??3,borderWidth:opts.borderWidth??2,borderColor:t.borderColor,bgColor:t.bgColor,color:t.color,fontSize:opts.fontSize??12,textAlign:'center'};}
 function overlay(point){const s=sprite(point.tone);if(!s)return null;return {...point,sprite:s.iconPath,width:s.width,height:s.height,left:-s.width*s.anchor.x,top:-s.height*s.anchor.y,anchorX:s.anchor.x,anchorY:s.anchor.y};}
-module.exports={sprite,callout,overlay};
+module.exports={sprite,callout,overlay,board:require('./board-pieces'),items:require('./item-effects')};

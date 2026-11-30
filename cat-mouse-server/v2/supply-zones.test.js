@@ -84,6 +84,8 @@ test('tiers charge once, cap inventory, honor chase clock and leave same-team vi
     assert.equal(supply.grant(m,p.id),true);assert.equal(supply.grant(m,p.id),false);
     assert.throws(()=>supply.use(m,{...p,status:'captured'},level,1),/FORBIDDEN/);
     assert.equal(supply.use(m,p,level,0).points,5-level);
+    assert.equal(supply.privateView(m,p,fix(1),1).effectLevel,level);
+    assert.equal(supply.privateView(m,p,fix(1),durations[level-1]*1000).effectLevel,null);
     assert.equal(supply.masked(m,p.id,durations[level-1]*1000-1),true);
     assert.equal(supply.masked(m,p.id,durations[level-1]*1000),false);
     assert.equal(supply.grant(m,p.id),false);

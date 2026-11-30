@@ -10,7 +10,7 @@ const eligible=m=>m&&['HIDING','CHASING','PAUSED'].includes(m.phase)&&['active',
 const status=()=>({running:!!activeRoom,mode,backgroundReady,notice,roomId:activeRoom,matchId:owner?.matchId||null,quality:sameIdentity(owner?.identity)&&quality?{...quality}:null});
 function publish(){owner?.options.onStatus?.(status());}
 const issueOf=e=>e?.code||e?.errMsg||e?.message||'LOCATION_UNAVAILABLE';
-const observation=(p,at=Date.now())=>({accuracy:Number.isFinite(p?.accuracy)?p.accuracy:null,at,sequence:++qualitySequence,issue:'',accepted:null});
+const observation=(p,at=Date.now())=>({accuracy:Number.isFinite(p?.accuracy)?p.accuracy:null,at,heading:Number.isFinite(p?.direction)&&p.direction>=0&&p.direction<360?p.direction:null,sequence:++qualitySequence,issue:'',accepted:null});
 function observed(sample){if(quality&&sample.sequence<quality.sequence)return sample;quality=sample;publish();return sample;}
 function settled(sample,issue='',accepted=false){if(quality!==sample)return;sample.issue=issue;sample.accepted=accepted;publish();}
 function halt(reason){const callback=owner?.options.onStatus;if(owner&&['TRACKING_STOPPED','MATCH_CHANGED','CAPTURED','LEFT_MATCH'].includes(reason))blockedKey=owner.key;stop();callback?.({...status(),reason});}

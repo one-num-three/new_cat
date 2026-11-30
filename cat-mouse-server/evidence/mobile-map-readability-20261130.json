@@ -1,0 +1,63 @@
+{
+  "verifiedLocalDate": "2026-11-30",
+  "scope": "map readability and entrance before integration",
+  "base": "17148457690621dae2f72944cc017b8b157a8725",
+  "environment": "WeChat DevTools on Windows, nine synthetic participants in Jiulonghu; no handset or public deployment",
+  "runtimeSha256": "331db73b6a655378ae26f6cd7e9844108a5c7042c1df52ecb56c298759b0fd07",
+  "rawMainBytes": 1198230,
+  "automated": {
+    "tests": 353,
+    "pass": 352,
+    "fail": 0,
+    "skipped": 1
+  },
+  "localPostgreSQL": {
+    "tests": 5,
+    "pass": 5,
+    "fail": 0,
+    "skipped": 0
+  },
+  "compiler": {
+    "wxml": 29,
+    "wxss": 40
+  },
+  "map": {
+    "nativeMeasuredZooms": [
+      17,
+      17.25,
+      17.5,
+      17.75,
+      18
+    ],
+    "artScaleStart": 2.3529411764705883,
+    "artScaleEnd": 4,
+    "durationSettingMs": 760,
+    "measuredDurationMs": 787,
+    "stoppedOnTouch": true,
+    "threeD": {
+      "status": "ready",
+      "groups": 5,
+      "people": 9
+    },
+    "summaryHeightPx": 34,
+    "simulatorChecks": [
+      "day",
+      "layout",
+      "clusterCycle",
+      "revocation",
+      "dragPersists",
+      "pinch",
+      "small",
+      "hostSwipe",
+      "nonOwner",
+      "unreadCleared",
+      "native",
+      "model",
+      "modelDragPersists",
+      "restoredArt",
+      "offline",
+      "entrance",
+      "nativeEntry"
+    ]
+  }
+}

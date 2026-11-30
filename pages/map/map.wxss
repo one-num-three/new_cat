@@ -1,6 +1,7 @@
 @import "../../utils/pixel-theme.wxss";
 
 .mapPage{
+  --map-tool-frame:var(--sdv-u3);
   position:relative;
   box-sizing:border-box;
   width:var(--vw,100vw);
@@ -12,6 +13,8 @@
 }
 
 .playPage{display:block}
+.motionPreference{position:absolute;width:1px;height:0;overflow:hidden;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.motionPreference{width:0}}
 
 .emptyState{
   margin:28px 18px 0;
@@ -379,13 +382,6 @@ campus-model{display:block;width:100%;height:100%}
   padding:2px 8px;
 }
 
-.hudMainMetrics{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  min-width:0;
-  flex:1 1 auto;
-}
 
 .hudAvatar{display:block;width:28px;height:28px;flex:none;image-rendering:pixelated}
 
@@ -475,22 +471,7 @@ campus-model{display:block;width:100%;height:100%}
   color:#2c6122;
 }
 
-.hostEmergencyRow{
-  width:100%;
-  display:flex;
-  justify-content:flex-end;
-  pointer-events:none;
-}
 
-.emergencyControlBtn{
-  pointer-events:auto;
-  width:auto!important;
-  min-height:36px;
-  padding:3px 10px;
-  gap:5px;
-  filter:drop-shadow(0 3px 0 rgba(27,16,8,.42));
-  font-size:calc(13px * var(--font-scale));
-}
 
 .compactClock{
   flex:none;
@@ -527,30 +508,7 @@ campus-model{display:block;width:100%;height:100%}
   font-variant-numeric:tabular-nums;
 }
 
-.hudGuideInline{
-  flex:1 1 auto;
-  min-width:0;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:3px;
-  padding:2px 6px;
-  background:rgba(242,207,148,.65);
-  border:1.5px solid #b58447;
-  font-size:11px;
-  line-height:1.25;
-  color:#3b1d0b;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
 
-.hudGuideText{
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  font-variant-numeric:tabular-nums;
-}
 
 .fgLocationBanner{
   pointer-events:auto;
@@ -625,33 +583,17 @@ campus-model{display:block;width:100%;height:100%}
   --signal-color:#3b1d0b;
 }
 
-.venueNavChip{
-  pointer-events:auto;
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
-  padding:3px 8px;
-  background:rgba(251,227,176,.92);
-  border:2px solid #5e3616;
-  border-radius:0;
-  box-shadow:inset 0 1px 0 #fff3d6,0 2px 0 rgba(27,16,8,.34);
-  color:#3b1d0b;
-  font-size:11px;
-  line-height:1.25;
-  white-space:nowrap;
-}
 
-.mapGestureHint{
-  padding:4px 8px;
-  background:#fae3b2;
-  border:2px solid #4f2710;
-  border-radius:0;
-  color:#3b1d0b;
-  font-size:10px;
-  line-height:1.25;
-  box-shadow:0 2px 0 #79a857;
-}
 
+.pieceCard{position:absolute;z-index:5;left:10px;right:64px;bottom:calc(116px + max(var(--safe-bottom),env(safe-area-inset-bottom)));display:flex;align-items:center;gap:6px;box-sizing:border-box;padding:5px 4px 5px 8px;min-height:68px;background:#ffedc4;border:3px solid #4e301b;border-radius:4px;color:#3a2415;box-shadow:inset 0 0 0 2px #d09b5a,0 3px 0 #89603a}
+.piecePortrait{width:42px;height:42px;flex:none;image-rendering:pixelated}
+.pieceInfo{flex:1;min-width:0;padding:3px 0}
+.pieceInfo text{display:block;overflow-wrap:anywhere}
+.pieceName{font-size:15px;font-weight:700;line-height:1.25}
+.pieceStatus,.pieceRange{margin-top:2px;font-size:11px;line-height:1.3;color:#66462c}
+.pieceCard .pieceCardNav,.pieceCard .pieceCardClose{margin:0!important;padding:0 3px!important;width:auto!important;min-width:44px;height:44px;border:0;background:transparent;box-shadow:none;color:#59361d;font:600 14px/44px sans-serif}
+.pieceCard .pieceCardClose{font-size:22px}
+.pieceCardNav::after,.pieceCardClose::after{border:0}
 .mapTools{
   position:absolute;
   z-index:4;
@@ -681,7 +623,7 @@ campus-model{display:block;width:100%;height:100%}
   border-radius:0;
   background:transparent;
   box-shadow:none;
-  border-image-source:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAMAAAANIilAAAAAYFBMVEX86L9PJxDZtXX/9t4AAADKomIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXneK8AAAAIHRSTlP/////AP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL+SNhkAAABcSURBVHja7dexDoAgFEPRivL/v8wzsYkJAw8Th0LvZshxYCq4ouNDt4Mo5seZqDzRKGMeIlGN+AN1jImMjY2NjY2N/8ccKlm4CuZQGdUNGlH8vrRM3eoVwxu+qxpejg2hIhHKNwAAAABJRU5ErkJggg==");
+  border-image-source:var(--map-tool-frame);
   border-image-slice:16 fill;
   border-image-width:6px;
   border-image-repeat:round;
@@ -695,29 +637,10 @@ campus-model{display:block;width:100%;height:100%}
 .edgeButton:active,.dockBtn:active,.sheetCloseButton:active{transform:translateY(2px);opacity:.9}
 .edgeButton[disabled]{opacity:.45}
 
-.toolLabel{
-  display:block;
-  font-size:10px;
-  line-height:1.1;
-  color:#332012;
-  white-space:nowrap;
-}
 
-.edgeButton.vibeActive{
-  border-image-source:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAMAAAANIilAAAAAYFBMVEXU67osYSKLv23v+uMAAABWjD0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABf13rhAAAAIHRSTlP/////AP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL+SNhkAAABcSURBVHja7dexDoAgFEPRivL/v8wzsYkJAw8Th0LvZshxYCq4ouNDt4Mo5seZqDzRKGMeIlGN+AN1jImMjY2NjY2N/8ccKlm4CuZQGdUNGlH8vrRM3eoVwxu+qxpejg2hIhHKNwAAAABJRU5ErkJggg==");
-}
 
-.edgeButton.vibeMuted{
-  opacity:.78;
-}
 
-.vibeActive .toolLabel{
-  color:#2c6122;
-}
 
-.vibeMuted .toolLabel{
-  color:#7c522b;
-}
 
 .mapStatusRegion{
   position:absolute;
@@ -850,15 +773,6 @@ campus-model{display:block;width:100%;height:100%}
   filter:drop-shadow(0 4px 0 rgba(27,16,8,.5));
 }
 
-.dockHeroCopy{
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  justify-content:center;
-  gap:1px;
-  min-width:0;
-  text-align:left;
-}
 
 .dockHeroTitle{
   display:block;
@@ -868,20 +782,10 @@ campus-model{display:block;width:100%;height:100%}
   white-space:nowrap;
 }
 
-.dockHeroSub{
-  display:block;
-  font-size:calc(11px * var(--font-scale));
-  line-height:1.15;
-  color:#fff4d6;
-  opacity:.92;
-  white-space:nowrap;
-}
 
-.dockSecondary{flex:.95;min-width:0}
 .dockBag{flex:.9;min-width:0}
 .mapBottomDock.dockWithBag{gap:8px}
 .mapBottomDock.dockWithBag .dockHeroBtn{flex:2.0;padding:6px 8px!important}
-.mapBottomDock.dockWithBag .dockSecondary{flex:.9}
 .bagReady{position:absolute;right:2px;top:2px;width:8px;height:8px;background:#429b76;border:1.5px solid #174e39;box-shadow:0 0 0 1px #fff4d2}
 .dockBtn[disabled]{opacity:.52}
 
@@ -952,14 +856,6 @@ campus-model{display:block;width:100%;height:100%}
   white-space:nowrap;
 }
 
-.refereePage .mapTools{
-  bottom:calc(174px + max(var(--safe-bottom),env(safe-area-inset-bottom)));
-}
-
-.refereePage .mapStatusRegion{
-  bottom:calc(164px + max(var(--safe-bottom),env(safe-area-inset-bottom)));
-}
-
 .dockBadge{
   position:absolute;
   z-index:4;
@@ -995,9 +891,6 @@ campus-model{display:block;width:100%;height:100%}
   gap:8px;
 }
 
-.nightToggleBtn{
-  margin-top:10px;
-}
 
 .drawerMask{
   position:absolute;
@@ -1056,7 +949,7 @@ campus-model{display:block;width:100%;height:100%}
   border:6px solid transparent;
   border-radius:0;
   box-shadow:none;
-  border-image-source:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAMAAAANIilAAAAAYFBMVEX86L9PJxDZtXX/9t4AAADKomIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXneK8AAAAIHRSTlP/////AP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL+SNhkAAABcSURBVHja7dexDoAgFEPRivL/v8wzsYkJAw8Th0LvZshxYCq4ouNDt4Mo5seZqDzRKGMeIlGN+AN1jImMjY2NjY2N/8ccKlm4CuZQGdUNGlH8vrRM3eoVwxu+qxpejg2hIhHKNwAAAABJRU5ErkJggg==");
+  border-image-source:var(--map-tool-frame);
   border-image-slice:16 fill;
   border-image-width:6px;
   border-image-repeat:round;
@@ -1152,8 +1045,6 @@ campus-model{display:block;width:100%;height:100%}
 .rosterState.caught{color:#5e4c3c}
 
 .eventGroup,.rulesGroup{margin:4px 0}
-.sectionHeading{display:flex;align-items:center;gap:8px;font-size:calc(16px * var(--font-scale));margin-bottom:8px;color:#332012}
-.sectionHeading image{width:22px;height:22px;flex:none;image-rendering:pixelated}
 .eventRow{display:flex;gap:12px;margin:6px 0;padding-left:12px;border-left:3px solid #e87f24;font-size:calc(13px * var(--font-scale));line-height:1.5;color:#332012}
 .eventTime{color:#5e4c3c;flex:none;font-variant-numeric:tabular-nums}
 
@@ -1373,15 +1264,6 @@ campus-model{display:block;width:100%;height:100%}
   color:#3b1d0b;
 }
 
-.mapDialogWarn{
-  display:block;
-  padding:7px 9px;
-  background:#f8d4c8;
-  border:2px solid #8c2c1b;
-  color:#731d0f;
-  font-size:calc(12px * var(--font-scale));
-  line-height:1.45;
-}
 
 .mapDialogActions{
   display:flex;
@@ -1490,11 +1372,6 @@ campus-model{display:block;width:100%;height:100%}
 }
 .sdvNight .mapDialogHeader{border-bottom-color:#8a5d32}
 .sdvNight .mapDialogCopy{color:#faecd0}
-.sdvNight .mapDialogWarn{
-  background:#5c231a;
-  border-color:#d1503a;
-  color:#fceae4;
-}
 .sdvNight .rulingTargetBar{
   background:#4d3826;
   border-color:#9c6430;
@@ -1523,9 +1400,80 @@ campus-model{display:block;width:100%;height:100%}
 .narrowCanvas .compactClock{font-size:17px;min-width:50px}
 .narrowCanvas .compactProgress{font-size:15px;padding-left:4px}
 .narrowCanvas .refHudBar .refProgress{padding-left:0}
-.narrowCanvas .hudGuideInline{display:none}
 .narrowCanvas .dockBtn{font-size:calc(13px * var(--font-scale));padding:6px 4px!important}
 .narrowCanvas .dockHeroBtn{min-height:54px;padding:5px 8px!important}
 .narrowCanvas .dockHeroTitle{font-size:calc(15px * var(--font-scale))}
-.narrowCanvas .dockHeroSub{display:none}
 .narrowCanvas .refPresetBtn{font-size:calc(12px * var(--font-scale));padding:3px 4px}
+
+/* Give the map the space left after the actual footer and safe area. */
+.playSurface{position:absolute;top:var(--nav-height);right:0;bottom:0;left:0;display:flex;flex-direction:column}
+.playField{position:relative;flex:1 1 0;min-height:0;isolation:isolate;overflow:hidden}
+.playField .playHud{top:6px}
+.playField .mapTools{bottom:10px;gap:6px;right:8px}
+.playField .edgeButton{width:40px!important;height:40px!important;min-height:40px;position:relative;overflow:visible}
+.playField .pieceCard{bottom:9px;left:8px;right:58px;max-height:50%;overflow:auto}
+.playField .playMetrics{display:grid;grid-template-columns:.88fr .92fr 1.25fr;gap:0;width:100%;box-sizing:border-box;pointer-events:auto;padding:0 3px;min-height:45px}
+.playMetric{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.13;color:#3b281d}
+.playMetric+.playMetric{border-left:1px solid #aa8659}
+.playMetric .compactClock,.playMetric .compactProgress{min-width:0;padding:0;border:0;font-size:calc(16px * var(--font-scale));line-height:1.12}
+.metricCaption{font-size:calc(10px * var(--font-scale));color:#655036}
+.playMetric.meetingMetric{width:100%;min-height:38px;margin:0;padding:0 2px;background:transparent;border-radius:0;box-shadow:none;font-family:inherit}
+.meetingMetric::after,.battleSummary::after,.legendDismiss::after,.prefItem::after{border:0}
+.meetingValue{display:flex;align-items:center;justify-content:center;gap:3px;font-size:calc(13px * var(--font-scale));line-height:1.2;white-space:normal}
+.eventCount{position:absolute;top:-9px;right:-9px;min-width:14px;box-sizing:border-box;padding:0 3px;background:#913e36;color:white;border:1px solid #fff0cd;border-radius:6px;font:600 10px/14px sans-serif;text-align:center}
+.playFooter{position:relative;flex:none;z-index:4;display:flex;flex-direction:column;gap:3px;padding:2px 8px max(3px,var(--safe-bottom),env(safe-area-inset-bottom));box-sizing:border-box;background:#f6e6c6;color:#3e3022;border-top:1px solid #94744e}
+.playCredit{font:11px/1.35 sans-serif;color:#504334;text-align:left;overflow-wrap:anywhere;flex:none}
+.playFooter .mapStatusRegion,.playFooter .captureRetryBar,.playFooter .mapBottomDock,.playFooter .refConsoleDock{position:relative;left:auto;right:auto;bottom:auto;top:auto;margin:0}
+.playFooter .mapStatusRegion:empty{display:none}
+.playFooter .mapStatus{display:flex;align-items:center;gap:5px;padding:2px 5px;border:0;border-left:3px solid #887154;background:transparent;box-shadow:none;color:inherit}
+.playFooter .statusTitle{font-size:calc(12px * var(--font-scale));line-height:1.35}
+.playFooter .proximityWarning,.playFooter .statusReconnect{border-left-color:#ad4936}
+.playFooter .mapBottomDock{gap:7px}
+.playFooter .dockBtn,.playFooter .dockHeroBtn{min-height:38px;flex-direction:row;gap:5px;padding:2px 5px!important}
+.playFooter .dockHeroTitle{font-size:calc(14px * var(--font-scale))}
+.battleSummary{width:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;min-height:34px;padding:3px 8px;margin:0;border:1px solid #94744e;border-radius:3px;background:#ffedcb;color:#48331f;font:inherit;line-height:1.2;box-sizing:border-box}
+.summaryGrip{background:#917650;width:24px;height:3px;align-self:center;border-radius:2px}
+.summaryContent{display:flex;align-items:center;gap:8px;text-align:left;font-size:calc(12px * var(--font-scale))}
+.summaryTotals{flex:1;text-align:right;font-variant-numeric:tabular-nums}
+.legendHint,.mapPreferences,.prefItem{display:flex;align-items:center;gap:6px}
+.legendHint{font-size:calc(11px * var(--font-scale));line-height:1.25}
+.legendSwatch{flex:none;width:13px;border-top:3px solid #6964b4}
+.legendDismiss{margin:0 0 0 auto;padding:0 7px;min-width:28px;background:transparent;color:inherit;line-height:24px;font-size:18px}
+.mapPreferences{flex-wrap:wrap}
+.prefItem{padding:4px 8px;min-height:36px;width:auto;margin:0;border:1px solid #926f48;border-radius:2px;font:inherit;font-size:13px;color:#493422;background:#fff0d4;line-height:1.3}
+.sdvNight .playFooter,.sdvNight .battleSummary,.sdvNight .prefItem{background:#39364a;color:#f6e6cd;border-color:#9b87a2}
+.sdvNight .playCredit{color:#eee0cf}
+.sdvNight .legendSwatch{border-color:#aaa4f0}
+/* The HUD stays legible against the dark wood even with a larger system font. */
+.mapPage.sdvNight .playMetrics .metricCaption,.mapPage.sdvNight .playMetrics .progressSep{color:#e7d3b0}
+.mapPage.sdvNight .playMetrics .compactClock,.mapPage.sdvNight .playMetrics .meetingValue{color:#fff2d9}
+.mapPage.sdvNight .playMetrics .orangeNumber,.mapPage.sdvNight .navRolePlaque.role-cat .roleName{color:#ffbc79}
+.mapPage.sdvNight .playMetrics .clock-warn{color:#ffe4a7;background:#53321f}
+.mapPage.sdvNight .playMetrics .clock-urgent{color:#fff4ea;background:#873a3e}
+.mapPage.sdvNight .navRolePlaque .phaseName,.mapPage.sdvNight .navRolePlaque.role-mouse .roleName{color:#c6edb9}
+.mapPage.sdvNight .playFooter .mapStatus{background:transparent;color:#f4e5d1}
+.mapPage.sdvNight .playFooter .mapStatus .statusTitle{color:#f4e5d1}
+.mapPage.sdvNight .drawer .squadHead,.mapPage.sdvNight .drawer .rosterName,.mapPage.sdvNight .drawer .drawerHeaderTitle{color:#f6e4c6}
+.mapPage.sdvNight .drawer .rosterState,.mapPage.sdvNight .drawer .opponentSummaryCard{color:#d9c9ac}
+.mapPage.sdvNight .drawer .miceGroup .squadHead{color:#c6edb9}
+.narrowCanvas .navRolePlaque,.fontLarge .navRolePlaque{gap:3px}
+.narrowCanvas .navRolePlaque .hudAvatar,.fontLarge .navRolePlaque .hudAvatar{width:18px;height:18px}
+@media(max-height:500px){.playFooter{gap:1px}.playField .mapTools{flex-direction:row;gap:3px}.playField .pieceCard{bottom:54px}}
+
+.playFooter .battleSummary{width:100%!important;max-width:none;align-self:stretch;margin:0!important}
+.bagItemIcon{width:24px;height:24px;image-rendering:pixelated;flex:none}
+.itemToken{display:inline-flex;position:relative;width:32px;height:32px;flex:none}
+.itemToken image{width:100%;height:100%;image-rendering:pixelated}
+.itemToken .itemLock{position:absolute;width:12px;height:12px;right:-2px;bottom:0}
+.itemPips,.itemLevelPips{display:inline-flex;gap:1px;align-items:center}
+.itemPips{position:absolute;right:-2px;top:0}
+.itemLevelPips{margin-right:6px;vertical-align:middle}
+.itemPip{box-sizing:border-box;width:6px;height:6px;border:1px solid #3a2415;border-radius:50%;background:#fff3d0}
+.itemReserve{display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:6px;border-top:1px solid #be9c6d}
+.reserveEntry{display:flex;align-items:center;gap:5px;font-size:12px}
+.reserveEntry .itemToken{width:26px;height:26px}
+.reserveIcon{filter:grayscale(1);opacity:.72}
+
+.itemGuideLink{font-size:12px;text-decoration:underline;color:#65452c;margin-left:auto;padding:4px}
+
+.reserveEntry,.itemGuideLink{min-height:44px;display:flex;align-items:center}.bagToken{position:relative;display:inline-flex;width:24px;height:24px;flex:none}

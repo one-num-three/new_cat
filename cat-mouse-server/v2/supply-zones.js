@@ -122,7 +122,7 @@ function use(m,p,level,now,chargeWindow) {
   if(wallet.points<cost)reject('SUPPLY_POINTS');
   const effectUntil=elapsed+ITEMS[p.role].seconds[level-1]*1000;
   m.supply.wallets[p.id]={...wallet,held:false,uses:wallet.uses+1,points:wallet.points-cost,
-    effectUntil,readyAt:effectUntil+COOLDOWN};
+    effectLevel:level,effectUntil,readyAt:effectUntil+COOLDOWN};
   return {matchId:m.id,kind:ITEMS[p.role].kind,level,points:wallet.points-cost};
 }
 function privateView(m,me,fix,now) {
@@ -132,6 +132,7 @@ function privateView(m,me,fix,now) {
   const visible=discoverable(z,fix,now);
   const inProgress=visible && stay?.key===key(m) && now-stay.last<=MAX_GAP;
   return {version:VERSION,kind:ITEMS[me.role].kind,points:w.points,held:w.held,chargeWindow:w.held?w.lastWindow:null,
+    effectLevel:chase && now<m.endsAt && w.effectUntil>elapsed && Number.isInteger(w.effectLevel) ? w.effectLevel : null,
     effectMs:Math.min(Math.max(0,w.effectUntil-elapsed),Math.max(0,m.endsAt-now)),
     cooldownMs:Math.max(0,w.readyAt-elapsed),inZone:!!inProgress,confirmedMs:inProgress?stay.confirmedMs:0,
     claimedThisWindow:!!z&&w.lastWindow===z.window,seconds:ITEMS[me.role].seconds,

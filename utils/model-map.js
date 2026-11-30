@@ -16,11 +16,13 @@ function visionRings(vision,id){
   return ring.every(Boolean)?fog.intersection(ring,reference.boundary).map(ground):[];
  }).filter(r=>r.length>=3);
 }
-function overlay(data,id){const points=(Array.isArray(data?.points)?data.points:[]).slice(0,61).filter(p=>['self','ally','venue','enemy','enemyMouse'].includes(p.tone)).map((p,i)=>{const q=project(p,id);return q?{...q,id:i,tone:p.tone,label:String(p.label||'').slice(0,20)}:null;}).filter(Boolean),regions=[];let omittedRegions=0;
+function overlay(data,id){const points=(Array.isArray(data?.points)?data.points:[]).slice(0,61).filter(p=>['self','ally','venue','enemy','enemyMouse'].includes(p.tone)).map((p,i)=>{const q=project(p,id);return q?{...q,id:p.piece?p.id:i,tone:p.tone,label:String(p.label||'').slice(0,20),...(p.piece?{piece:p.piece}:{})}:null;}).filter(Boolean),regions=[];let omittedRegions=0;
  for(const p of (Array.isArray(data?.regions)?data.regions:[]).slice(0,61)){if(!Number.isFinite(p.radiusM)||p.radiusM<=0||p.radiusM>500){omittedRegions++;continue;}const ring=[];for(let i=0;i<=64;i++){const a=i*Math.PI/32,r=p.radiusM*1.02+2,q=project({lat:p.lat+Math.sin(a)*r/111319.49,lng:p.lng+Math.cos(a)*r/(111319.49*Math.cos(p.lat*RAD))},id);if(!q){ring.length=0;break;}ring.push(q);}if(ring.length)regions.push(ring);else omittedRegions++;}
  const ring=boundary.sample(data?.boundary).map(p=>project(p,id));
  const supply=data?.supplyZone?boundary.sample(boundary.outline(data.supplyZone)).map(p=>project(p,id)):[];
  const showSupply=supply.length>0&&supply.every(Boolean);
- return {points,regions,omittedRegions:omittedRegions+(data?.supplyZone&&!showSupply?1:0),...(showSupply?{supplyRing:supply}:{}),...(data?.boundary?.length?{boundary:ring.every(Boolean)?ring:[],omittedBoundary:ring.some(p=>!p)}:{})};
+ const accuracyRing=data?.accuracyRing?.map(p=>project(p,id))||[];
+ const headingTip=data?.headingTip?project(data.headingTip,id):null;
+ return {points,regions,accuracyRing,headingTip,omittedRegions:omittedRegions+(data?.supplyZone&&!showSupply?1:0),...(showSupply?{supplyRing:supply}:{}),...(data?.boundary?.length?{boundary:ring.every(Boolean)?ring:[],omittedBoundary:ring.some(p=>!p)}:{})};
 }
 module.exports={available:id=>id===ID,project,overlay,visionRings};

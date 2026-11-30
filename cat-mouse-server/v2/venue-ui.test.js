@@ -11,7 +11,7 @@ const asset=config.src;
 function componentFixture(overrides={}){
  let definition,now=0,id=0;const ticks=[],queries=[],writes=[],timers=new Map(),animations=[];
  const wx={nextTick:fn=>ticks.push(fn),createAnimation:options=>{const a={ops:[],translate3d(x,y,z){this.ops.push(['translate',x,y,z]);return this;},scale(s){this.ops.push(['scale',s]);return this;},step(){return this;},export(){const data={options,ops:this.ops};animations.push(plain(data));return data;}};return a;}};
- vm.runInNewContext(read('components/venue-art/venue-art.js'),{Component:d=>definition=d,wx,Date:{now:()=>now},require:n=>n.includes('room-live')?require('../../utils/room-live'):n.includes('snapshot-v2')?require('../../utils/snapshot-v2'):n.includes('venue-boundary')?require('../../utils/venue-boundary'):n.includes('venue-catalog')?require('../../utils/venue-catalog'):n.includes('venue-resources')?{ready:()=>true,ensure:()=>Promise.resolve()}:n.includes('map-markers')?require('../../utils/map-markers'):n.includes('osm-art-registration')?require('../../utils/osm-art-registration'):n.includes('geo-registration')?require('../../utils/geo-registration'):n.includes('venue-camera')?camera:config,setTimeout:(fn,ms)=>{const key=++id;timers.set(key,{fn,at:now+ms});return key;},clearTimeout:key=>timers.delete(key)});
+ vm.runInNewContext(read('components/venue-art/venue-art.js'),{Component:d=>definition=d,wx,Date:{now:()=>now},require:n=>['../../utils/play-camera-fit','../../utils/play-boundary'].includes(n)?require(n):n.includes('room-live')?require('../../utils/room-live'):n.includes('snapshot-v2')?require('../../utils/snapshot-v2'):n.includes('venue-boundary')?require('../../utils/venue-boundary'):n.includes('venue-catalog')?require('../../utils/venue-catalog'):n.includes('venue-resources')?{ready:()=>true,ensure:()=>Promise.resolve()}:n.includes('map-markers')?require('../../utils/map-markers'):n.includes('osm-art-registration')?require('../../utils/osm-art-registration'):n.includes('geo-registration')?require('../../utils/geo-registration'):n.includes('venue-camera')?camera:config,setTimeout:(fn,ms)=>{const key=++id;timers.set(key,{fn,at:now+ms});return key;},clearTimeout:key=>timers.delete(key)});
  const defaults=Object.fromEntries(Object.entries(definition.properties).map(([k,v])=>[k,v.value]));const instance={...definition.methods,data:{...defaults,...plain(definition.data),autoTour:false,...overrides}};
  instance.triggerEvent=()=>{};instance.setData=p=>{writes.push(plain(p));Object.assign(instance.data,p);};instance.createSelectorQuery=()=>({select:s=>{assert.equal(s,'.venueViewport');return {boundingClientRect:cb=>{queries.push(cb);return {exec(){}};}};}});
  const flush=()=>{while(ticks.length)ticks.shift()();};const measure=(width=390,height=600)=>{flush();assert.ok(queries.length);queries.shift()({width,height,left:0,top:0});};const attach=()=>definition.lifetimes.attached.call(instance),detach=()=>definition.lifetimes.detached.call(instance);const imageEvent=(generation=instance._imageSerial)=>({currentTarget:{dataset:{generation}}});const ready=()=>{attach();measure();instance.onImageLoad(imageEvent());flush();};const setNow=n=>now=n;const advance=ms=>{now+=ms;const due=[...timers].filter(([,t])=>t.at<=now);for(const [key,t]of due){timers.delete(key);t.fn();}};
@@ -26,7 +26,7 @@ function pageFixture(name,overrides={}) {
   const api=new Proxy({config:{mode:'local'}},{get:(target,key)=>key in target?target[key]:forbidden('api.'+String(key))});
   vm.runInNewContext(read('pages/'+name+'/'+name+'.js'),{
     Page:value=>page=value,wx,Date,Math,Number,Error,Promise,JSON,encodeURIComponent,
-    require:p=>p.endsWith('/native-map-camera')?require('../../utils/native-map-camera'):p.endsWith('/vision-fog')?require('../../utils/vision-fog'):p.includes('location-scenarios')?require('../../utils/location-scenarios'):p.includes('room-live')?require('../../utils/room-live'):p.includes('venue-boundary')?require('../../utils/venue-boundary'):p.includes('venue-catalog')?require('../../utils/venue-catalog'):p.includes('venue-resources')?{ready:()=>true,ensure:()=>Promise.resolve()}:p.includes('map-markers')?require('../../utils/map-markers'):p.includes('capture-flow')?require('../../utils/capture-flow'):p.includes('qr-protocol')?require('../../utils/qr-protocol'):p.includes('capture-proof')?require('../../utils/capture-proof'):p.includes('presentation')?presentation:p.includes('location-v2')?(overrides.loc||new Proxy({},{get:(_,key)=>forbidden('location.'+String(key))})):p.includes('snapshot-v2')?{...require('../../utils/snapshot-v2'),shouldApply:()=>true}:p.includes('dev-preview')?(overrides.preview||{}):api,
+    require:p=>['../../utils/play-camera-fit','../../utils/play-boundary'].includes(p)?require(p):p.endsWith('/native-map-camera')?require('../../utils/native-map-camera'):p.endsWith('/vision-fog')?require('../../utils/vision-fog'):p.includes('location-scenarios')?require('../../utils/location-scenarios'):p.includes('room-live')?require('../../utils/room-live'):p.includes('venue-boundary')?require('../../utils/venue-boundary'):p.includes('venue-catalog')?require('../../utils/venue-catalog'):p.includes('venue-resources')?{ready:()=>true,ensure:()=>Promise.resolve()}:p.includes('map-markers')?require('../../utils/map-markers'):p.includes('capture-flow')?require('../../utils/capture-flow'):p.includes('qr-protocol')?require('../../utils/qr-protocol'):p.includes('capture-proof')?require('../../utils/capture-proof'):p.includes('presentation')?presentation:p.includes('location-v2')?(overrides.loc||new Proxy({},{get:(_,key)=>forbidden('location.'+String(key))})):p.includes('snapshot-v2')?{...require('../../utils/snapshot-v2'),shouldApply:()=>true}:p.includes('dev-preview')?(overrides.preview||{}):api,
     setTimeout:forbidden('setTimeout'),setInterval:forbidden('setInterval'),
     clearTimeout:forbidden('clearTimeout'),clearInterval:forbidden('clearInterval')
   });
@@ -133,7 +133,7 @@ test('actual developer map cases use the approved illustration without timers, s
     assert.equal(f.page.data.parkArt,asset,item.id);const before=plain(f.page.data);
     f.page.toggleMapMode();assert.equal(f.page.data.artMode,false);assert.deepEqual({...plain(f.page.data),nativePolygons:before.nativePolygons,artMode:true},before,item.id);
     const fog=require('../../utils/vision-fog'),vision=before.geoData?.vision;
-    assert.deepEqual(plain(f.page.data.nativePolygons),plain([...fog.nativeFog(vision),...fog.nativePixels(vision,fog.nativeWindow(before)),...(before.venuePolygons||[])]),item.id);
+    assert.deepEqual(plain(f.page.data.nativePolygons),plain([...require('../../utils/play-boundary').nativeShade(before.venuePolygons[0]?.points,fog.nativeWindow(before)),...fog.nativeFog(vision),...fog.nativePixels(vision,fog.nativeWindow(before)),...(before.venuePolygons||[])]),item.id);
     assert.equal(f.page.locationRunning,undefined,item.id);assert.deepEqual(f.effects,[],item.id);
   }
 });
@@ -157,7 +157,7 @@ test('home, gallery and preview-map guide buttons navigate without authenticatio
   }
 });
 
-test('production snapshot renders only server-visible positions and server intel on native map',()=>{
+test('finished snapshot drops tactical points and clues and keeps the public venue',()=>{
   const location=[];
   const f=pageFixture('map',{wx:{getStorageSync:key=>{assert.equal(key,'v2UserId');return 'self';}},loc:{stop:()=>location.push('stop')}});
   f.page.active=true;f.page.devPreview=false;
@@ -167,9 +167,9 @@ test('production snapshot renders only server-visible positions and server intel
     intel:[{cellLat:32.0733,cellLng:118.7944,radiusM:120}],venue:{lat:32.07,lng:118.79,radiusM:200},events:[]};
   const untouched=plain(snapshot);f.page.apply(snapshot);
   assert.deepEqual(plain(snapshot),untouched);
-  assert.deepEqual(plain(f.page.data.markers.map(p=>[p.latitude,p.longitude])),[[32.0711,118.7922],[32.0722,118.7933],[32.07,118.79]]);
-  assert.deepEqual(plain(f.page.data.circles.map(p=>[p.latitude,p.longitude,p.radius])),[[32.07,118.79,200],[32.0733,118.7944,120]]);
-  assert.equal(f.page.data.latitude,32.0711);assert.equal(f.page.data.longitude,118.7922);assert.deepEqual(location,['stop']);assert.deepEqual(f.effects,[]);
+  assert.deepEqual(plain(f.page.data.markers.map(p=>[p.latitude,p.longitude])),[[32.07,118.79]]);
+  assert.deepEqual(plain(f.page.data.circles.map(p=>[p.latitude,p.longitude,p.radius])),[]);
+  assert.equal(f.page.data.latitude,32.07);assert.equal(f.page.data.longitude,118.79);assert.deepEqual(location,['stop']);assert.deepEqual(f.effects,[]);
 });
 
 test('every presentation state points to the active uncalibrated venue artwork without changing action gates',()=>{

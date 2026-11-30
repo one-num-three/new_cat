@@ -1,3 +1,4 @@
+const playFit=require('../../utils/play-camera-fit');
 'use strict';
 const camera=require('../../utils/model-camera'),model=require('../../utils/model-map'),markers=require('../../utils/map-markers');
 const pixels=require('../../utils/fog-pixels');
@@ -10,7 +11,7 @@ Component({
  data:{status:'loading',error:'',pins:[],omittedRegions:0,simulatorImage:false,previewSrc:''},
  observers:{'geoData,imageId':function(){this.updateWorld();},'layoutKey':function(){if(this._alive)this.measure();}},
  lifetimes:{attached(){this._alive=true;this._shown=true;this._serial=0;this._gpu=[];this.setData({simulatorImage:wx.getDeviceInfo?.().platform==='devtools'});this.updateWorld();},ready(){this.initialize();},detached(){this._alive=false;this._serial++;this.cancelFrame();this.dispose();this._world=null;this._fogRings=null;this._pixelFrame=null;this._touch=null;}},
- pageLifetimes:{hide(){this._shown=false;this.cancelFrame();this._touch=null;this._world={points:[],regions:[]};this._fogRings=null;this._fogKey=null;this._pixelFrame=null;this.setData({pins:[],previewSrc:''});this._output?.clearRect(0,0,this._canvas.width,this._canvas.height);},show(){this._shown=true;this.updateWorld();this.measure();}},
+ pageLifetimes:{hide(){this._shown=false;this.cancelFrame();this._touch=null;this._world={points:[],regions:[]};this._fogRings=null;this._fogKey=null;this._pixelFrame=null;this.setData({pins:[],itemTrail:[],boardPins:[],previewSrc:''});this._output?.clearRect(0,0,this._canvas.width,this._canvas.height);},show(){this._shown=true;this.updateWorld();this.measure();}},
  methods:{
   initialize(){const run=++this._serial;this.setData({status:'loading',error:''});this.createSelectorQuery().select('#campusCanvas').fields({node:true,size:true}).exec(async r=>{
    if(!this._alive||run!==this._serial)return;
@@ -38,7 +39,37 @@ Component({
    if(this._fogRings)this.drawFog(m);
    // Windows simulator screenshots composite native canvases over all siblings.
    // Only devtools uses a <=9Hz image preview; phones keep direct GPU-to-2D composition.
-   const pins=(this._world?.points||[]).map(p=>{const q=camera.project(p,m,this._width,this._height);return q&&q.x>=-24&&q.x<=this._width+24&&q.y>=-24&&q.y<=this._height+24?markers.overlay({...p,...q}):null;}).filter(Boolean);this.setData({pins,...(this.data.simulatorImage?{previewSrc:this._canvas.toDataURL('image/png')}:{})});this._drawCount=(this._drawCount||0)+1;this._lastDrawMs=Date.now()-start;
+   const screen=p=>p&&camera.project(p,m,this._width,this._height);
+   if(this.data.geoData?.playMap&&this._world.boundary?.length){
+     const ring=this._world.boundary.map(screen);
+     if(ring.every(Boolean)){
+       const ctx=this._output,ratio=this._canvas.width/this._width;
+       ctx.save();ctx.scale(ratio,ratio);ctx.fillStyle='rgba(41,38,75,.20)';
+       ctx.beginPath();ctx.rect(0,0,this._width,this._height);
+       const area=ring.reduce((n,p,i)=>{const q=ring[(i+1)%ring.length];return n+p.x*q.y-p.y*q.x;},0);
+       if(area>0)ring.reverse();
+       ctx.moveTo(ring[0].x,ring[0].y);for(const p of ring.slice(1))ctx.lineTo(p.x,p.y);
+       ctx.closePath();ctx.fill();
+       ctx.beginPath();ctx.moveTo(ring[0].x,ring[0].y);for(const p of ring.slice(1))ctx.lineTo(p.x,p.y);
+       ctx.closePath();ctx.strokeStyle='#665da5';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+     }
+   }
+   const ring=this._world.accuracyRing||[];
+   if(ring.length){
+     const ctx=this._output, ratio=this._canvas.width/this._width;
+     ctx.save();ctx.scale(ratio,ratio);ctx.strokeStyle='#80501f';ctx.lineWidth=2;ctx.beginPath();
+     for(let i=0;i<ring.length;i+=2){const a=screen(ring[i]),b=screen(ring[(i+1)%ring.length]);if(a&&b){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}}
+     ctx.stroke();ctx.restore();
+   }
+   const itemTrail=markers.items.projectTrail(this.data.geoData?.itemEffect,p=>screen(model.project(p,this.data.imageId)));
+   const pins=[],pieces=[],tip=screen(this._world.headingTip);
+   for(const p of this._world.points){
+     const q=screen(p);
+     if(!q || q.x < -48 || q.x>this._width+48 || q.y < -48 || q.y>this._height+48)continue;
+     if(p.piece)pieces.push({...p,...q,...(p.tone==='self'?{headingTip:tip}:{})});
+     else{const pin=markers.overlay({...p,...q});if(pin)pins.push(pin);}
+   }
+   this.setData({pins,itemTrail,boardPins:markers.board.layout(pieces),...(this.data.simulatorImage?{previewSrc:this._canvas.toDataURL('image/png')}:{})});this._drawCount=(this._drawCount||0)+1;this._lastDrawMs=Date.now()-start;
   },
   drawRegions(gl){for(const group of [{rings:this._world.regions,color:[.95,.31,.10]},{rings:this._world.supplyRing?[this._world.supplyRing]:[],color:[.07,.58,.51]},{rings:this._world.boundary?.length?[this._world.boundary]:[],color:[.28,.5,.38]}]){if(!group.rings.length)continue;const values=[];for(const ring of group.rings)for(let i=0;i<ring.length-1;i++)for(const p of [ring[i],ring[i+1]])values.push(p.x*10,15,p.z*10);
     if(!this._regionBuffer){this._regionBuffer=gl.createBuffer();this._gpu.push(this._regionBuffer);}gl.bindBuffer(gl.ARRAY_BUFFER,this._regionBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.DYNAMIC_DRAW);const [pos,normal,color,uv]=this._attrs;for(const a of [normal,color,uv])gl.disableVertexAttribArray(a);gl.vertexAttrib3f(normal,0,1,0);gl.vertexAttrib3f(color,...group.color);gl.vertexAttrib2f(uv,1,1);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.LINES,0,values.length/3);gl.enable(gl.DEPTH_TEST);}
@@ -81,13 +112,42 @@ Component({
    }
    ctx.restore();
   },
-  touchStart(e){this.triggerEvent?.('manualcamera');this._touch=camera.gesture(e.touches);},
-  touchMove(e){if(!this._ready)return;const next=camera.gesture(e.touches);this._camera=camera.update(this._camera,this._touch,next,this._width,this._height);this._touch=next;this.schedule();},touchEnd(e){this._touch=camera.gesture(e.touches);},
+  onBoardPick(e){
+    if(this._dragged||!this._shown)return;
+    const pin=this.data.boardPins.find(p=>p.id===Number(e.currentTarget.dataset.id));
+    if(pin)this.triggerEvent('piecepick',{keys:pin.hitKeys});
+  },
+  onGroundTap(){if(!this._dragged && this.data.boardPins?.length)this.triggerEvent('piececlear');},
+  touchCancel(){this._dragged=true;this._touch=null;},
+  touchStart(e){this.triggerEvent?.('manualcamera');this._touch=camera.gesture(e.touches);this._startTouch=this._touch;this._dragged=this._touch?.count!==1;},
+  touchMove(e){if(!this._ready)return;const next=camera.gesture(e.touches);if(next && this._startTouch && (next.count!==1||Math.hypot(next.x-this._startTouch.x,next.y-this._startTouch.y)>8))this._dragged=true;this._camera=camera.update(this._camera,this._touch,next,this._width,this._height);this._touch=next;this.schedule();},touchEnd(e){this._touch=camera.gesture(e.touches);},
   zoomIn(){if(this._ready){this._camera=camera.constrain({...this._camera,size:this._camera.size/1.3});this.schedule();}},zoomOut(){if(this._ready){this._camera=camera.constrain({...this._camera,size:this._camera.size*1.3});this.schedule();}},
   reset(){if(this._ready){this._camera=camera.initial(this._width,this._height);this.schedule();}},
   tilt(){if(this._ready){this._camera={...this._camera,pitch:this._camera.pitch>1.4?.88:Math.PI/2-.001};this.schedule();}},
-  focusSelf(initial=false){const p=this._world?.points.find(p=>p.tone==='self');if(!this._ready||!p)return false;this._camera=camera.constrain({...this._camera,x:p.x,z:p.z,...(initial?{size:1000}:{})});this.schedule();return true;},
-  fail(e){this._ready=false;this.cancelFrame();this.dispose();this.setData({status:'error',error:e?.message||e?.errMsg||'请切换图层后重试',pins:[],previewSrc:''});this.triggerEvent('failure');},onCanvasError(){if(this._alive)this.fail(Error('画布初始化失败'));},fallback(){this.triggerEvent('fallback');},
+  focusSelf(initial=false){return this.focusPoint('self',initial===true);},
+  getView(){return this._ready?{...this._camera}:null;},
+  entranceFrames(){
+    if(!this._ready)return null;
+    const to={...this._camera},wide=camera.constrain({...to,size:to.size*1.7}).size;
+    return progress=>{if(this._ready&&this._shown){this._camera={...to,size:wide+(to.size-wide)*progress};this.schedule();}};
+  },
+  restoreView(view){
+    if(!this._ready)return false;
+    this._camera=camera.constrain(view);
+    this.schedule();
+    return true;
+  },
+  focusPoint(tone,initial=false){
+    const points=this._world?.points||[],p=points.find(p=>p.tone===tone);
+    if(!this._ready||!p)return false;
+    let view={...this._camera,x:p.x,z:p.z};
+    if(initial&&this.data.geoData?.playMap){
+      const b=playFit.fit(points.map(p=>({x:p.x,y:p.z})),this._width*.72,this._height*.55,this._height/200);
+      view={...view,x:b.x,z:b.y,yaw:0,size:this._height/b.scale};
+    }
+    this._camera=camera.constrain(view);this.schedule();return true;
+  },
+  fail(e){this._ready=false;this.cancelFrame();this.dispose();this.setData({status:'error',error:e?.message||e?.errMsg||'请切换图层后重试',pins:[],itemTrail:[],boardPins:[],previewSrc:''});this.triggerEvent('failure');},onCanvasError(){if(this._alive)this.fail(Error('画布初始化失败'));},fallback(){this.triggerEvent('fallback');},
   dispose(){this._output?.clearRect(0,0,this._canvas?.width||0,this._canvas?.height||0);const gl=this._gl;if(gl){for(const b of this._gpu||[])gl.deleteBuffer(b);if(this._texture)gl.deleteTexture(this._texture);if(this._program)gl.deleteProgram(this._program);try{gl.getExtension('WEBGL_lose_context')?.loseContext();}catch{}}this._gpu=[];this._texture=null;this._program=null;this._gl=null;if(this._image){this._image.onload=null;this._image.onerror=null;}this._image=null;this._parts=[];this._ready=false;if(this._surface){this._surface.width=1;this._surface.height=1;}this._output=null;this._surface=null;}
  }
 });
