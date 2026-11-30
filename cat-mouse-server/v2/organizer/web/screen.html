@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+  <title>现场大屏 · 猫鼠行动</title><link rel="stylesheet" href="./style.css"><script src="./common.js" defer></script><script src="./screen.js" defer></script>
+</head>
+<body class="projector">
+  <header><div class="brand"><img src="./cat.png" alt="">猫鼠行动 <span>现场大屏</span></div><div class="actions"><span id="status" role="status">等待连接</span><button id="fullscreen">全屏</button></div></header>
+  <main id="public-board" hidden>
+    <div class="screen-stage"><div><div class="hero-label">当前阶段</div><h1 id="phase"></h1></div><div><span id="clock-label">阶段剩余</span><strong id="clock" class="digits"></strong></div></div>
+    <div class="big-scores">
+      <article class="cat-side"><div><img src="./cat.png" alt=""><h2>猫队</h2></div><strong id="cat" class="digits"></strong><span>活动积分</span></article>
+      <article class="mouse-side"><div><img src="./mouse.png" alt=""><h2>鼠队</h2></div><strong id="mouse" class="digits"></strong><span>活动积分</span></article>
+    </div>
+    <footer><div><span>已核验 / 目标</span><b id="captures"></b></div><div><span>到场 / 席位</span><b id="joined"></b></div><div><span>有效抓捕</span><b id="points"></b></div></footer>
+  </main>
+  <p id="screen-message" role="status">正在读取活动状态…</p>
+</body></html>

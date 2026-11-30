@@ -6,6 +6,7 @@ const venueGeometry=require('../../utils/venue-boundary');
 const catalog=require('../../utils/venue-catalog'),resources=require('../../utils/venue-resources');
 const api = require('../../utils/v2'); const location = require('../../utils/location-v2'); const preview = require('../../utils/dev-preview');
 Page({
+  pairDesk(){return require('../../utils/organizer-pair').pair(this,api);},
   onResize(e) { this.setData(presentation.resize(e)); },
   data:{ fontScale:1, mapId:catalog.DEFAULT_ID,venueOptions:catalog.options,venueMapIndex:0,venueName:catalog.get().label,venueSource:catalog.get().src,venueResource:'loading',roomId:'', code:'', roster:[], rules:null, owner:false, total:8, totals:[6,7,8,9,10,11,12], venue:null, catsCount:2, miceCount:6, teamError:'', editingField:'', targetCount:4, ready:false, readyCount:0, canStart:false, startHint:'等待伙伴加入', error:'', loading:false, match:null, devPreview:false },
   onLoad(options) { this.setData({...presentation.metrics(),catsCount:2,targetCount:4}); this.devPreview=preview.accepts(options.devPreview);if(options.devPreview && !this.devPreview){this.previewDenied=true;wx.reLaunch({url:'/pages/index/index'});return;}this.creating=options.mode==='create' || options.devPreview==='create' && this.devPreview;this.setData({roomId:options.roomId || '',devPreview:this.devPreview}); if (this.creating && api.config.localTestIdentities && !this.devPreview) this.setData({totals:[2,6,7,8,9,10,11,12]}); },
@@ -35,7 +36,7 @@ Page({
     if(!this.active||s?.viewerId&&s.viewerId!==wx.getStorageSync('v2UserId')||!shouldApplyRoom(this.lastSnapshot,s))return;
     this.lastSnapshot={viewerId:s.viewerId,roomId:s.roomId,version:s.version,serverTime:s.serverTime};
     const own=s.roster.find(x=>x.id===wx.getStorageSync('v2UserId'));
-    this.applyRoom({code:s.code,roster:s.roster,rules:s.rules,owner:s.owner,ready:!!own?.ready,match:s.match,matchVersion:s.version,venue:s.venue,mouseTeamVision:!!s.settings?.mouseTeamVision,trackRecordingSupported:!!s.settings,error:'',connection:this.socketOpen?'实时连接':'轮询同步'});
+    this.applyRoom({organizerRole:s.organizerRole || null,code:s.code,roster:s.roster,rules:s.rules,owner:s.owner,ready:!!own?.ready,match:s.match,matchVersion:s.version,venue:s.venue,mouseTeamVision:!!s.settings?.mouseTeamVision,trackRecordingSupported:!!s.settings,error:'',connection:this.socketOpen?'实时连接':'轮询同步'});
     this.updateLocationSignal();
     if(s.match&&!['FINISHED','CANCELLED'].includes(s.match.phase)){this.stop();wx.redirectTo({url:'/pages/map/map?roomId='+encodeURIComponent(this.data.roomId)});}
   },

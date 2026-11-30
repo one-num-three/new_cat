@@ -6,6 +6,7 @@
     <view class="paperFrame homeField"><text class="fieldLabel">你的昵称</text><input class="homeInput" value="{{nickname}}" maxlength="20" placeholder="先取个名字" placeholder-class="fieldPlaceholder" bindinput="nameInput" aria-label="你的昵称" /></view>
     <view class="paperFrame homeField"><text class="fieldLabel">房间码</text><input class="homeInput codeInput" value="{{code}}" maxlength="10" placeholder="输入10位房间码" placeholder-class="fieldPlaceholder" bindinput="codeInput" aria-label="10 位房间码" /></view>
     <text wx:if="{{inviteHint}}" class="inviteLandingHint">{{inviteHint}}</text><button class="scanInviteButton" bindtap="scanInvite" disabled="{{loading}}">扫码加入</button>
+    <button wx:if="{{!devPreview}}" class="scanInviteButton" bindtap="officialCheckIn" disabled="{{loading}}">场外裁判报到</button>
     <view class="homeActions">
       <pixel-action class="pixelControl" skin="/assets/pixel-v1/button-home-join.png" label="加入房间" tone="orange" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="join" />
       <pixel-action class="pixelControl" skin="/assets/pixel-v1/button-home-create.png" label="创建活动" tone="plain" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="create" />

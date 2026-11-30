@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: experiment pins the live shared-vision baseline
+ok 1 - experiment pins the live shared-vision baseline
+  ---
+  duration_ms: 1.8303
+  type: 'test'
+  ...
+# Subtest: direct tier purchase, exclusivity, cooldown, cap and chase clock
+ok 2 - direct tier purchase, exclusivity, cooldown, cap and chase clock
+  ---
+  duration_ms: 2.0469
+  type: 'test'
+  ...
+# Subtest: equal fixed allowance; mileage comparator shares initial credit and ceiling
+ok 3 - equal fixed allowance; mileage comparator shares initial credit and ceiling
+  ---
+  duration_ms: 0.2584
+  type: 'test'
+  ...
+# Subtest: both role radii share, cats blind in hiding, and a stale cat withdraws distant intel
+ok 4 - both role radii share, cats blind in hiding, and a stale cat withdraws distant intel
+  ---
+  duration_ms: 0.7069
+  type: 'test'
+  ...
+# Subtest: extension is centered on the user, mask takes priority, local eyesight and QR survive
+ok 5 - extension is centered on the user, mask takes priority, local eyesight and QR survive
+  ---
+  duration_ms: 0.803
+  type: 'test'
+  ...
+# Subtest: gold winds up before protection; locked QR and the last 30 seconds have priority
+ok 6 - gold winds up before protection; locked QR and the last 30 seconds have priority
+  ---
+  duration_ms: 0.2346
+  type: 'test'
+  ...
+# Subtest: only one cat gets the QR; the cutoff and stale fixes reject unfinished scans
+ok 7 - only one cat gets the QR; the cutoff and stale fixes reject unfinished scans
+  ---
+  duration_ms: 0.2481
+  type: 'test'
+  ...
+# Subtest: the route graph is connected even with the two bridge crossings
+ok 8 - the route graph is connected even with the two bridge crossings
+  ---
+  duration_ms: 0.8991
+  type: 'test'
+  ...
+# Subtest: identical seeds replay, disabled purchases reproduce the control and all ledgers reconcile
+ok 9 - identical seeds replay, disabled purchases reproduce the control and all ledgers reconcile
+  ---
+  duration_ms: 153.7091
+  type: 'test'
+  ...
+# Subtest: uncertainty uses paired games and missing speed groups stay missing
+ok 10 - uncertainty uses paired games and missing speed groups stay missing
+  ---
+  duration_ms: 2.8275
+  type: 'test'
+  ...
+# Subtest: before adding items, simulated exact sightings and anonymous clue counts match the service filter
+ok 11 - before adding items, simulated exact sightings and anonymous clue counts match the service filter
+  ---
+  duration_ms: 8.139
+  type: 'test'
+  ...
+# Subtest: one voluntary guard seat replaces only the selected mouse loadout; wallets keep the same players
+ok 12 - one voluntary guard seat replaces only the selected mouse loadout; wallets keep the same players
+  ---
+  duration_ms: 57.2934
+  type: 'test'
+  ...
+# Subtest: archived aggregates reconcile counts, cohort exposure, winners, purchases and gold limits
+ok 13 - archived aggregates reconcile counts, cohort exposure, winners, purchases and gold limits
+  ---
+  duration_ms: 4.7637
+  type: 'test'
+  ...
+# Subtest: meter-based overlay closes on itself and tracks 50 m at both latitudes without clue inflation
+ok 14 - meter-based overlay closes on itself and tracks 50 m at both latitudes without clue inflation
+  ---
+  duration_ms: 1.6744
+  type: 'test'
+  ...
+# Subtest: repeatable walking campaigns obey the shared budget, inventory cap and use transitions
+ok 15 - repeatable walking campaigns obey the shared budget, inventory cap and use transitions
+  ---
+  duration_ms: 71.4525
+  type: 'test'
+  ...
+# Subtest: Jiulonghu art and 3D show a separate supply perimeter, withdraw it outside calibration and clear it on hide
+ok 16 - Jiulonghu art and 3D show a separate supply perimeter, withdraw it outside calibration and clear it on hide
+  ---
+  duration_ms: 26.4356
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 343.1034

@@ -1,11 +1,15 @@
 {
   "name": "cat-mouse-server",
   "version": "0.2.0",
-  "description": "猫鼠游戏小程序后端服务器",
+  "description": "猫鼠行动小程序后端服务器",
   "main": "v2/server.js",
   "scripts": {
     "start": "node v2/server.js",
     "dev": "node v2/server.js",
+    "organizer:demo": "node v2/organizer/map-rehearsal.cjs",
+    "organizer:soak": "node v2/organizer/verify-live.cjs",
+    "organizer:mini": "node v2/organizer/local-mini.cjs",
+    "test:organizer": "node --test v2/organizer.test.js",
     "test": "node --test v2/*.test.js",
     "load:60": "node v2/load60.cjs"
   },

@@ -1,0 +1,89 @@
+import {computed,onMounted,onUnmounted,ref,shallowRef} from 'vue';
+import {api,ApiError,type Room,type Directory,type Detail,type Capture,type RoomChoice} from './types';
+const base='organizer/workspace';
+const explain:Record<string,string>={INVALID_PAIR:'配对码无效或已过期。',VERSION_CONFLICT:'本场记录刚刚更新，请核对后重新提交。',MATCH_CHANGED:'场次已经切换。',FORBIDDEN:'当前账号没有这项权限。',INVALID_REASON:'请填写 1 至 120 字。',LOCATION_REQUIRED:'需要一组定位新鲜且相距 50 米内的猫鼠。',NOT_CHASING:'进入追逐阶段后即可操作。',SUPPLY_EMPTY:'模拟玩家还在等待领取补给。',IN_PROGRESS:'本轮正在进行。',RATE_LIMITED:'操作较频繁，请稍后再试。'};
+export const reason=(e:unknown)=>e instanceof ApiError?(explain[e.code]||e.code):'暂时无法连接服务';
+export function useDesk(){
+ const rooms=ref<RoomChoice[]>([]),room=shallowRef<Room|null>(null),current=ref(''),role=ref(''),signed=ref(false);
+ const selected=ref(''),person=computed(()=>room.value?.members.find(p=>p.id===selected.value));
+ const detail=shallowRef<Detail|null>(null),focusEvent=ref<Capture|null>(null),feedback=ref(''),status=ref('连接中'),demo=ref(false);
+ const tick=ref(Date.now()),serverClock=computed(()=>tick.value+offset),loading=ref(true);
+ let epoch=0,selection=0,offset=0,openSince=0,lastMessage=0,detailSince=0,detailBusy=false,fetching=false,dirBusy=false;
+ let ws:WebSocket|null=null,reconnectAt=0,interval:ReturnType<typeof setInterval>,nextDirectory=0,unmounted=false;
+ function pick(id:string){selected.value=id;selection++;detailBusy=false;detailSince=0;detail.value=null;focusEvent.value=null;if(id)void pullDetail();}
+ function clearSocket(){const old=ws;ws=null;if(old){old.onclose=null;old.onmessage=null;old.onerror=null;old.close();}}
+ function reset(){epoch++;clearSocket();current.value='';room.value=null;pick('');rooms.value=[];signed.value=false;role.value='';loading.value=false;}
+ function accept(state:Room,run:number){
+   if(run!==epoch||state.id!==current.value||unmounted)return;
+   if(room.value&&room.value.at>state.at)return;
+   if(room.value?.matchId!==state.matchId)pick('');
+   if(selected.value&&!state.members.some(p=>p.id===selected.value))pick('');
+   room.value=state;lastMessage=Date.now();offset=state.at-lastMessage;
+   status.value=ws?.readyState===WebSocket.OPEN?'实时':'同步中';
+   if(selected.value&&Date.now()-detailSince>1000)void pullDetail();
+ }
+ async function pullDetail(){
+   const p=selected.value,s=room.value,serial=selection,run=epoch;
+   if(!p||!s?.matchId||detailBusy)return;
+   detailBusy=true;detailSince=Date.now();
+   try{const after=detail.value?.points.at(-1)?.at||0;
+     const value=await api<Detail>(base+'/rooms/'+s.id+'/players/'+p+'?match='+s.matchId+'&after='+after);
+     if(run===epoch&&serial===selection&&room.value?.matchId===value.matchId&&p===value.playerId)
+       detail.value={...value,points:[...(detail.value?.points||[]),...value.points]};
+   }catch(e){if(run===epoch&&serial===selection&&e instanceof ApiError&&[401,403].includes(e.status))void directory();}
+   finally{if(serial===selection)detailBusy=false;}
+ }
+ async function refresh(run=epoch){
+   const id=current.value;if(!id||fetching)return;
+   fetching=true;
+   try{accept(await api<Room>(base+'/rooms/'+id),run);}
+   catch(e){if(run!==epoch)return;if(e instanceof ApiError&&e.status===401)reset();
+     else if(e instanceof ApiError&&e.status===403){reset();void directory();}else status.value='重连中';}
+   finally{if(run===epoch)fetching=false;}
+ }
+ function socket(run:number){
+   if(run!==epoch||!current.value||unmounted)return;
+   const url=new URL('../api/v2/organizer/live',location.href);url.protocol=location.protocol==='https:'?'wss:':'ws:';url.searchParams.set('room',current.value);
+   const connection=new WebSocket(url);ws=connection;openSince=Date.now();
+   connection.onmessage=e=>{if(run!==epoch||ws!==connection)return;try{const data=JSON.parse(e.data);if(data.type==='ROOM')accept(data.room,run);}catch{connection.close();}};
+   connection.onerror=()=>connection.close();
+   connection.onclose=e=>{if(run!==epoch||ws!==connection)return;ws=null;reconnectAt=Date.now()+1500;status.value='重连中';
+     if(e.code===1008){room.value=null;pick('');void directory();}void refresh(run);};
+ }
+ function choose(id:string){
+   if(!rooms.value.some(r=>r.id===id))return;
+   epoch++;clearSocket();current.value=id;room.value=null;pick('');feedback.value='';fetching=false;status.value='连接中';lastMessage=0;
+   try{sessionStorage.setItem('organizer.selectedRoom',id);}catch{}
+   void refresh(epoch);socket(epoch);
+ }
+ async function directory(){
+   if(dirBusy||unmounted)return;dirBusy=true;const startEpoch=epoch;
+   try{const res=await api<Directory>(base);
+     if(unmounted||startEpoch!==epoch)return;
+     signed.value=true;rooms.value=res.rooms;role.value=res.role;
+     if(!res.rooms.some(r=>r.id===current.value)){
+       let saved='';try{saved=sessionStorage.getItem('organizer.selectedRoom')||'';}catch{}
+       const preferred=res.rooms.find(r=>r.id===saved)||res.rooms.find(r=>r.id===res.paired)||res.rooms[0];
+       if(preferred)choose(preferred.id);else{clearSocket();room.value=null;current.value='';pick('');}
+     }
+   }catch(e){if(startEpoch!==epoch)return;if(e instanceof ApiError&&e.status===403){
+       try{const s=await api<{role:string}>('organizer/state');if(s.role==='referee'){location.replace('./desk.html');return;}}catch{}
+       reset();
+     }else if(e instanceof ApiError&&e.status===401)reset();else feedback.value=reason(e);}
+   finally{dirBusy=false;loading.value=false;nextDirectory=Date.now()+18000;}
+ }
+ async function login(code:string){await api('organizer/login','POST',{code});await directory();}
+ async function enterDemo(){const res=await fetch('../rehearsal/pair',{method:'POST',headers:{'Content-Type':'application/json','X-Organizer-Request':'1'},body:JSON.stringify({role:'host'})});const data=await res.json();if(!res.ok)throw Error();await login(data.code);}
+ async function logout(){await api('organizer/logout','POST',{});reset();}
+ function maintain(){
+   tick.value=Date.now();
+   if(!signed.value||!current.value)return;
+   if(Date.now()>nextDirectory)void directory();
+   if(ws?.readyState===WebSocket.CONNECTING&&Date.now()-openSince>6500)ws.close();
+   if(!ws&&Date.now()>reconnectAt)socket(epoch);
+   if(Date.now()-lastMessage>4000){status.value='重连中';if(!fetching)void refresh();}
+ }
+ onMounted(()=>{api<{rehearsal:boolean}>('organizer/entry').then(x=>{demo.value=x.rehearsal;}).catch(()=>{});void directory();interval=setInterval(maintain,700);});
+ onUnmounted(()=>{unmounted=true;epoch++;clearSocket();clearInterval(interval);});
+ return {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,tick,serverClock,loading,pick,choose,login,enterDemo,logout,refresh,pullDetail,directory};
+}

@@ -1,0 +1,71 @@
+{
+  "started": "2026-11-30T07:03:03.783Z",
+  "rooms": [
+    20,
+    10
+  ],
+  "liveMs": 903604,
+  "ruleLatencyMs": {
+    "players": [
+      975,
+      975,
+      975,
+      975,
+      976,
+      976,
+      976,
+      976,
+      976,
+      976,
+      976,
+      976,
+      976,
+      976,
+      977,
+      977,
+      977,
+      977,
+      977,
+      977
+    ],
+    "p50": 976,
+    "p95": 977,
+    "max": 977,
+    "host": 280,
+    "screen": 870
+  },
+  "personalScore": 1,
+  "gps": {
+    "rejectedAccuracyM": 76,
+    "lastAcceptedAccuracyM": 12,
+    "recovered": true
+  },
+  "capture": 1,
+  "trackAtCapture": 31,
+  "activeItem": "quiet",
+  "reconnect": {
+    "offlineMs": 30391,
+    "matchRestored": true
+  },
+  "reportMs": 25,
+  "reconciled": true,
+  "ended": "mouse_win",
+  "score": {
+    "cat": 4,
+    "mouse": 0
+  },
+  "publicKeys": [
+    "serverTime",
+    "phase",
+    "remainingMs",
+    "joined",
+    "ready",
+    "capacity",
+    "captured",
+    "target",
+    "score",
+    "capturePoints",
+    "revision",
+    "outcome"
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "matchId": "5f7af574-2c35-429d-9939-baf0fa72d59f",
+  "outcome": "cat_win",
+  "reason": "capture_target",
+  "startedAt": 1796014467345,
+  "endedAt": 1796014532529,
+  "elapsedMs": 65184,
+  "pausedMs": 1917,
+  "activeMs": 63267,
+  "participants": [
+    {
+      "playerId": "4b4b0a91-be83-42ff-81d0-32e091692406",
+      "name": "小青",
+      "team": "cat",
+      "status": "active",
+      "captures": 2
+    },
+    {
+      "playerId": "b37cd647-758a-4839-83a6-77cd0dccc53d",
+      "name": "阿栗",
+      "team": "mouse",
+      "status": "active",
+      "captures": 0
+    },
+    {
+      "playerId": "108e8542-a6ae-4b1d-a7a3-5baeb98e35c9",
+      "name": "木木",
+      "team": "mouse",
+      "status": "captured",
+      "captures": 0
+    },
+    {
+      "playerId": "e90c9e47-2293-4c3e-b177-b08c15b68e5c",
+      "name": "现场主持",
+      "team": "mouse",
+      "status": "captured",
+      "captures": 0
+    }
+  ],
+  "captured": 2,
+  "target": 2,
+  "capturePoints": 6,
+  "adjustments": {
+    "cat": 0,
+    "mouse": 2
+  },
+  "score": {
+    "cat": 6,
+    "mouse": 2
+  },
+  "pauses": 1,
+  "lateJoins": 0,
+  "rulesVersion": "pilot-0.5",
+  "finalRule": {
+    "target": 2,
+    "revision": 2,
+    "capturePoints": 3
+  },
+  "reconciled": true,
+  "timeline": [
+    {
+      "seq": 1,
+      "at": 1796014467345,
+      "kind": "START",
+      "rule": {
+        "target": 2,
+        "revision": 1,
+        "capturePoints": 1
+      }
+    },
+    {
+      "seq": 2,
+      "at": 1796014467462,
+      "kind": "PAUSE",
+      "reason": "host"
+    },
+    {
+      "seq": 3,
+      "at": 1796014469379,
+      "kind": "RESUME"
+    },
+    {
+      "seq": 4,
+      "at": 1796014471246,
+      "kind": "RULING",
+      "actorId": "da6e5db0-7293-4a31-b107-b44446c9c16f",
+      "operator": "场边裁判",
+      "role": "referee",
+      "reason": "接力任务完成",
+      "team": "mouse",
+      "delta": 2
+    },
+    {
+      "seq": 5,
+      "at": 1796014473730,
+      "kind": "RULE_CHANGE",
+      "actorId": "e90c9e47-2293-4c3e-b177-b08c15b68e5c",
+      "operator": "现场主持",
+      "role": "host",
+      "reason": "第二阶段提高经核验的抓捕分值",
+      "before": {
+        "target": 2,
+        "revision": 1,
+        "capturePoints": 1
+      },
+      "after": {
+        "target": 2,
+        "revision": 2,
+        "capturePoints": 3
+      }
+    },
+    {
+      "seq": 6,
+      "at": 1796014529496,
+      "kind": "CHASING"
+    },
+    {
+      "seq": 7,
+      "at": 1796014531609,
+      "kind": "CAPTURE",
+      "cat": "小青",
+      "mouse": "现场主持",
+      "points": 3,
+      "revision": 2
+    },
+    {
+      "seq": 8,
+      "at": 1796014532529,
+      "kind": "CAPTURE",
+      "cat": "小青",
+      "mouse": "木木",
+      "points": 3,
+      "revision": 2
+    },
+    {
+      "seq": 9,
+      "at": 1796014532529,
+      "kind": "RESULT",
+      "reason": "capture_target",
+      "outcome": "cat_win"
+    }
+  ]
+}

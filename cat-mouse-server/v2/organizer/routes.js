@@ -1,0 +1,177 @@
+'use strict';
+
+const path = require('node:path');
+const crypto = require('node:crypto');
+const express = require('express');
+const { hash } = require('../store');
+const { targetFor } = require('../rules');
+const { requireRole, board, fields, adjudicate, setReferee } = require('./activity');
+const { recentLedger, history, report } = require('./report');
+
+const prefix = '/api/v2/organizer';
+const cookieName = 'catmouse_desk';
+const hours = h => h * 3600000;
+const secret = () => crypto.randomBytes(32).toString('base64url');
+const bearer = req => /^Bearer ([\w-]+)$/.exec(req.headers.authorization || '')?.[1];
+const cookie = req => /(?:^|;\s*)catmouse_desk=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
+function deskCookie(req, res, token, maxAge) {
+  // The browser's default cookie path also works behind a gateway path prefix.
+  res.append('Set-Cookie', cookieName+'='+token+'; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(req.secure ? '; Secure' : ''));
+}
+
+function register({app, store, service, auth, route, rateLimit,simulation}) {
+  app.use('/organizer', (_req, res, next) => {
+    res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
+      'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"});
+    next();
+  }, express.static(path.join(__dirname, 'web'), {etag:false, index:'index.html'}));
+
+  app.post('/api/v2/rooms/:id/organizer/check-in', route(async req => {
+    const actor = await auth(req);
+    rateLimit('desk-check-in:'+actor, 12, 60000);
+    return service.requestOfficial(req.params.id, actor, req.body);
+  }));
+  app.get('/api/v2/matches/:id/organizer-report', route(async req => {
+    const actor=await auth(req);
+    rateLimit('desk-archive:'+actor,30,60000);
+    return report(store.db,null,actor,req.params.id);
+  }));
+  const pair=platform=>route(async req => {
+    const actor = await auth(req);
+    rateLimit('desk-pair:'+actor, 12, 60000);
+    return store.tx(async db => {
+      if(platform&&!service.operators.has(actor))throw Error('FORBIDDEN');
+      const room = platform?null:await store.room(req.params.id, db, true);
+      if (!platform&&!room) throw Error('ROOM_NOT_FOUND');
+      const role = platform?'operator':requireRole(room, actor);
+      const kind=platform?'ops-pair':'pair',id=room?.id||null;
+      const code = crypto.randomBytes(6).toString('hex').toUpperCase();
+      const expiresAt = service.now() + 120000;
+      await store.commandLock(db,'desk-pair:'+String(id),actor,actor);
+      await db.query('DELETE FROM organizer_access WHERE kind=$1 AND room_id IS NOT DISTINCT FROM $2::uuid AND actor_id=$3', [kind,id,actor]);
+      await db.query('INSERT INTO organizer_access VALUES ($1,$2,$3,$4,$5,$6)', [hash(code),kind,id,actor,hash(bearer(req)),expiresAt]);
+      return {code,expiresAt,role};
+    });
+  });
+  app.post('/api/v2/rooms/:id/organizer/pair',pair(false));
+  app.post('/api/v2/staff/operator-pair',pair(true));
+
+  // Cross-origin forms cannot set this header. All desktop mutations use JSON.
+  app.use(prefix, (req,res,next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD' && (req.get('X-Organizer-Request') !== '1' || !req.is('application/json')))
+      return res.status(403).json({error:'FORBIDDEN'});
+    next();
+  });
+  app.post(prefix+'/login', route(async (req,res) => {
+    rateLimit('desk-login:'+req.ip, 30, 60000);
+    const code = req.body?.code;
+    if (typeof code !== 'string' || !/^[0-9a-f]{12}$/i.test(code)) throw Error('INVALID_PAIR');
+    const token = secret();
+    const result = await store.tx(async db => {
+      const ticket = (await db.query("DELETE FROM organizer_access WHERE digest=$1 AND kind IN ('pair','ops-pair') AND expires_at>$2 RETURNING *", [hash(code.toUpperCase()),service.now()])).rows[0];
+      if (!ticket) throw Error('INVALID_PAIR');
+      const parent = (await db.query('SELECT expires_at FROM sessions WHERE token_hash=$1 AND expires_at>$2', [ticket.source_hash,Date.now()])).rows[0];
+      if (!parent) throw Error('INVALID_PAIR');
+      const platform=ticket.kind==='ops-pair';
+      const room = platform?null:await store.room(ticket.room_id, db);
+      if (platform?!service.operators.has(ticket.actor_id):!room) throw Error('INVALID_PAIR');
+      const role = platform?'operator':requireRole(room, ticket.actor_id);
+      const expiresAt = Math.min(service.now()+hours(8),Number(parent.expires_at));
+      await db.query('INSERT INTO organizer_access VALUES ($1,$2,$3,$4,$5,$6)', [hash(token),platform?'ops':'desk',ticket.room_id,ticket.actor_id,ticket.source_hash,expiresAt]);
+      return {role,expiresAt};
+    });
+    deskCookie(req,res,token,Math.max(0,Math.floor((result.expiresAt-service.now())/1000)));
+    return result;
+  }));
+  app.post(prefix+'/logout', route(async (req,res) => {
+    if (cookie(req)) await store.query("DELETE FROM organizer_access WHERE digest=$1 AND kind IN ('desk','ops')", [hash(cookie(req))]);
+    deskCookie(req,res,'',0);
+    return {loggedOut:true};
+  }));
+
+  const identify = async req => {
+    const token = cookie(req);
+    if (!token) throw Error('UNAUTHENTICATED');
+    const access = (await store.query(`SELECT a.kind,a.room_id,a.actor_id FROM organizer_access a
+      JOIN sessions s ON s.token_hash=a.source_hash WHERE a.digest=$1 AND a.kind IN ('desk','ops') AND a.expires_at>$2 AND s.expires_at>$3`,
+      [hash(token),service.now(),Date.now()])).rows[0];
+    if (!access) throw Error('UNAUTHENTICATED');
+    return access;
+  };
+  const authorized = (fn, hostOnly = false) => route(async req => {
+    const access=await identify(req);
+    if(access.kind==='ops'){
+      if(req.path===prefix+'/state'&&service.operators.has(access.actor_id))return {role:'operator',workspace:true};
+      throw Error('FORBIDDEN');
+    }
+    let room = await store.room(access.room_id);
+    if (!room) throw Error('UNAUTHENTICATED');
+    const actor = access.actor_id;
+    const role = requireRole(room, actor, hostOnly);
+    const selected=req.get('X-Organizer-Room');
+    if(selected&&selected!==room.id){
+      if(role!=='host')throw Error('FORBIDDEN');
+      room=await store.room(selected);
+      if(!room||room.owner_id!==actor)throw Error('FORBIDDEN');
+    }
+    if (req.method !== 'GET') rateLimit('desk-write:'+actor, 80, 60000);
+    return fn(room, actor, req, role);
+  });
+
+  app.get(prefix+'/state', authorized(async (room, actor, _req, role) => {
+    const s = room.state, m = s.match;
+    const roster = s.members.map(p => ({
+      id:p.id, name:p.nickname, role:p.id === room.owner_id ? 'host' : s.referees?.includes(p.id) ? 'referee' : 'player',
+      ready:p.ready, fresh:!!service.fresh(p.id,room.id,s.venueRevision||0), status:m?.participants.find(a => a.id===p.id)?.status || null
+    }));
+    const screen = role === 'host' ? (await store.query('SELECT digest FROM organizer_screens WHERE room_id=$1 AND owner_id=$2 AND expires_at>$3',[room.id,actor,service.now()])).rows[0] : null;
+    return {
+      role, code:room.code, version:s.version, matchId:m?.id || null, seq:m?.eventSeq || 0,
+      board:board(s,service.now()), teams:{cat:s.rules.cats,mouse:s.rules.mice},
+      nextTarget:s.rules.target ?? targetFor(s.rules.mice),
+      pauseReason:m?.phase === 'PAUSED' ? m.pauseReason : null, roster,
+      officials:role === 'host' ? (s.officials || []).filter(p=>p.approved || p.requestedAt+900000>service.now()).map(p=>({id:p.id,name:p.name,approved:p.approved})) : [],
+      screenActive:!!screen, screenVersion:screen?.digest.slice(0,16) || null,
+      ledger:await recentLedger(store.db, m, s.members)
+    };
+  }));
+  app.put(prefix+'/teams', authorized((room,actor,req) => service.setTeams(room.id,actor,req.body), true));
+  app.put(prefix+'/referee', authorized((room,actor,req) => setReferee(service,room.id,actor,req.body), true));
+  app.post(prefix+'/control/:action', authorized((room,actor,req) => {
+    const action = req.params.action;
+    if (!['start','pause','resume','cancel'].includes(action)) throw Error('INVALID_COMMAND');
+    const guard = req.body || {};
+    return action === 'pause' ? service.pause(room.id,actor,'host',guard) : service[action](room.id,actor,guard);
+  }, true));
+  app.post(prefix+'/rule', authorized((room,actor,req) => adjudicate(service,room.id,actor,'RULE_CHANGE',req.body), true));
+  app.post(prefix+'/ruling', authorized((room,actor,req) => adjudicate(service,room.id,actor,'RULING',req.body)));
+  app.get(prefix+'/history', authorized((room,actor) => history(store.db,room.id,actor), true));
+  app.get(prefix+'/reports/:match', authorized((room,actor,req) => report(store.db,room.id,actor,req.params.match), true));
+  app.post(prefix+'/screen', authorized((room,actor,req) => store.tx(async db => {
+    fields(req.body,['enabled','expectedScreen']);
+    if (typeof req.body.enabled !== 'boolean') throw Error('INVALID_COMMAND');
+    const locked = await store.room(room.id, db, true);
+    if (!locked) throw Error('ROOM_NOT_FOUND');
+    requireRole(locked,actor,true);
+    const current = (await db.query('SELECT digest FROM organizer_screens WHERE room_id=$1 AND owner_id=$2 AND expires_at>$3',[room.id,actor,service.now()])).rows[0];
+    if ((current?.digest.slice(0,16) || null) !== req.body.expectedScreen) throw Error('VERSION_CONFLICT');
+    await db.query('DELETE FROM organizer_screens WHERE room_id=$1',[room.id]);
+    if (!req.body.enabled) return {enabled:false};
+    const token = secret(), expiresAt = service.now()+hours(12);
+    const digest = hash(token);
+    await db.query('INSERT INTO organizer_screens VALUES ($1,$2,$3,$4)', [room.id,actor,digest,expiresAt]);
+    return {enabled:true,token,version:digest.slice(0,16),expiresAt};
+  }), true));
+
+  app.get('/api/v2/screen', route(async req => {
+    const token = bearer(req);
+    if (!token || token.length !== 43) throw Error('UNAUTHENTICATED');
+    const room = (await store.query(`SELECT r.state FROM organizer_screens k JOIN rooms r ON r.id=k.room_id AND r.owner_id=k.owner_id
+      WHERE k.digest=$1 AND k.expires_at>$2`, [hash(token),service.now()])).rows[0];
+    if (!room) throw Error('UNAUTHENTICATED');
+    return board(room.state,service.now());
+  }));
+  return require('./workspace').registerWorkspace({app,store,service,route,identify,rateLimit,simulation});
+}
+
+module.exports = { register };

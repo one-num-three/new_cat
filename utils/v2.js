@@ -30,4 +30,15 @@ function session() {
 }
 const p = id => `/api/v2/rooms/${encodeURIComponent(id)}`;
 messages.TRACK_NOT_AVAILABLE='这局未记录轨迹，请使用新版开始新一局';messages.TRACK_EXPIRED='轨迹已超过7天保存期限';messages.MATCH_NOT_FINISHED='本局尚未结算，不能读取轨迹';messages.INVALID_TRACK_SCOPE='轨迹范围无效';
-module.exports = { config, session, request, settings:(id,d)=>request('PUT',p(id)+'/settings',d),tracks:(id,scope='self')=>request('GET',`/api/v2/matches/${encodeURIComponent(id)}/tracks?scope=${encodeURIComponent(scope)}`), maps:()=>request('GET','/api/v2/maps'),invite:id=>request('GET',p(id)+'/invite'),venue:(id,d)=>request('PUT',p(id)+'/venue',d), calibration:(id,d)=>request('PUT',p(id)+'/calibration',d), room: id => request('GET', p(id)), create: d => request('POST','/api/v2/rooms',d), join: (id,nickname) => request('POST',p(id)+'/join',{nickname}), location: (id,d) => request('POST',p(id)+'/location',d), ready: (id,ready) => request('POST',p(id)+'/ready',{ready}), start: id => request('POST',p(id)+'/start',{}), token: id => request('POST',p(id)+'/token',{}), capture: (id,d) => request('POST',p(id)+'/capture',d), pause: (id,reason) => request('POST',p(id)+'/pause',{reason}), resume: id => request('POST',p(id)+'/resume',{}), cancel: id => request('POST',p(id)+'/cancel',{}), leave: id => request('POST',p(id)+'/leave',{}) };
+module.exports = { config, session, request,
+  lobbySwap:(id,data)=>request('POST',p(id)+'/lobby-swap',data),
+  becomeReferee:id=>request('POST',p(id)+'/become-referee',{}),
+  ruling:(id,data)=>request('POST',p(id)+'/ruling',data),
+  broadcast:(id,data)=>request('POST',p(id)+'/broadcast',data),
+  supply:(id,data)=>request('PUT',p(id)+'/supply',data),
+  officialCheckIn:(id,nickname)=>request('POST',p(id)+'/organizer/check-in',{nickname}),
+  organizerReport:id=>request('GET','/api/v2/matches/'+encodeURIComponent(id)+'/organizer-report'),
+  organizerPair:id=>request('POST',p(id)+'/organizer/pair',{}),
+  supplySettings:(id,d)=>request('PUT',p(id)+'/supply',d),
+  useSupply:(id,d)=>request('POST',p(id)+'/items/use',d),
+  settings:(id,d)=>request('PUT',p(id)+'/settings',d),tracks:(id,scope='self')=>request('GET',`/api/v2/matches/${encodeURIComponent(id)}/tracks?scope=${encodeURIComponent(scope)}`), maps:()=>request('GET','/api/v2/maps'),invite:id=>request('GET',p(id)+'/invite'),venue:(id,d)=>request('PUT',p(id)+'/venue',d), calibration:(id,d)=>request('PUT',p(id)+'/calibration',d), room: id => request('GET', p(id)), create: d => request('POST','/api/v2/rooms',d), join: (id,nickname) => request('POST',p(id)+'/join',{nickname}), location: (id,d) => request('POST',p(id)+'/location',d), ready: (id,ready) => request('POST',p(id)+'/ready',{ready}), start: id => request('POST',p(id)+'/start',{}), token: id => request('POST',p(id)+'/token',{}), capture: (id,d) => request('POST',p(id)+'/capture',d), pause: (id,reason) => request('POST',p(id)+'/pause',{reason}), resume: id => request('POST',p(id)+'/resume',{}), cancel: id => request('POST',p(id)+'/cancel',{}), leave: id => request('POST',p(id)+'/leave',{}) };

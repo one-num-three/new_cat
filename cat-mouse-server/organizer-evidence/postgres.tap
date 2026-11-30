@@ -1,0 +1,48 @@
+postgres (PostgreSQL) 17.12
+Disposable loopback cluster ready
+TAP version 13
+# Subtest: real identity pairing, one-time redemption, role revocation, parent logout and projector isolation
+ok 1 - real identity pairing, one-time redemption, role revocation, parent logout and projector isolation
+  ---
+  duration_ms: 398.3932
+  type: 'test'
+  ...
+# Subtest: preparation through two verified QR captures, weighted rule changes, counted-once judgments, player WS, archived report and rematch
+ok 2 - preparation through two verified QR captures, weighted rule changes, counted-once judgments, player WS, archived report and rematch
+  ---
+  duration_ms: 1293.1026
+  type: 'test'
+  ...
+# Subtest: a concurrent edit with a stale cursor loses, a failed ledger write rolls back, and active recovery retains the rule and score
+ok 3 - a concurrent edit with a stale cursor loses, a failed ledger write rolls back, and active recovery retains the rule and score
+  ---
+  duration_ms: 551.5145
+  type: 'test'
+  ...
+# Subtest: older PG events count unit captures, and a different room owner cannot obtain the report by match ID
+ok 4 - older PG events count unit captures, and a different room owner cannot obtain the report by match ID
+  ---
+  duration_ms: 121.9352
+  type: 'test'
+  ...
+# Subtest: a deadline reached during a host departure archives the original participants and owner once
+ok 5 - a deadline reached during a host departure archives the original participants and owner once
+  ---
+  duration_ms: 203.3497
+  type: 'test'
+  ...
+# Subtest: off-field officials require host approval, never occupy a playing seat, and retain a named ruling in the archive after revocation
+ok 6 - off-field officials require host approval, never occupy a playing seat, and retain a named ruling in the archive after revocation
+  ---
+  duration_ms: 191.258
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3011.0066
