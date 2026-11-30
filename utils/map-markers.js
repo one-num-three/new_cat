@@ -14,7 +14,8 @@ const sprites={
  refCat:{iconPath:'/assets/map-markers-v3/role-cat-marker.png',width:44,height:44,anchor:{x:96/192,y:177/192}},
  refMouse:{iconPath:'/assets/map-markers-v3/track-mouse.png',width:42,height:42,anchor:{x:64/128,y:116/128}},
  refCaptured:{iconPath:'/assets/map-markers-v3/track-end.png',width:36,height:36,anchor:{x:34/128,y:114/128}},
- refStale:{iconPath:'/assets/map-markers-v3/vertex.png',width:34,height:34,anchor:{x:64/128,y:114/128}}
+ refStale:{iconPath:'/assets/map-markers-v3/vertex.png',width:34,height:34,anchor:{x:64/128,y:114/128}},
+ fogCloud:{iconPath:'/assets/map-markers-v3/fog-cloud.png',width:60,height:34,anchor:{x:0.5,y:0.5}}
 };
 const calloutThemes={
  self:{bgColor:'#1e64a8',borderColor:'#0e355e',color:'#fffdf6'},

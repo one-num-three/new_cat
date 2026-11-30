@@ -24,7 +24,6 @@
     <view class="fieldPanelContent">
       <text wx:if="{{devPreview}}" class="sdvNotice demoNote">预览模式 · 不读取GPS</text>
       <text wx:if="{{locationHint}}" class="sdvNotice fieldMsg" role="status">{{locationHint}}</text>
-      <text wx:if="{{!readonly && mapHint}}" class="sdvNotice fieldMsg">{{mapHint}}</text>
 
       <view wx:if="{{!readonly}}" class="sdvPillGroup modeTabs">
         <button id="boundaryMode" class="sdvPill {{mode==='boundary'?'sdvPillActive':''}}" hover-class="sdvPressed" data-mode="boundary" bindtap="setMode" disabled="{{!editable || busy}}">
@@ -46,17 +45,14 @@
       </view>
 
       <view wx:if="{{!readonly}}" class="editorTools">
-        <button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="undo" disabled="{{!canUndo || busy || !editable}}">
-          <map-icon kind="undo" size="14" tone="ink" />
-          <text>撤销</text>
+        <button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="undo" disabled="{{!canUndo || busy || !editable}}" aria-label="撤销">
+          <map-icon kind="undo" size="16" tone="ink" />
         </button>
-        <button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="clear" disabled="{{!points.length || busy || !editable}}">
-          <map-icon kind="trash" size="14" tone="ink" />
-          <text>重画</text>
+        <button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="clear" disabled="{{!points.length || busy || !editable}}" aria-label="重画">
+          <map-icon kind="trash" size="16" tone="ink" />
         </button>
-        <button class="sdvBtn sdvBtnWood sdvBtnSm" hover-class="sdvPressed" bindtap="locate" disabled="{{busy || !editable}}">
-          <map-icon kind="locate" size="14" tone="ink" />
-          <text>定位</text>
+        <button class="sdvBtn sdvBtnWood sdvBtnSm" hover-class="sdvPressed" bindtap="locate" disabled="{{busy || !editable}}" aria-label="定位">
+          <map-icon kind="locate" size="16" tone="ink" />
         </button>
       </view>
 

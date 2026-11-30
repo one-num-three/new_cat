@@ -12,11 +12,11 @@
           </view>
           <switch class="supplyToggle" checked="{{supplyChecked}}" disabled="{{!canManageSupply || saving || loading || !supplySetup.siteCount}}" color="{{nightMode?'#397c70':'#287464'}}" bindchange="toggleSupply" aria-label="使用道具" />
         </view>
-        <text class="settingsCopy">追逐时在直径 100 米的补给圈内停稳 10 秒，可领取本阵营道具。</text>
+        <text class="settingsCopy">追逐时在补给圈内停稳 10 秒可领阵营道具。</text>
         <block wx:if="{{canManageSupply}}">
-          <text wx:if="{{!supplySetup.siteCount}}" class="settingsNote">先步行到安全地点，登记第一处补给点，即可开启。</text>
+          <text wx:if="{{!supplySetup.siteCount}}" class="settingsNote">先步行登记第一处补给点后即可开启。</text>
           <button wx:if="{{supplySetup.siteCount}}" class="siteDisclosure" bindtap="toggleSites" aria-expanded="{{sitesOpen}}">
-            <map-icon kind="pin" size="16" tone="teal" /><text>管理补给点（{{supplySetup.siteCount}}）</text>
+            <map-icon kind="pin" size="16" tone="teal" /><text>补给点（{{supplySetup.siteCount}}）</text>
             <map-icon kind="{{sitesOpen?'chevronUp':'chevronDown'}}" size="14" tone="muted" />
           </button>
           <view wx:if="{{!supplySetup.siteCount || sitesOpen}}" class="sitePanel">
@@ -25,7 +25,7 @@
               <text class="settingsCopy">步行点 {{index+1}}</text>
               <button class="sdvBtn sdvBtnPaper sdvBtnSm" data-action="remove" data-site-id="{{item.id}}" bindtap="changeSupply" disabled="{{saving||loading}}" aria-label="移除步行点 {{index+1}}"><map-icon kind="trash" size="14" tone="danger" /><text>移除</text></button>
             </view>
-            <button class="sdvBtn sdvBtnPaper sdvBtnSm siteAdd" data-action="addHere" bindtap="changeSupply" disabled="{{saving||loading||supplySetup.siteCount>=8}}"><map-icon kind="pin" size="16" tone="teal" /><text>{{supplySetup.siteCount>=8?'已登记 8 处':supplySetup.siteCount?'登记我所在的步行点':'登记第一个补给点'}}</text></button>
+            <button class="sdvBtn sdvBtnPaper sdvBtnSm siteAdd" data-action="addHere" bindtap="changeSupply" disabled="{{saving||loading||supplySetup.siteCount>=8}}"><map-icon kind="pin" size="16" tone="teal" /><text>{{supplySetup.siteCount>=8?'已登记 8 处':supplySetup.siteCount?'登记当前步行点':'登记第一处补给点'}}</text></button>
           </view>
           <text wx:if="{{supplyMessage}}" class="supplyFeedback" aria-live="polite">{{supplyMessage}}</text>
         </block>
@@ -36,14 +36,22 @@
         <view class="settingsCardHead">
           <view class="sdvIconTitle">
             <map-icon kind="eye" size="18" tone="leaf" />
-            <text>视野规则</text>
+            <text>规则摘要</text>
           </view>
           <text class="sdvBadge {{vision.teamShare?'sdvBadgeGreen':'sdvBadgeGray'}}">{{vision.teamShare?'同队共享':'按距离'}}</text>
         </view>
-        <text class="settingsCopy">开局 {{hidingSeconds}} 秒是躲藏期，猫看不到鼠。追逐时，猫在 {{vision.catM}} 米内看见鼠。</text>
-        <text wx:if="{{vision.teamShare}}" class="settingsCopy">双方各自队内共享。任一队友发现对手，全队都能看到点位。</text>
-        <text class="settingsCopy">{{vision.teamShare?'全队都看不到精准点且':''}}鼠离每只在场猫都超过 {{vision.clueBufferM}} 米时，猫队可收到圆形线索。</text>
-        <text class="settingsCopy">鼠全程可看见自己 {{vision.mouseM}} 米内的猫。</text>
+        <view class="settingRuleRow">
+          <map-icon kind="eye" size="14" tone="leaf" />
+          <text class="settingsCopy">猫 {{vision.catM}}m / 鼠 {{vision.mouseM}}m {{vision.teamShare?'同队共享':'按距离'}}</text>
+        </view>
+        <view class="settingRuleRow">
+          <map-icon kind="clock" size="14" tone="amber" />
+          <text class="settingsCopy">{{hidingSeconds}}s躲藏 · 6分追逐 · 线索 > {{vision.clueBufferM}}m</text>
+        </view>
+        <view class="settingRuleRow">
+          <map-icon kind="route" size="14" tone="leaf" />
+          <text class="settingsCopy">每2s记录GPS · 保留7天</text>
+        </view>
       </view>
       <view wx:elif="{{loaded}}" class="sdvWoodCard settingsCard">
         <view class="settingsCardHead">
@@ -66,7 +74,7 @@
         <text class="settingsCopy">关闭：仅周边提醒，不显精确坐标</text>
       </view>
 
-      <view class="sdvPaperCard settingsCard">
+      <view wx:if="{{!vision}}" class="sdvPaperCard settingsCard">
         <view class="sdvIconTitle">
           <map-icon kind="route" size="18" tone="leaf" />
           <text>轨迹记录</text>

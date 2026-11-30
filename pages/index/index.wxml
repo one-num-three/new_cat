@@ -19,14 +19,12 @@
           <view class="heroMedia">
             <image class="homeHero" src="/assets/sdv-v1/header-banner.png" mode="widthFix" aria-label="猫鼠行动户外活动工具横幅" />
           </view>
-          <view class="heroCaption"><text>猫追鼠躲</text><view class="sdvDot" aria-hidden="true"></view><text>户外定位</text><view class="sdvDot" aria-hidden="true"></view><text>扫码核验</text></view>
         </view>
 
         <view class="boardBody">
           <view wx:if="{{nickname && !editingName}}" class="identityCompact">
             <view class="identityCompactBtn" hover-class="sdvPressed" bindtap="startEditName" aria-label="修改称呼">
               <map-icon kind="user" size="15" tone="muted" />
-              <text class="identityCompactLabel">称呼</text>
               <text class="identityCompactName">{{nickname}}</text>
               <map-icon kind="edit" size="13" tone="muted" />
             </view>
@@ -37,7 +35,6 @@
           <view wx:else class="identityBar">
             <view class="identityLabelWrap">
               <map-icon kind="user" size="16" tone="muted" />
-              <text class="identityLabel">称呼</text>
             </view>
             <input class="sdvInput identityInput" value="{{nickname}}" maxlength="20" placeholder="输入你的称呼" placeholder-class="fieldPlaceholder" focus="{{editingName}}" bindinput="nameInput" bindblur="finishEditName" bindconfirm="finishEditName" aria-label="我的称呼" />
             <button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper randNameBtn" hover-class="sdvPressed" bindtap="randomNickname" aria-label="随机称呼">
@@ -53,19 +50,14 @@
                 <input class="sdvInput codeInput {{code?'hasClear':''}}" value="{{code}}" maxlength="10" placeholder="输入10位房间码" placeholder-class="fieldPlaceholder" bindinput="codeInput" aria-label="10 位房间码" />
                 <button wx:if="{{code}}" class="clearCodeBtn" hover-class="sdvPressed" bindtap="clearCode" aria-label="清空房间码"><map-icon kind="close" size="18" tone="ink" /></button>
               </view>
-              <button class="sdvIconBtn sdvBtnWood scanIconBtn" hover-class="sdvPressed" bindtap="scanInvite" disabled="{{loading}}" aria-label="扫码获取房间码">
-                <map-icon kind="scan" size="22" tone="ink" />
+              <button class="sdvIconBtn sdvBtnWood pasteIconBtn" hover-class="sdvPressed" bindtap="readClipboardCode" disabled="{{loading}}" aria-label="从剪贴板粘贴房间码">
+                <map-icon kind="paste" size="20" tone="ink" />
               </button>
             </view>
             <button wx:if="{{clipCode && !code}}" class="clipSuggestChip" hover-class="sdvPressed" bindtap="pasteClipCode" aria-label="填入剪贴板房间码">
               <map-icon kind="paste" size="14" tone="leaf" />
               <text class="clipSuggestText">粘贴房间码 {{clipCode}}</text>
               <text class="clipSuggestAction">填入</text>
-            </button>
-            <button wx:elif="{{!code}}" class="clipSuggestChip clipManualChip" hover-class="sdvPressed" bindtap="readClipboardCode" aria-label="从剪贴板读取房间码">
-              <map-icon kind="paste" size="14" tone="muted" />
-              <text class="clipSuggestText">从剪贴板识别房间码</text>
-              <text class="clipSuggestAction clipManualAction">粘贴</text>
             </button>
             <text wx:if="{{inviteHint}}" class="inviteLandingHint">{{inviteHint}}</text>
             <view class="cardAction">
@@ -85,19 +77,16 @@
         <view class="signpostRow">
           <button class="signpostLink" hover-class="sdvPressed" bindtap="openVenue">
             <map-icon kind="map" size="14" tone="muted" />
-            <text>场地地图</text>
+            <text>地图</text>
           </button>
-          <text class="signpostDivider" aria-hidden="true">|</text>
           <button class="signpostLink" hover-class="sdvPressed" bindtap="openHistory">
             <map-icon kind="clock" size="14" tone="muted" />
             <text>战绩</text>
           </button>
-          <text class="signpostDivider" aria-hidden="true">|</text>
           <button class="signpostLink" hover-class="sdvPressed" bindtap="openGuide">
             <map-icon kind="info" size="14" tone="muted" />
-            <text>说明</text>
+            <text>规则</text>
           </button>
-          <text class="signpostDivider" aria-hidden="true">|</text>
           <button class="signpostLink" hover-class="sdvPressed" bindtap="toggleNightMode" aria-label="{{themeMode==='night'?'切换白天模式':themeMode==='dusk'?'切换夜晚模式':'切换傍晚模式'}}">
             <map-icon kind="{{themeMode==='night'?'moon':themeMode==='dusk'?'dusk':'sun'}}" size="15" tone="{{themeMode==='night'?'sky':themeMode==='dusk'?'amber':'muted'}}" />
             <text>{{themeMode==='night'?'夜晚':themeMode==='dusk'?'傍晚':'白天'}}</text>

@@ -417,10 +417,9 @@ page{
 .teamSuggestBar{
   display:flex;
   align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
+  justify-content:flex-end;
   gap:8rpx;
-  padding:6rpx 10rpx;
+  padding:4rpx 8rpx;
   background:#fff2d4;
   border:2px solid #b58447;
   border-radius:0;
@@ -572,20 +571,14 @@ page{
 
 .venuePreviewRow{
   display:flex;
-  align-items:stretch;
-  gap:14rpx;
-}
-
-.venuePreviewCopy{
-  flex:1;
-  min-width:0;
-  display:flex;
-  flex-direction:column;
+  align-items:center;
   justify-content:space-between;
-  gap:8rpx;
+  gap:12rpx;
 }
 
 .venueState{
+  flex:1;
+  min-width:0;
   display:flex;
   align-items:flex-start;
   gap:10rpx;
@@ -616,12 +609,20 @@ page{
 .venueHint{display:block;margin-top:2rpx;font-size:calc(22rpx * var(--font-scale,1));line-height:1.35;color:#5e4c3c;overflow-wrap:anywhere}
 
 .venueRangeBtn{
-  width:100%!important;
+  width:auto!important;
+  flex:none;
   margin:0!important;
-  align-self:stretch;
+  align-self:center;
   gap:6px;
   min-height:32px;
   padding:2px 10px;
+}
+
+.roomCornerBtn{
+  width:28px!important;
+  min-width:28px;
+  height:28px;
+  min-height:28px;
 }
 
 .venueGuide{

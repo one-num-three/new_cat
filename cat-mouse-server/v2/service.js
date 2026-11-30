@@ -16,15 +16,23 @@ const BROADCAST_PRESETS = Object.freeze({
   safety_boundary: '裁判通知：请注意安全与活动边界，切勿越界'
 });
 class Service {
-  constructor(store, options = {}) { this.store = store; this.positions = new Map(); this.outside = new Map(); this.lastSeen = new Map(); this.localTest = !!options.localTest; this.now = options.now || Date.now; }
+  constructor(store, options = {}) { this.store = store; this.positions = new Map(); this.outside = new Map(); this.lastSeen = new Map(); this.alertCooldowns = new Map(); this.localTest = !!options.localTest; this.now = options.now || Date.now; }
   touch(actor) { this.lastSeen.set(actor,this.now()); }
   isReferee(s, actor) { return Boolean(s && s.hostMode === 'referee' && s.refereeId === actor); }
+  canManage(room, actor) { return this.isReferee(room.state, actor) || room.owner_id === actor; }
   nonRefereeMembers(s) { return (s.members || []).filter(p => !this.isReferee(s, p.id)); }
-  pushNotice(s, text, kind) {
+  pushNotice(s, text, kind, audience = 'all') {
     s.noticeSeq = (s.noticeSeq || 0) + 1;
-    const notice = { id: crypto.randomUUID(), seq: s.noticeSeq, text, kind, at: this.now() };
-    s.notices = [...(s.notices || []), notice].slice(-16);
+    const notice = { id: crypto.randomUUID(), seq: s.noticeSeq, text, kind, audience, at: this.now() };
+    s.notices = [...(s.notices || []), notice].slice(-24);
     return notice;
+  }
+  pushHostAlert(room, key, text, kind) {
+    const k = `${room.id}:${key}`, now = this.now(), last = this.alertCooldowns.get(k) || 0;
+    if (now - last < 30000) return null;
+    this.alertCooldowns.set(k, now);
+    room.state.version++;
+    return this.pushNotice(room.state, text, kind, 'host');
   }
   syncLobbyRoles(s) {
     if ((s.hostMode || 'player') !== 'referee') { delete s.lobbyRoles; return; }
@@ -317,7 +325,7 @@ class Service {
       const mp = m?.participants.find(x => x.id === p.id);
       return { id: p.id, nickname: p.nickname, ready: p.ready, isOwner: p.id === room.owner_id, isReferee: refFlag, role: mp?.role || (refFlag ? 'referee' : null), status: mp?.status || null, presence: now - (this.lastSeen.get(p.id) || 0) <= 15000 ? 'online' : 'reconnecting' };
     });
-    const base = { protocolVersion: 2, viewerId: actor, serverTime: now, roomId: room.id, code: room.code, owner: room.owner_id === actor, hostMode, refereeId, isReferee: isRef, godView: false, notices: (s.notices || []).slice(-16), version: s.version, venue: s.venue, mapRevision: s.mapRevision || venueImages.find(i => i.id === (s.venue.mapId || 'xuanwu-v4'))?.sha256, rules: s.rules, mapCalibration: s.mapCalibration || null, roster, match: m ? { id: m.id, phase: m.phase, endsAt: m.endsAt, remainingMs: m.phase === 'PAUSED' ? m.remainingMs : Math.max(0, m.endsAt - now), pauseReason: m.pauseReason || null, target: m.target, captured: m.captured, outcome: m.outcome || null, reason: m.reason || null, eventSeq: m.eventSeq, myRole: me?.role || (isRef ? 'referee' : undefined), myStatus: me?.status || (isRef ? 'left' : undefined), joinPolicy: m.joinPolicy || 'reinforce-v1', targetMouseCount: m.targetMouseCount || null, initialTeams: m.initialTeams || null, joinDeadline: me?.status === 'joining' ? me.joinDeadline : null } : null, visiblePositions: [], intel: [], nearbyCat: false, events: [] };
+    const base = { protocolVersion: 2, viewerId: actor, serverTime: now, roomId: room.id, code: room.code, owner: room.owner_id === actor, hostMode, refereeId, isReferee: isRef, godView: false, notices: (s.notices || []).filter(n => !n.audience || n.audience === 'all' || (n.audience === 'host' && (isRef || room.owner_id === actor))).slice(-16), version: s.version, venue: s.venue, mapRevision: s.mapRevision || venueImages.find(i => i.id === (s.venue.mapId || 'xuanwu-v4'))?.sha256, rules: s.rules, mapCalibration: s.mapCalibration || null, roster, match: m ? { id: m.id, phase: m.phase, endsAt: m.endsAt, remainingMs: m.phase === 'PAUSED' ? m.remainingMs : Math.max(0, m.endsAt - now), pauseReason: m.pauseReason || null, resumePhase: m.resumePhase || null, target: m.target, captured: m.captured, outcome: m.outcome || null, reason: m.reason || null, eventSeq: m.eventSeq, myRole: me?.role || (isRef ? 'referee' : undefined), myStatus: me?.status || (isRef ? 'left' : undefined), joinPolicy: m.joinPolicy || 'reinforce-v1', targetMouseCount: m.targetMouseCount || null, initialTeams: m.initialTeams || null, joinDeadline: me?.status === 'joining' ? me.joinDeadline : null } : null, visiblePositions: [], intel: [], nearbyCat: false, events: [] };
     const vision = visionFor(m?.rulesVersion);
     if (!m || terminal(m)) base.rules = nextRoundRules(s.rules);
     base.settings = !m || terminal(m) || vision ? { mouseTeamVision: false } : s.settings || { mouseTeamVision: false };
@@ -415,6 +423,10 @@ class Service {
       if (venueGeometry.outsideDistance(room.state.venue, { lat, lng }) > 50) {
         const previous=lastOutside, o={firstAt:previous?previous.firstAt:this.now(),count:previous?previous.count+1:1,sampledAt,sampleSeq,venueRevision:revision};committed=()=>this.outside.set(positionKey(room.id,actor),o);
         const m=room.state.match;
+        if(m && !terminal(m)){
+          const nick=room.state.members.find(x=>x.id===actor)?.nickname||'成员';
+          this.pushHostAlert(room,'boundary:'+actor,`越界提醒：${nick} 已离开活动范围`,'host_boundary');
+        }
         if(o.count>=3 && this.now()-o.firstAt>=10000 && m && !terminal(m) && m.phase!=='PAUSED') {
           m.resumePhase=m.phase; m.remainingMs=Math.max(0,m.endsAt-this.now()); m.phase='PAUSED'; m.pausedAt=this.now(); m.pauseReason='outside_venue'; m.tokens={}; room.state.version++; await this.event(db,m,'PAUSE',{reason:'outside_venue'});
         }
@@ -555,7 +567,7 @@ class Service {
   async ruling(id, actor, input) {
     return this.mutate(id, actor, async (room, db) => {
       const s = room.state, m = s.match;
-      if (!this.isReferee(s, actor)) fail('FORBIDDEN');
+      if (!this.canManage(room, actor)) fail('FORBIDDEN');
       if (!m || terminal(m)) fail('NO_ACTIVE_MATCH');
       if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'playerId', 'action'].includes(k)) || !validUuid(input.commandId) || !isUuid(input.playerId) || !['to_cat', 'to_mouse', 'revive'].includes(input.action)) fail('INVALID_RULING');
       const scope = 'ruling:' + m.id, digest = hash(JSON.stringify({ playerId: input.playerId, action: input.action }));
@@ -604,7 +616,7 @@ class Service {
   async broadcast(id, actor, input) {
     return this.mutate(id, actor, async (room, db) => {
       const s = room.state, m = s.match;
-      if (!this.isReferee(s, actor)) fail('FORBIDDEN');
+      if (!this.canManage(room, actor)) fail('FORBIDDEN');
       if (!m || terminal(m)) fail('NO_ACTIVE_MATCH');
       if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'preset'].includes(k)) || !validUuid(input.commandId) || !Object.prototype.hasOwnProperty.call(BROADCAST_PRESETS, input.preset)) fail('INVALID_BROADCAST');
       const scope = 'broadcast:' + m.id, digest = hash(JSON.stringify({ preset: input.preset }));
@@ -618,6 +630,30 @@ class Service {
       this.pushNotice(s, text, input.preset);
       s.version++;
       await this.event(db, m, 'BROADCAST', { preset: input.preset, text });
+      const result = this.view(room, actor);
+      await this.saveReceipt(db, scope, actor, input.commandId, digest, result);
+      return result;
+    });
+  }
+  async extendTime(id, actor, input) {
+    return this.mutate(id, actor, async (room, db) => {
+      const s = room.state, m = s.match;
+      if (!this.canManage(room, actor)) fail('FORBIDDEN');
+      if (!m || terminal(m)) fail('NO_ACTIVE_MATCH');
+      if (m.phase !== 'CHASING' && !(m.phase === 'PAUSED' && m.resumePhase === 'CHASING')) fail('NOT_CHASING');
+      if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'minutes'].includes(k)) || !validUuid(input.commandId) || (input.minutes !== 2 && input.minutes !== 5)) fail('INVALID_EXTEND');
+      const scope = 'extend:' + m.id, digest = hash(JSON.stringify({ minutes: input.minutes }));
+      const prior = await this.receipt(db, scope, actor, input.commandId, digest);
+      if (prior) return prior;
+      const addMs = input.minutes * 60000;
+      if ((m.extendedMs || 0) + addMs > 1800000) fail('EXTEND_LIMIT_REACHED');
+      m.extendedMs = (m.extendedMs || 0) + addMs;
+      if (m.phase === 'PAUSED') m.remainingMs = Math.max(0, (m.remainingMs || 0) + addMs);
+      else m.endsAt += addMs;
+      const text = `裁判已将本局时间延长 ${input.minutes} 分钟`;
+      this.pushNotice(s, text, 'extend');
+      s.version++;
+      await this.event(db, m, 'EXTEND', { minutes: input.minutes, addMs });
       const result = this.view(room, actor);
       await this.saveReceipt(db, scope, actor, input.commandId, digest, result);
       return result;
@@ -651,6 +687,16 @@ class Service {
     if (m.phase === 'PAUSED') { if (m.pauseReason !== 'server_restart' && m.pauseReason !== 'referee' && m.pauseUsedMs + this.now() - m.pausedAt >= room.state.rules.pauseBudgetMs) await this.cancelInside(room, db, 'pause_budget'); return; }
     m.lastTickAt=this.now();
     if (m.phase === 'CHASING' && this.now() >= m.endsAt) { m.phase = 'FINISHED'; m.outcome = 'mouse_win'; m.reason = 'deadline'; m.endedAt = this.now(); m.tokens = {}; room.state.version++; await this.event(db, m, 'RESULT', { outcome: m.outcome, reason: m.reason }); return; }
+    for (const p of m.participants) {
+      if (p.status !== 'active') continue;
+      const pos = this.positions.get(positionKey(room.id, p.id));
+      const staleMs = pos ? this.now() - pos.receivedAt : Infinity;
+      const seenMs = this.now() - (this.lastSeen.get(p.id) || 0);
+      if (!pos || staleMs > 20000 || seenMs > 20000) {
+        const nick = room.state.members.find(x => x.id === p.id)?.nickname || '成员';
+        this.pushHostAlert(room, 'signal:' + p.id, `信号提醒：${nick} 定位已失联`, 'host_signal');
+      }
+    }
     if (m.participants.some(p => p.status === 'active' && (!this.positions.get(positionKey(room.id,p.id)) || this.now() - this.positions.get(positionKey(room.id,p.id)).receivedAt > 30000 || this.now()-(this.lastSeen.get(p.id)||0)>30000))) {
       m.resumePhase=m.phase; m.remainingMs=Math.max(0,m.endsAt-this.now()); m.phase='PAUSED'; m.pausedAt=this.now(); m.pauseReason='lost_position'; m.tokens={}; room.state.version++;
       await this.event(db,m,'PAUSE',{reason:'lost_position'}); return;

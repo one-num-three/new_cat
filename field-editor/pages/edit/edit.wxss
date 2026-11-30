@@ -89,23 +89,23 @@
   box-sizing:border-box;
   flex:0 1 auto;
   min-height:0;
-  max-height:252px;
+  max-height:208px;
   background:#f6dca8;
   border-top:3px solid #3b1c0a;
   box-shadow:inset 0 4px 0 #4d9a3b,inset 0 6px 0 #82cf6f;
 }
 
 .large .fieldPanel{
-  max-height:300px;
+  max-height:256px;
 }
 
 .fieldPanelContent{
   width:100%;
   box-sizing:border-box;
-  padding:10px 12px 8px;
+  padding:8px 12px 6px;
   display:flex;
   flex-direction:column;
-  gap:8px;
+  gap:6px;
 }
 
 .fieldFooter{
