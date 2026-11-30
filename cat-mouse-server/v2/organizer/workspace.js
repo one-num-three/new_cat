@@ -65,7 +65,7 @@ async function detail(store,service,room,playerId,matchId,after){
 function registerWorkspace({app,store,service,route,identify,rateLimit}){
   async function identity(req){
     const ticket=await identify(req);
-    if(ticket.kind==='ops'&&service.operators.has(ticket.actor_id))return {actor:ticket.actor_id,platform:true,paired:null};
+    if(ticket.kind==='password-ops'||(ticket.kind==='ops'&&service.operators.has(ticket.actor_id)))return {actor:ticket.actor_id,platform:true,paired:null};
     const paired=ticket.kind==='desk'&&await store.room(ticket.room_id);
     if(!paired||paired.owner_id!==ticket.actor_id)throw Error('FORBIDDEN');
     return {actor:ticket.actor_id,platform:false,paired:paired.id};

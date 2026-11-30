@@ -8,7 +8,7 @@ export function useDesk(){
  const selected=ref(''),person=computed(()=>room.value?.members.find(p=>p.id===selected.value));
  const detail=shallowRef<Detail|null>(null),focusEvent=ref<Capture|null>(null),feedback=ref(''),status=ref('连接中'),demo=ref(false);
  const tick=ref(Date.now()),serverClock=computed(()=>tick.value+offset),loading=ref(true);
- const directEntry=ref(false),entryError=ref('');
+ const directEntry=ref(false),passwordEntry=ref(false),entryError=ref('');
  let entryKnown=false;
  let epoch=0,selection=0,offset=0,openSince=0,lastMessage=0,detailSince=0,detailBusy=false,fetching=false,dirBusy=false;
  let ws:WebSocket|null=null,reconnectAt=0,interval:ReturnType<typeof setInterval>,nextDirectory=0,unmounted=false;
@@ -61,9 +61,14 @@ export function useDesk(){
  }
  async function readEntry(){
    if(entryKnown)return;
-   const info=await api<{rehearsal:boolean;directEntry?:boolean}>('organizer/entry');
-   demo.value=info.rehearsal===true;
-   directEntry.value=info.directEntry===true;
+   try{
+     const info=await api<{rehearsal:boolean;directEntry?:boolean;passwordEntry?:boolean}>('organizer/entry');
+     demo.value=info.rehearsal===true;
+     directEntry.value=info.directEntry===true;
+     passwordEntry.value=info.passwordEntry===true;
+   }catch(e){
+     if(!(e instanceof ApiError&&e.status===404))throw e;
+   }
    entryKnown=true;
  }
  async function directory(){
@@ -103,6 +108,18 @@ export function useDesk(){
    finally{dirBusy=false;loading.value=redirecting;nextDirectory=Date.now()+18000;}
  }
  async function login(code:string){await api('organizer/login','POST',{code});await directory();}
+ async function loginPassword(password:string){
+   try{await api('organizer/password-session','POST',{password});}
+   catch(e){
+     if(e instanceof ApiError){
+       if(e.status===404){passwordEntry.value=false;throw new Error('当前工作台使用配对码登录。');}
+       if(e.status===401||e.code==='INVALID_PASSWORD')throw new Error('运营密码不正确，请重新输入。');
+       if(e.status===429)throw new Error('密码尝试过于频繁，请稍后再试。');
+     }
+     throw new Error('暂时无法登录工作台，请稍后重试。');
+   }
+   await directory();
+ }
  async function enterDemo(){const res=await fetch('../rehearsal/pair',{method:'POST',headers:{'Content-Type':'application/json','X-Organizer-Request':'1'},body:JSON.stringify({role:'host'})});const data=await res.json();if(!res.ok)throw Error();await login(data.code);}
  async function logout(){try{await api('organizer/logout','POST',{});reset();entryError.value='';loading.value=false;}catch(e){feedback.value=reason(e);}}
  function maintain(){
@@ -115,5 +132,5 @@ export function useDesk(){
  }
  onMounted(()=>{void directory();interval=setInterval(maintain,700);});
  onUnmounted(()=>{unmounted=true;epoch++;clearSocket();clearInterval(interval);});
- return {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,directEntry,entryError,tick,serverClock,loading,pick,choose,login,enterDemo,logout,refresh,pullDetail,directory};
+ return {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,directEntry,passwordEntry,entryError,tick,serverClock,loading,pick,choose,login,loginPassword,enterDemo,logout,refresh,pullDetail,directory};
 }

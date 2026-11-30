@@ -5,7 +5,7 @@ async function message(service,id,actor,kind,input,platform=false){
   return service.mutate(id,actor,async(room,db)=>{
     const m=room.state.match;
     if(!m||m.id!==input?.matchId||!isUuid(input.commandId))throw Error('MATCH_CHANGED');
-    if(kind!=='SOS'&&!(platform&&service.operators.has(actor)))requireRole(room,actor,true);
+    if(kind!=='SOS'&&!(platform&&service.isWorkspaceOperator(actor)))requireRole(room,actor,true);
     const scope='communications:'+m.id,digest=hash(JSON.stringify([kind,input.text??null,input.playerId??null,input.requestId??null]));
     const prior=await service.receipt(db,scope,actor,input.commandId,digest);if(prior)return prior;
     if(ended(m))throw Error('MATCH_FINISHED');

@@ -7,6 +7,7 @@ const { hash } = require('../store');
 const { targetFor } = require('../rules');
 const { requireRole, board, fields, adjudicate, setReferee } = require('./activity');
 const { recentLedger, history, report } = require('./report');
+const operatorPassword=require('./operator-password');
 
 const prefix = '/api/v2/organizer';
 const cookieName = 'catmouse_desk';
@@ -14,12 +15,12 @@ const hours = h => h * 3600000;
 const secret = () => crypto.randomBytes(32).toString('base64url');
 const bearer = req => /^Bearer ([\w-]+)$/.exec(req.headers.authorization || '')?.[1];
 const cookie = req => /(?:^|;\s*)catmouse_desk=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
-function deskCookie(req, res, token, maxAge) {
+function deskCookie(req, res, token, maxAge, secure=req.secure) {
   // The browser's default cookie path also works behind a gateway path prefix.
-  res.append('Set-Cookie', cookieName+'='+token+'; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(req.secure ? '; Secure' : ''));
+  res.append('Set-Cookie', cookieName+'='+token+'; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(secure ? '; Secure' : ''));
 }
 
-function register({app, store, service, auth, route, rateLimit,simulation,directEntry}) {
+function register({app, store, service, auth, route, rateLimit,simulation,directEntry,passwordOperator,production}) {
   app.use('/organizer', (_req, res, next) => {
     res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
       'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"});
@@ -109,9 +110,24 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
       },true);
     }));
   }
+  if(passwordOperator){
+    app.post(prefix+'/password-session',route(async(req,res)=>{
+      if(req.get('Origin')!==req.protocol+'://'+req.get('Host'))throw Error('FORBIDDEN');
+      rateLimit('password-login:'+req.ip,8,60000);
+      rateLimit('password-login-global',60,60000);
+      if(!req.body||Object.keys(req.body).length!==1||!Object.hasOwn(req.body,'password'))throw Error('UNAUTHENTICATED');
+      await operatorPassword.verify(passwordOperator,req.body.password);
+      const token=secret(),expiresAt=Math.min(service.now(),Date.now())+hours(8);
+      await operatorPassword.issue(store,passwordOperator,hash(token),expiresAt);
+      deskCookie(req,res,token,Math.max(0,Math.floor((expiresAt-service.now())/1000)),production||req.secure);
+      return {role:'operator',expiresAt};
+    }));
+  }
   app.post(prefix+'/logout', route(async (req,res) => {
-    if (cookie(req)) await store.query("DELETE FROM organizer_access WHERE digest=$1 AND kind IN ('desk','ops')", [hash(cookie(req))]);
-    deskCookie(req,res,'',0);
+    if (cookie(req)) await store.query(`WITH removed AS (
+      DELETE FROM organizer_access WHERE digest=$1 AND kind IN ('desk','ops','password-ops') RETURNING kind, source_hash
+    ) DELETE FROM sessions WHERE token_hash IN (SELECT source_hash FROM removed WHERE kind='password-ops')`, [hash(cookie(req))]);
+    deskCookie(req,res,'',0,production||req.secure);
     return {loggedOut:true};
   }));
 
@@ -119,8 +135,9 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
     const token = cookie(req);
     if (!token) return null;
     return (await db.query(`SELECT a.kind,a.room_id,a.actor_id,a.expires_at FROM organizer_access a
-      JOIN sessions s ON s.token_hash=a.source_hash WHERE a.digest=$1 AND a.kind IN ('desk','ops') AND a.expires_at>$2 AND s.expires_at>$3`,
-      [hash(token),service.now(),Date.now()])).rows[0];
+      JOIN sessions s ON s.token_hash=a.source_hash AND s.user_id=a.actor_id WHERE a.digest=$1 AND a.expires_at>$2 AND s.expires_at>$3
+      AND (a.kind IN ('desk','ops') OR (a.kind='password-ops' AND a.actor_id=$4 AND a.source_hash LIKE $5))`,
+      [hash(token),service.now(),Date.now(),passwordOperator?.actorId||null,passwordOperator?passwordOperator.sourcePrefix+'%':null])).rows[0];
   }
   const identify = async req => {
     const access=await lookupDesk(req,store);
@@ -129,8 +146,8 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
   };
   const authorized = (fn, hostOnly = false) => route(async req => {
     const access=await identify(req);
-    if(access.kind==='ops'){
-      if(req.path===prefix+'/state'&&service.operators.has(access.actor_id))return {role:'operator',workspace:true};
+    if(access.kind==='ops'||access.kind==='password-ops'){
+      if(req.path===prefix+'/state'&&(access.kind==='password-ops'||service.operators.has(access.actor_id)))return {role:'operator',workspace:true};
       throw Error('FORBIDDEN');
     }
     let room = await store.room(access.room_id);

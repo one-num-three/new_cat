@@ -20,11 +20,13 @@ const BROADCAST_PRESETS = Object.freeze({
 class Service {
   constructor(store, options = {}) { this.store = store; this.positions = new Map(); this.outside = new Map(); this.lastSeen = new Map(); this.localTest = !!options.localTest; this.now = options.now || Date.now;
     this.operators = new Set(options.operatorIds || []);
+    this.passwordOperatorId = options.passwordOperatorId;
     this.updates = new EventEmitter();
     this.qualityReports=new Map();
     this.updates.setMaxListeners(0);
   }
   touch(actor) { this.lastSeen.set(actor,this.now()); }
+  isWorkspaceOperator(actor) { return this.operators.has(actor) || (typeof actor==='string' && actor===this.passwordOperatorId); }
   isReferee(s, actor) { return Boolean(s && s.hostMode === 'referee' && s.refereeId === actor); }
   nonRefereeMembers(s) { return (s.members || []).filter(p => !this.isReferee(s, p.id)); }
   pushNotice(s, text, kind) {
@@ -143,7 +145,7 @@ class Service {
       const room = await this.store.room(id, db, true); if (!room) fail('ROOM_NOT_FOUND');
       const member = room.state.members.find(p => p.id === actor);
       if (!member && !(allowOfficial===true && activity.deskRole(room, actor)==='referee') &&
-          !(allowOfficial==='operator' && this.operators.has(actor))) fail('NOT_MEMBER');
+          !(allowOfficial==='operator' && this.isWorkspaceOperator(actor))) fail('NOT_MEMBER');
       const wasTerminal = terminal(room.state.match);
       await this.tick(room, db);
       const settled = terminal(room.state.match);
@@ -237,7 +239,7 @@ class Service {
     activity.fields(input,['commandId']);
     if(!isUuid(input.commandId))fail('INVALID_COMMAND');
     return this.mutate(id,actor,async(room,db)=>{
-      if(room.owner_id!==actor && !(platform && this.operators.has(actor)))fail('FORBIDDEN');
+      if(room.owner_id!==actor && !(platform && this.isWorkspaceOperator(actor)))fail('FORBIDDEN');
       const scope='add-simulated-player:'+room.id,digest=hash('add-simulated-player-v1');
       const prior=await this.receipt(db,scope,actor,input.commandId,digest);
       if(prior)return prior;
