@@ -18,5 +18,9 @@ export const age=(now:number,at:number|null)=>at==null?'尚无上报':(now-at<60
 export class ApiError extends Error{constructor(readonly status:number,readonly code:string){super(code);}}
 export async function api<T>(path:string,method='GET',body?:unknown,headers?:Record<string,string>):Promise<T>{
  const response=await fetch(new URL('../api/v2/'+path,location.href),{method,cache:'no-store',credentials:'same-origin',headers:{...(method==='GET'?{}:{'Content-Type':'application/json','X-Organizer-Request':'1'}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(8000)});
- const data=await response.json();if(!response.ok)throw new ApiError(response.status,data.error);return data as T;
+ if(!response.ok){
+   const error=await response.json().catch(()=>null);
+   throw new ApiError(response.status,error?.error||response.statusText);
+ }
+ return await response.json() as T;
 }

@@ -68,7 +68,7 @@ async function ensurePlayerScores(db,m) {
 
 async function adjudicate(service, id, actor, kind, input, platform = false) {
   return service.mutate(id, actor, async (room, db) => {
-    const role = platform && service.operators.has(actor) ? 'operator' : requireRole(room, actor, kind === 'RULE_CHANGE');
+    const role = platform && service.isWorkspaceOperator(actor) ? 'operator' : requireRole(room, actor, kind === 'RULE_CHANGE');
     const changing = kind === 'RULE_CHANGE';
     const personal = !changing && input && Object.hasOwn(input,'playerId');
     fields(input, ['matchId','commandId','expectedSeq','reason', ...(changing ? ['target','capturePoints'] : ['team','delta']),...(personal?['playerId']:[])]);

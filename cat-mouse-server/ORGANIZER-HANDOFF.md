@@ -2,11 +2,22 @@
 
 ## 从哪里进入
 
-- 正式主持地图使用 [活动工作台](https://seu-link.fit/catmouse/organizer/)。房主在带此功能的小程序房间或对局页取得「活动工作台配对码」，两分钟内在电脑输入。已发布的旧客户端也可用同一个已登录房主会话调用下方配对接口。微信小程序版本独立发布。
+- 打开正式[活动工作台](https://seu-link.fit/catmouse/organizer/)，输入单独交付的运营密码即可查看所有活动房间，在地图左上切换。运营可以查看位置和轨迹、调整积分、广播和添加模拟玩家。房主和裁判可选「使用配对码」，输入小程序房间或对局页取得的两分钟有效配对码，进入各自的工作台。
 - 在地图左上切换本人管理的活动。点一个人查看轨迹、精度、最后有效定位、积分、微信运动步数、抓捕与被抓时间、道具状态。选抓捕记录可定位到留存的现场点。右侧个人加减分需要理由。
 - 从地图进入「主持台」可准备、开局、暂停、恢复、裁决、换规则、授权场外裁判、生成或撤销投屏，并导出赛后报告。授权场外裁判以专用裁判页面进入。投屏链接由主持台生成，投影浏览器只获取公开计分板。
 - 本机在 `cat-mouse-server` 运行 `npm ci`、`npm run organizer:demo`，直接打开[本机演练地图](http://127.0.0.1:4178/organizer/)。服务器演练经 SSH 转发后直接打开[服务器演练地图](http://127.0.0.1:4198/organizer/)。新浏览器会自动进入玄武湖或九龙湖模拟房间，刷新会沿用当前会话和所选房间。要以裁判身份演练，可从同一实例的 `/rehearsal/` 选择「进入场外裁判席」。
 - 双房演练的 `GET /api/v2/organizer/entry` 返回 `directEntry: true`。浏览器首次进入时，同源请求 `POST /api/v2/organizer/rehearsal-session`，传 JSON `{}` 和 `X-Organizer-Request: 1`，浏览器通过 HttpOnly Cookie 读取房间并订阅实时更新。演练使用独立数据库，默认玄武湖 20 人、九龙湖 10 人。
+
+## 正式运营密码入口
+
+| 方法和路径 | 调用方式 | 结果 |
+| --- | --- | --- |
+| GET `/api/v2/organizer/entry` | 未登录也可读取 | 配置完成的实例返回 `passwordEntry: true`。 |
+| POST `/api/v2/organizer/password-session` | 同源 HTTPS、JSON `{"password":"…"}`、`X-Organizer-Request: 1` | 成功返回 `role: "operator"`、到期时间与有效期最长 8 小时的 Secure / HttpOnly Cookie。错密为 401，超频为 429。 |
+| GET `/api/v2/organizer/workspace` | 携带工作台 Cookie | 返回可管理房间。选择房间后沿用原有地图、实时订阅和控场接口。 |
+| POST `/api/v2/organizer/logout` | 携带 Cookie、JSON `{}`、`X-Organizer-Request: 1` | 撤销本浏览器的运营会话。 |
+
+对外网关前缀为 `/catmouse`。正式服务单独读取受权限保护的 `/opt/cat-mouse/organizer-password.env`，其中 `ORGANIZER_PASSWORD_ACTOR` 是专用运营 UUID，`ORGANIZER_PASSWORD_HASH` 是 scrypt 校验值，格式为 `scrypt:v1:<salt>:<key>`。salt 为 16 个随机字节，key 为 32 字节，两者采用不带填充的 base64url。派生参数为 N=32768、r=8、p=1。轮换时使用新盐和新密码生成校验值，重启服务使旧密码会话失效。两项配置同时移除并重启即可关闭该入口；微信房主与裁判的配对授权独立保留。
 
 ## 随时添加测试模拟玩家
 
