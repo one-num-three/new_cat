@@ -24,7 +24,7 @@ function ledgerRow(row, names) {
     }
     case 'JOIN': return { ...result, member:who(p.playerId), ...(p.simulated?{simulated:true}:{}), team:p.role, beforeTarget:p.previousTarget, target:p.target };
     case 'JOIN_READY': case 'JOIN_EXPIRED': case 'LEAVE': return { ...result, member:who(p.playerId) };
-    case 'PAUSE': case 'RESULT': return { ...result, reason:p.reason, ...(p.outcome ? {outcome:p.outcome} : {}) };
+    case 'PAUSE': case 'RESULT': return { ...result, reason:p.reason, ...(p.outcome ? {outcome:p.outcome} : {}), ...(p.actor?{actorId:p.actor,role:p.role}:{}) };
     default: return result;
   }
 }
@@ -36,17 +36,17 @@ async function recentLedger(db, match, members) {
   return rows.map(row => ledgerRow(row, names));
 }
 
-async function history(db, roomId, actor) {
+async function history(db, roomId, actor, platform=false) {
   const {rows} = await db.query(`SELECT match_id, result->>'endedAt' AS ended, result->>'outcome' AS outcome
-    FROM match_results WHERE room_id=$1 AND result->>'ownerId'=$2 ORDER BY (result->>'endedAt')::bigint DESC, match_id LIMIT 50`, [roomId, actor]);
+    FROM match_results WHERE room_id=$1 AND (result->>'ownerId'=$2 OR $3::boolean) ORDER BY (result->>'endedAt')::bigint DESC, match_id LIMIT 50`, [roomId, actor,platform]);
   return rows.map(r => ({matchId:r.match_id, endedAt:Number(r.ended), outcome:r.outcome}));
 }
 
-async function report(db, roomId, actor, matchId) {
+async function report(db, roomId, actor, matchId, platform=false) {
   if (!isUuid(matchId)) throw Error('RESULT_NOT_FOUND');
   const result = (await db.query('SELECT result FROM match_results WHERE match_id=$1 AND ($2::uuid IS NULL OR room_id=$2)', [matchId, roomId])).rows[0]?.result;
   if (!result) throw Error('RESULT_NOT_FOUND');
-  if (result.ownerId !== actor) throw Error('FORBIDDEN');
+  if (result.ownerId !== actor && !platform) throw Error('FORBIDDEN');
   const {rows} = await db.query(ascendingEvents, [matchId]);
   const people = new Map(result.participants.map(p => [p.id, {playerId:p.id, name:p.nickname, simulated:p.simulated===true, team:p.role, status:p.status, captures:0,points:0}]));
   const names = new Map(result.participants.map(p => [p.id,p.nickname]));

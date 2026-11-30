@@ -150,16 +150,19 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
       if(req.path===prefix+'/state'&&(access.kind==='password-ops'||service.operators.has(access.actor_id)))return {role:'operator',workspace:true};
       throw Error('FORBIDDEN');
     }
-    let room = await store.room(access.room_id);
-    if (!room) throw Error('UNAUTHENTICATED');
     const actor = access.actor_id;
-    const role = requireRole(room, actor, hostOnly);
     const selected=req.get('X-Organizer-Room');
-    if(selected&&selected!==room.id){
-      if(role!=='host')throw Error('FORBIDDEN');
-      room=await store.room(selected);
-      if(!room||room.owner_id!==actor)throw Error('FORBIDDEN');
+    const switched=selected&&selected!==access.room_id;
+    if(switched){
+      const paired=await store.room(access.room_id);
+      if(!paired)throw Error('UNAUTHENTICATED');
+      requireRole(paired,actor,true);
     }
+    let role;
+    const room=await service.roomIdle.observeRoom(selected||access.room_id,current=>{
+      if(!current)throw Error(switched?'FORBIDDEN':'UNAUTHENTICATED');
+      role=requireRole(current,actor,hostOnly||!!switched);
+    });
     if (req.method !== 'GET') rateLimit('desk-write:'+actor, 80, 60000);
     return fn(room, actor, req, role);
   });

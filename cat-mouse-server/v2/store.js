@@ -9,6 +9,9 @@ class Store {
     this.db = this.embedded ? new PGlite(this.dataDir || './data') : new Pool({ connectionString: this.url, ...(process.env.PGPASSWORD ? { password: process.env.PGPASSWORD } : {}), max: 8, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000, query_timeout: 10000 });
     await this.query('CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id UUID NOT NULL, expires_at BIGINT NOT NULL)');
     await this.query('CREATE TABLE IF NOT EXISTS rooms (id UUID PRIMARY KEY, code TEXT UNIQUE NOT NULL, owner_id UUID NOT NULL, state JSONB NOT NULL)');
+    // A stable statement timestamp gives every pre-existing room its full first grace period.
+    await this.query('ALTER TABLE rooms ADD COLUMN IF NOT EXISTS last_human_at BIGINT NOT NULL DEFAULT (floor(extract(epoch FROM statement_timestamp())*1000)::bigint)');
+    await this.query('CREATE INDEX IF NOT EXISTS rooms_by_human_activity ON rooms(last_human_at,id)');
     await this.query('CREATE TABLE IF NOT EXISTS events (match_id UUID NOT NULL, seq INTEGER NOT NULL, kind TEXT NOT NULL, payload JSONB NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY(match_id, seq))');
     await this.query('CREATE TABLE IF NOT EXISTS commands (match_id UUID NOT NULL, actor_id UUID NOT NULL, command_id UUID NOT NULL, result JSONB NOT NULL, PRIMARY KEY(match_id, actor_id, command_id))');
     await this.query('CREATE TABLE IF NOT EXISTS match_results (match_id UUID PRIMARY KEY, room_id UUID NOT NULL, result JSONB NOT NULL)');
