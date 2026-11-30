@@ -1,0 +1,71 @@
+{
+  "status": "DEPLOYED",
+  "commit": "286e8ea5f632b572a37436d6f945d399a3b9db63",
+  "service": "active",
+  "beforeActiveMatches": 0,
+  "retainedDataMatched": true,
+  "restoreVerified": true,
+  "productionTestIdentities": false,
+  "serverQA": 13,
+  "secondsToReady": 2.63,
+  "gatewayChecked": true,
+  "capabilities": {
+    "organizerMap": "room-map-v1",
+    "organizerConsole": "organizer-v1",
+    "refereeConsole": true,
+    "supplyZones": "supply-v1"
+  },
+  "timezone": "Asia/Shanghai",
+  "releaseDate": "2026-11-30",
+  "runtimeSha256": "3ee9b00554a15ed0ef1377982052b0867f9e908918fbacbbe989be39728ae52a",
+  "runtimeFiles": 40,
+  "manifestSha256": "aee50b25c232610b8e51c68e439800d17856bd174304ba978c8e9c0fb1ea6e7e",
+  "publicEntry": {
+    "url": "https://seu-link.fit/catmouse/organizer/",
+    "status": 200,
+    "title": "现场地图 · 猫鼠行动",
+    "chrome": "158.0.8127.88",
+    "css": 200,
+    "javascript": 200,
+    "anonymousDirectory": 401,
+    "anonymousWebSocketHandshakeAtGateway": 401,
+    "anonymousScreen": 401,
+    "testSession": 403,
+    "rehearsalPath": 404
+  },
+  "testRooms": {
+    "players": [
+      20,
+      10
+    ],
+    "authenticatedServerSnapshotsObserved": 16,
+    "captureLocationVerified": true,
+    "storage": "server rehearsal memory database"
+  },
+  "localReleaseTests": {
+    "organizerRefereeSupply": 27,
+    "nativePostgres": 9
+  },
+  "miniCompilation": {
+    "src.wxml": {
+      "files": 25,
+      "bytes": 211389,
+      "exit": 0
+    },
+    "preview.wxml": {
+      "files": 25,
+      "bytes": 211389,
+      "exit": 0
+    },
+    "src.wxss": {
+      "files": 34,
+      "bytes": 374010,
+      "exit": 0
+    },
+    "preview.wxss": {
+      "files": 34,
+      "bytes": 374010,
+      "exit": 0
+    }
+  }
+}
