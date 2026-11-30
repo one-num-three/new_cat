@@ -3,6 +3,10 @@ const host=document.getElementById('host'),referee=document.getElementById('refe
 async function status(){
   try{const data=await (await fetch('./status')).json();
     if(!data.ready){setTimeout(status,600);return;}
+    if(!data.rooms.length){
+      document.getElementById('rooms').textContent='演练房间已全部删除。';
+      host.disabled=referee.disabled=true;return;
+    }
     document.getElementById('rooms').textContent=data.rooms.map(r=>r.venue+' · '+r.count+' 人').join('　／　');
     host.disabled=false;referee.disabled=false;
   }catch{setTimeout(status,1000);}

@@ -14,7 +14,7 @@ async function main(){
   const version=run(exe('postgres'),['--version']).trim();console.log(version);
   const listener=net.createServer();await new Promise((ok,fail)=>listener.once('error',fail).listen(0,'127.0.0.1',ok));
   const port=listener.address().port;await new Promise(ok=>listener.close(ok));
-  const organizer=process.argv.includes('--organizer'),dbName=organizer?'catmouse_organizertest':'catmouse_supplytest';
+  const cleanup=process.argv.includes('--room-cleanup'),organizer=process.argv.includes('--organizer')||cleanup,dbName=organizer?'catmouse_organizertest':'catmouse_supplytest';
   const tmp=fs.realpathSync(os.tmpdir()),root=fs.mkdtempSync(path.join(tmp,'catmouse-supply-pg-'));
   const cluster=path.join(root,'cluster'),account='supply_fixture',password=randomBytes(32).toString('base64url');
   const url=name=>'postgresql://'+account+'@127.0.0.1:'+port+'/'+name;
@@ -33,8 +33,9 @@ async function main(){
       await admin.query('CREATE DATABASE '+dbName);
       if(process.argv.includes('--load'))await admin.query('CREATE DATABASE catmouse_supply_loadtest');
     }finally{await admin.end();}
-    console.log(run(process.execPath,['--test',organizer?'v2/organizer.test.js':'v2/supply-flow.test.js'],{
-      env:{...env,[organizer?'ORGANIZER_TEST_DATABASE_URL':'SUPPLY_TEST_DATABASE_URL']:url(dbName)}}));
+    const test=cleanup?'v2/room-idle.test.js':organizer?'v2/organizer.test.js':'v2/supply-flow.test.js';
+    const databaseEnv=cleanup?'ROOM_IDLE_TEST_DATABASE_URL':organizer?'ORGANIZER_TEST_DATABASE_URL':'SUPPLY_TEST_DATABASE_URL';
+    console.log(run(process.execPath,['--test',test],{env:{...env,[databaseEnv]:url(dbName)}}));
     if(process.argv.includes('--load'))console.log(run(process.execPath,['v2/load60.cjs','balance/items-v1/supply-native-load60.json'],{
       env:{...env,LOAD_DATABASE_URL:url('catmouse_supply_loadtest'),LOAD_ISOLATED_DB:'true',LOAD_SUPPLY_ZONES:'true'}}));
   }finally{

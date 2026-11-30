@@ -11,3 +11,10 @@
 .sim-control { margin-top: 12px; display: grid; gap: 4px; }
 .add-player { width: 100%; padding: 9px 12px; border: 1px solid #baafcc; border-radius: 8px; color: #4d3f78; font-weight: 650; background: #f7f3fb; }
 .add-player:hover:not(:disabled) { background: #eee7f7; }
+.remove-room { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 12px; }
+.remove-room h3 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+.remove-room p { margin: 5px 0 0; color: #69756e; font-size: 12px; line-height: 1.55; }
+.remove-link { color: #973d32; padding: 4px 0; font-weight: 650; }
+.remove-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.remove-actions button { border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; }
+.remove-actions .confirm-remove { background: #983d32; color: white; border-color: #983d32; }

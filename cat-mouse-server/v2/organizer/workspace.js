@@ -6,7 +6,7 @@ const images=require('../../shared/venue-images');
 const {board,ended,ensurePlayerScores,adjudicate}=require('./activity');
 const supply=require('../supply-zones');
 const {RETENTION_MS}=require('../tracks');
-const {recentLedger}=require('./report');
+const {recentLedger,history,report}=require('./report');
 const prefix='/api/v2/organizer/workspace';
 const venues=new Map(images.map(image=>[image.id,image.label]));
 const venueName=id=>venues.get(id)||'自定场地';
@@ -48,7 +48,7 @@ async function roomSnapshot(store,service,room,actor){
     const level=at===null||!accuracy?'missing':now-at>5000?'stale':accuracy<=10?'good':accuracy<=25?'fair':'poor';
     p.quality={level,accuracy:accuracy>0?accuracy:null,at,accepted:at===null?null:!useLow};
   }
-  return {id:room.id,code:room.code,name:s.activityName||null,venueName:venueName(s.venue.mapId),mapScope:teamFixes?'team':'field',matchId:m?.id||null,seq:m?.eventSeq||0,at:now,board:board(s,now),
+  return {id:room.id,code:room.code,version:s.version,name:s.activityName||null,venueName:venueName(s.venue.mapId),mapScope:teamFixes?'team':'field',matchId:m?.id||null,seq:m?.eventSeq||0,at:now,board:board(s,now),
     venue:{id:s.venue.mapId,center:{lat:s.venue.lat,lng:s.venue.lng},boundary:outline(s.venue),revision,calibration:s.mapCalibration||null},members:entries};
 }
 async function detail(store,service,room,playerId,matchId,after,actor){
@@ -80,10 +80,11 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
     if(!paired||paired.owner_id!==ticket.actor_id)throw Error('FORBIDDEN');
     return {actor:ticket.actor_id,platform:false,paired:paired.id};
   }
-  async function permitted(access,id){
+  async function permitted(access,id,observe=true){
     if(!isUuid(id))throw Error('INVALID_CONFIG');
-    const room=await store.room(id);
-    if(!room||(!access.platform&&room.owner_id!==access.actor))throw Error('FORBIDDEN');
+    const check=room=>{if(!room||(!access.platform&&room.owner_id!==access.actor))throw Error('FORBIDDEN');};
+    if(observe)return service.roomIdle.observeRoom(id,check);
+    const room=await store.room(id);check(room);
     return room;
   }
   app.get(prefix,route(async req=>{
@@ -94,6 +95,22 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
   app.get(prefix+'/rooms/:id',route(async req=>{
     const access=await identity(req);
     return roomSnapshot(store,service,await permitted(access,req.params.id),access.actor);
+  }));
+  app.delete(prefix+'/rooms/:id',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-delete:'+access.actor,20,60000);
+    return service.deleteRoom(room.id,access.actor,{platform:access.platform,confirmation:req.body});
+  }));
+  // Completed matches retain their own owner, including after their room is gone.
+  app.get(prefix+'/rooms/:id/history',route(async req=>{
+    const access=await identity(req);
+    if(!isUuid(req.params.id))throw Error('INVALID_CONFIG');
+    return history(store.db,req.params.id,access.actor,access.platform);
+  }));
+  app.get(prefix+'/rooms/:id/reports/:match',route(async req=>{
+    const access=await identity(req);
+    if(!isUuid(req.params.id))throw Error('INVALID_CONFIG');
+    return report(store.db,req.params.id,access.actor,req.params.match,access.platform);
   }));
   app.get(prefix+'/rooms/:id/events',route(async req=>{
     const room=await permitted(await identity(req),req.params.id);
@@ -129,6 +146,7 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
     rateLimit('map-ws:'+access.actor,60,60000);
     if(socket.destroyed)return;
     sockets.handleUpgrade(req,socket,head,ws=>{
+      service.roomIdle.watch(ws,async()=>{await permitted(await identity(req),id);});
       let busy=false,timer;
       // 提交后合并刷新，每次发送都复核票据及当前房间权限。
       async function send(){
@@ -136,14 +154,16 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
         busy=true;
         try{
           if(ws.bufferedAmount>131072){ws.close(1013,'resync');return;}
-          const current=await identity(req),room=await permitted(current,id);
+          const current=await identity(req),room=await permitted(current,id,false);
           const state=await roomSnapshot(store,service,room,current.actor);
           if(ws.readyState===1)ws.send(JSON.stringify({type:'ROOM',room:state}));
         }catch(e){ws.close(['FORBIDDEN','UNAUTHENTICATED'].includes(e.message)?1008:1011,'session');}
         finally{busy=false;}
       }
       const changed=event=>{
-        if(event?.roomId!==id||timer)return;
+        if(event?.roomId!==id)return;
+        if(event.deleted){ws.close(1008,'room deleted');return;}
+        if(timer)return;
         timer=setTimeout(()=>{timer=null;send();},250);
       };
       const heartbeat=setInterval(send,1500);

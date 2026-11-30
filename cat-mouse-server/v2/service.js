@@ -149,7 +149,7 @@ class Service {
     await db.query('INSERT INTO match_results VALUES ($1,$2,$3) ON CONFLICT (match_id) DO NOTHING', [m.id, room.id, JSON.stringify(result)]);
   }
   async mutate(id, actor, fn, onCommit, allowOfficial = false) {
-    let completed, changed;
+    let completed, changed, deleted;
     const result = await this.store.tx(async db => {
       const room = await this.store.room(id, db, true); if (!room) fail('ROOM_NOT_FOUND');
       const member = room.state.members.find(p => p.id === actor);
@@ -163,17 +163,19 @@ class Service {
         if (!wasTerminal) completed = {match:room.state.match,roomId:room.id};
       }
       const out = await fn(room, db, member);
-      if (!settled && terminal(room.state.match)) {
+      if (!room._deleted && !settled && terminal(room.state.match)) {
         await this.archiveRound(room, db, true);
         completed = {match:room.state.match,roomId:room.id};
       }
-      if (!room._deleted) await this.store.save(db, room);
+      if (room._deleted) deleted=room;
+      else await this.store.save(db, room);
       changed={roomId:room.id,ownerId:room.owner_id};
       return completed && out?.protocolVersion===2 ? this.view(room,actor) : out;
     });
     if (onCommit) onCommit();
     if (completed) this.clearPositions(completed.match,completed.roomId);
-    this.updates.emit('room',changed);
+    if(deleted)this.afterRoomDeleted(deleted);
+    else this.updates.emit('room',changed);
     return result;
   }
   async setVenue(id,actor,input){let changed;const result=await this.mutate(id,actor,room=>{
@@ -282,6 +284,8 @@ class Service {
         const nextName = name(nickname);
         if (member.nickname !== nextName) { member.nickname = nextName; room.state.version++; await this.store.save(db, room); }
       }
+      // Admission and activity commit under the same room lock as idle cleanup.
+      if(!member.simulated)await this.roomIdle?.seen(room.id,actor,db);
       const me=room.state.match?.participants.find(p=>p.id===actor);
       return { roomId: room.id, memberId: member.id,role:me?.role||null,status:me?.status||null };
     });
@@ -939,7 +943,13 @@ class Service {
     if (m.participants.some(p => p.status === 'active' && !this.fresh(p.id,room.id,room.state.venueRevision||0))) fail('LOCATION_REQUIRED');
     m.phase = m.resumePhase; m.endsAt = this.now() + m.remainingMs; m.lastTickAt=this.now(); m.pauseReason = null; room.state.version++; await this.event(db, m, 'RESUME', {}); return this.view(room, actor);
   }); }
-  async cancelInside(room, db, reason) { const m = room.state.match; m.phase = 'CANCELLED'; m.outcome = 'cancelled'; m.reason = reason; m.endedAt = this.now(); m.tokens = {}; room.state.version++; await this.event(db, m, 'RESULT', { outcome: 'cancelled', reason }); return { matchId: m.id, outcome: 'cancelled' }; }
+  async cancelInside(room, db, reason, staff) {
+    const m=room.state.match;
+    m.phase='CANCELLED';m.outcome='cancelled';m.reason=reason;m.endedAt=this.now();m.tokens={};room.state.version++;
+    const result={outcome:'cancelled',reason};
+    await this.event(db,m,'RESULT',staff?{...result,...staff}:result,result);
+    return {matchId:m.id,outcome:'cancelled'};
+  }
   async cancel(id, actor, guard) { return this.control(id, actor, 'cancel', guard, async (room, db) => { if (room.owner_id !== actor) fail('FORBIDDEN'); if (!room.state.match || terminal(room.state.match)) fail('NO_ACTIVE_MATCH'); return this.cancelInside(room, db, 'host_cancel'); }); }
   resizeLobby(s,total) {
     const base=s.baseRules || (s.baseRules=structuredClone(s.rules));
@@ -953,21 +963,52 @@ class Service {
       this.resizeLobby(s,Math.max(s.baseRules.total,this.nonRefereeMembers(s).length));
     }
   }
-  async deleteRoom(id, actor) {
-    let deleted;
-    return this.mutate(id, actor, async (room, db) => {
-      if (room.owner_id !== actor) fail('FORBIDDEN');
-      if (room.state.match && !terminal(room.state.match)) fail('IN_PROGRESS');
-      deleted = { id: room.id, members: room.state.members.map(p => p.id) };
-      room._deleted = true;
-      await db.query('DELETE FROM rooms WHERE id=$1', [room.id]);
-      return { deleted: true, roomId: room.id };
-    }, () => {
-      if (deleted) for (const memberId of deleted.members) {
-        this.positions.delete(positionKey(deleted.id, memberId));
-        this.outside.delete(positionKey(deleted.id, memberId));
+  // Call only inside a transaction holding the rooms row lock. Emit deletion after commit.
+  async deleteLockedRoom(room, db, reason, {confirmation,staff,alreadyTicked=false}={}) {
+    const match=room.state.match,wasTerminal=terminal(match);
+    if(match&&!wasTerminal&&!alreadyTicked)await this.tick(room,db);
+    if(confirmation){
+      if(confirmation.expectedMatchId!==(match?.id||null))fail('MATCH_CHANGED');
+      if(confirmation.expectedVersion!==room.state.version)fail('VERSION_CONFLICT');
+    }
+    if(match){
+      if(!terminal(match)){
+        if(reason==='owner_deleted')fail('IN_PROGRESS');
+        await this.cancelInside(room,db,reason,staff);
       }
+      await this.archiveRound(room,db,!wasTerminal);
+    }
+    await db.query('DELETE FROM rooms WHERE id=$1',[room.id]);
+    room._deleted=true;
+  }
+  afterRoomDeleted(room) {
+    const prefix=room.id+':';
+    for(const cache of [this.positions,this.outside,this.qualityReports]){
+      for(const key of cache.keys())if(key.startsWith(prefix))cache.delete(key);
+    }
+    const change={roomId:room.id,ownerId:room.owner_id,deleted:true};
+    this.updates.emit('roomDeleted',change);
+    this.updates.emit('room',change);
+  }
+  async deleteRoom(id, actor, organizer) {
+    if(organizer){
+      const guard=organizer.confirmation;
+      activity.fields(guard,['expectedMatchId','expectedVersion']);
+      if((guard.expectedMatchId!==null&&!isUuid(guard.expectedMatchId))||
+         !Number.isSafeInteger(guard.expectedVersion)||guard.expectedVersion<1)fail('INVALID_COMMAND');
+    }
+    const deleted=await this.store.tx(async db=>{
+      const room=await this.store.room(id,db,true);
+      if(!room)fail('ROOM_NOT_FOUND');
+      const operator=organizer?.platform===true&&this.isWorkspaceOperator(actor);
+      if(!organizer&&!room.state.members.some(p=>p.id===actor))fail('NOT_MEMBER');
+      if(room.owner_id!==actor&&!operator)fail('FORBIDDEN');
+      const reason=organizer?'organizer_deleted':'owner_deleted';
+      await this.deleteLockedRoom(room,db,reason,{confirmation:organizer?.confirmation,staff:{actor,role:operator?'operator':'host'}});
+      return room;
     });
+    this.afterRoomDeleted(deleted);
+    return {deleted:true,roomId:deleted.id};
   }
   async kick(id, actor, targetId) {
     let kickedRoomId;
@@ -994,7 +1035,7 @@ class Service {
     if (room.owner_id === actor) await db.query('DELETE FROM organizer_screens WHERE room_id=$1', [room.id]);
   }
   async leave(id, actor) {
-    let leavingRoomId, removed=[];
+    let leavingRoomId;
     const result=await this.mutate(id,actor,async(room,db)=>{
       leavingRoomId=room.id;
       await this.clearDeskAccess(db,room,actor);
@@ -1013,9 +1054,7 @@ class Service {
           const next=active||available[0];
           if(next)room.owner_id=next.id;
           else if(hasServerBots){
-            await this.cancelInside(room,db,'empty_room');
-            removed=s.members.map(p=>p.id);room._deleted=true;
-            await db.query('DELETE FROM rooms WHERE id=$1',[room.id]);return {left:true};
+            await this.deleteLockedRoom(room,db,'empty_room',{alreadyTicked:true});return {left:true};
           }
         }
         if(!(await this.settleDepletedTeams(room,db))&&wasActive&&m.phase!=='PAUSED'){
@@ -1026,8 +1065,7 @@ class Service {
         s.members=s.members.filter(p=>p.id!==actor);
         if(s.lobbyRoles)delete s.lobbyRoles[actor];
         if(!s.members.length || (owner&&!others.length)){
-          removed=s.members.map(p=>p.id);room._deleted=true;
-          await db.query('DELETE FROM rooms WHERE id=$1',[room.id]);return {left:true};
+          await this.deleteLockedRoom(room,db,'empty_room',{alreadyTicked:true});return {left:true};
         }
         if(owner){
           room.owner_id=others[0].id;
@@ -1039,10 +1077,8 @@ class Service {
       }
       return {left:true};
     });
-    for(const memberId of [actor,...removed]){
-      const key=positionKey(leavingRoomId,memberId);
-      this.positions.delete(key);this.outside.delete(key);this.qualityReports.delete(key);
-    }
+    const key=positionKey(leavingRoomId,actor);
+    this.positions.delete(key);this.outside.delete(key);this.qualityReports.delete(key);
     return result;
   }
   pruneMemory(maxIdleMs = 3600000) {

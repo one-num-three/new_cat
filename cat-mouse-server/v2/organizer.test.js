@@ -2,6 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
+const {once}=require('node:events');
 const fs=require('node:fs'), os=require('node:os'), path=require('node:path');
 const WebSocket=require('ws');
 const {createServer}=require('./server');
@@ -138,8 +139,71 @@ async function fixture(t,{disk=false,offField=false}={}){
   }
   return {raw,call,op,room,rp,config,members,host,ref,player,other,outsider,desk,pair,login,snap,stamp,control,grant,locate,start,chase,capture,wire,mapWire,
     screen:(token,status=200)=>call('/api/v2/screen','GET',undefined,{token},status),step(ms){now+=ms;},
-    get store(){return ctx.store;},get service(){return ctx.service;},get simulations(){return ctx.simulations;},async reboot(){await ctx.close();ctx=null;await boot();}};
+    get origin(){return base;},get store(){return ctx.store;},get service(){return ctx.service;},get simulations(){return ctx.simulations;},async reboot(){await ctx.close();ctx=null;await boot();}};
 }
+
+test('confirmed room deletion archives exactly once, isolates owners and revokes player, desk and screen access',async t=>{
+  const f=await fixture(t),roomId=f.room.roomId,map=root+'workspace/rooms/'+roomId;
+  const foreign=await f.call('/api/v2/rooms','POST',f.config,f.outsider);
+  await f.grant();
+  const official=await f.login(f.ref);
+  const token=(await f.op('screen','POST',{enabled:true})).token;
+  const matchId=await f.start(),state=await f.call(map,'GET',undefined,f.desk);
+  const confirmation={expectedVersion:state.version,expectedMatchId:matchId};
+  await f.call(map,'DELETE',confirmation,{},401);
+  await f.call(map,'DELETE',confirmation,official,403);
+  await f.call(root+'workspace/rooms/'+foreign.roomId,'DELETE',confirmation,f.desk,403);
+  await f.call(map,'DELETE',{},f.desk,400);
+  assert.equal((await f.call(map,'DELETE',{...confirmation,expectedVersion:state.version-1},f.desk,400)).error,'VERSION_CONFLICT');
+  assert.equal((await f.call(map,'DELETE',{...confirmation,expectedMatchId:randomUUID()},f.desk,400)).error,'MATCH_CHANGED');
+  assert.equal((await f.call(f.rp,'DELETE',{},f.host,400)).error,'IN_PROGRESS');
+
+  const archive=f.service.archiveRound;
+  f.service.archiveRound=async function(...args){await archive.apply(this,args);throw Error('TEST_WRITE_FAILURE');};
+  try{assert.equal((await f.call(map,'DELETE',confirmation,f.desk,400)).error,'TEST_WRITE_FAILURE');}
+  finally{f.service.archiveRound=archive;}
+  assert.equal((await f.store.query('SELECT match_id FROM match_results WHERE match_id=$1',[matchId])).rows.length,0);
+  assert.equal((await f.op('state')).matchId,matchId);
+  assert.equal((await f.screen(token)).phase,'HIDING');
+
+  const wsBase=f.origin.replace('http:','ws:'),deskSocket=new WebSocket(wsBase+root+'live?room='+roomId,{headers:{Cookie:f.desk.cookie}});
+  const playerSocket=new WebSocket(wsBase+'/api/v2/live?room='+roomId,{headers:{Authorization:'Bearer '+f.host.token}});
+  t.after(()=>{deskSocket.terminate();playerSocket.terminate();});
+  await Promise.all([deskSocket,playerSocket].map(ws=>once(ws,'message',{signal:AbortSignal.timeout(7000)})));
+  const closed=Promise.all([deskSocket,playerSocket].map(ws=>once(ws,'close',{signal:AbortSignal.timeout(7000)})));
+  assert.deepEqual(await f.call(map,'DELETE',confirmation,f.desk),{deleted:true,roomId});
+  assert.deepEqual((await closed).map(([code])=>code),[1008,1000]);
+  await f.op('state','GET',undefined,f.desk,401);
+  await f.screen(token,401);
+  const report=await f.call('/api/v2/matches/'+matchId+'/organizer-report','GET',undefined,f.host);
+  assert.equal(report.reason,'organizer_deleted');
+  assert.equal(report.reconciled,true);
+  assert.equal(report.timeline.filter(e=>e.kind==='RESULT').length,1);
+  assert.equal(report.timeline.find(e=>e.kind==='RESULT').actorId,f.host.id);
+  await f.call('/api/v2/matches/'+matchId+'/organizer-report','GET',undefined,f.outsider,403);
+  assert.equal(await f.store.room(roomId),null);
+  assert.ok(await f.store.room(foreign.roomId));
+});
+
+test('operator deletes another owner’s room and can read its completed archive without changing the outcome',async t=>{
+  const f=await fixture(t),roomId=f.room.roomId,map=root+'workspace/rooms/'+roomId;
+  const matchId=await f.start();await f.control('cancel');
+  const before=await f.op('reports/'+matchId);
+  const other=await f.call('/api/v2/rooms','POST',f.config,f.outsider);
+  const ticket=await f.call('/api/v2/rooms/'+other.roomId+'/organizer/pair','POST',{},f.outsider);
+  const otherDesk=await f.raw(root+'login','POST',{code:ticket.code});
+  f.service.operators.add(f.outsider.id);
+  const ops=await f.call('/api/v2/staff/operator-pair','POST',{},f.outsider);
+  const operator=await f.raw(root+'login','POST',{code:ops.code});
+  const state=await f.call(map,'GET',undefined,operator);
+  await f.call(map,'DELETE',{expectedVersion:state.version,expectedMatchId:matchId},operator);
+  assert.deepEqual(await f.call(map+'/reports/'+matchId,'GET',undefined,operator),before);
+  const history=await f.call(map+'/history','GET',undefined,operator);
+  assert.equal(history[0].matchId,matchId);
+  assert.deepEqual(await f.call(map+'/history','GET',undefined,otherDesk),[]);
+  await f.call(map+'/reports/'+matchId,'GET',undefined,otherDesk,403);
+  assert.equal((await f.call(root+'workspace','GET',undefined,operator)).rooms.some(r=>r.id===roomId),false);
+});
 function checkPublic(data,privateStrings=[]){
   assert.deepEqual(Object.keys(data).sort(),publicKeys);assert.deepEqual(Object.keys(data.score).sort(),['cat','mouse']);
   for(const k of publicKeys.filter(k=>k!=='score'))assert.ok(data[k]===null||['string','number'].includes(typeof data[k]),k);

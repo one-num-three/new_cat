@@ -10,6 +10,7 @@ const tracks=require('./tracks');
 const steps=require('./organizer/steps');
 const {startMotion}=require('./organizer/simulated-motion');
 const operatorPassword=require('./organizer/operator-password');
+const {startRoomIdle,IDLE_MS}=require('./room-idle');
 async function createServer(options = {}) {
   const env = options.env || process.env;
   if (env.NODE_ENV === 'production' && !env.DATABASE_URL) throw new Error('DATABASE_URL_REQUIRED');
@@ -22,16 +23,24 @@ async function createServer(options = {}) {
   await operatorPassword.dropRetired(store,passwordOperator);
   const service = new Service(store, { localTest, now: options.now, operatorIds,passwordOperatorId:passwordOperator?.actorId }); await service.recover();await tracks.purge(store,service.now());await store.purgeExpired(service.now());
   const app = express(); app.disable('x-powered-by'); app.set('trust proxy', 'loopback, linklocal, uniquelocal'); app.use(express.json({ limit: '16kb' }));
+  const roomIdle=startRoomIdle(store,service,options.now);
+  service.roomIdle=roomIdle;
   app.use((err, _req, res, next) => { if (!err) return next(); const tooLarge = err.type === 'entity.too.large' || err.status === 413; res.status(tooLarge ? 413 : 400).json({ error: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON' }); });
   app.use((req,res,next)=>{req.requestId=crypto.randomUUID();res.set('X-Request-Id',req.requestId);if(req.path.startsWith('/api/')){res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');}const started=Date.now();res.on('finish',()=>{if(env.NODE_ENV==='test' || res.statusCode<400 && (req.method==='GET' || req.path.endsWith('/location')))return;console.log(JSON.stringify({requestId:req.requestId,method:req.method,path:req.path,status:res.statusCode,elapsedMs:Date.now()-started}));});next();});
   const buckets=new Map(),inviteQrCache=new Map(),MAX_BUCKETS=10000;
   const rateLimit=(key,limit,windowMs)=>{const now=service.now(),b=buckets.get(key);if(!b||now>=b.resetAt){if(!b&&buckets.size>=MAX_BUCKETS){for(const [k,v] of buckets)if(now>=v.resetAt)buckets.delete(k);while(buckets.size>=MAX_BUCKETS)buckets.delete(buckets.keys().next().value);}buckets.set(key,{count:1,resetAt:now+windowMs});return;}if(++b.count>limit){const e=new Error('RATE_LIMITED');e.code='RATE_LIMITED';throw e;}};
   app.get('/health', (_, res) => res.json({ ok: true }));
   app.get('/ready', async (_, res) => { try { await store.query('SELECT 1'); res.json({ ready: true }); } catch { res.status(503).json({ ready: false }); } });
-  app.get('/api/version', (_, res) => res.json({ version:'0.6.1',rulesVersion:TEAM_VISION_RULE_VERSION,supportedRuleVersions:['pilot-0.2','pilot-0.3',RANGE_RULE_VERSION,TEAM_VISION_RULE_VERSION],capabilities:{organizerSimulatedPlayers:'room-bots-v1',organizerMap:'room-map-v1',organizerConsole:'organizer-v1',supplyZones:require('./supply-zones').VERSION,nativeMapVenues:true,mapCalibration:true,customTeams:true,lobbyTeamEdit:true,deleteRoom:true,customTarget:true,multiVenueMaps:true,polygonVenues:true,mapCatalog:true,roomInvites:true,createCommands:true,captureProtocol:'capture-v1',lateJoin:'reinforce-v2',dynamicCaptureTarget:'joined-mice-60-v1',roundReadiness:'fresh-v1',snapshotViewer:true,matchBoundLocation:true,rangeVision:TEAM_RANGE_VISION.version,trackExport:'tracks-v1',trackHighlights:'track-highlights-v1',refereeConsole:true,extendTime:true,participatingHostRulings:true,teamScopedOrganizerMap:true} }));
+  app.get('/api/version', (_, res) => res.json({ version:'0.6.1',rulesVersion:TEAM_VISION_RULE_VERSION,supportedRuleVersions:['pilot-0.2','pilot-0.3',RANGE_RULE_VERSION,TEAM_VISION_RULE_VERSION],capabilities:{organizerRoomDeletion:true,roomIdleTimeoutSeconds:IDLE_MS/1000,organizerSimulatedPlayers:'room-bots-v1',organizerMap:'room-map-v1',organizerConsole:'organizer-v1',supplyZones:require('./supply-zones').VERSION,nativeMapVenues:true,mapCalibration:true,customTeams:true,lobbyTeamEdit:true,deleteRoom:true,customTarget:true,multiVenueMaps:true,polygonVenues:true,mapCatalog:true,roomInvites:true,createCommands:true,captureProtocol:'capture-v1',lateJoin:'reinforce-v2',dynamicCaptureTarget:'joined-mice-60-v1',roundReadiness:'fresh-v1',snapshotViewer:true,matchBoundLocation:true,rangeVision:TEAM_RANGE_VISION.version,trackExport:'tracks-v1',trackHighlights:'track-highlights-v1',refereeConsole:true,extendTime:true,participatingHostRulings:true,teamScopedOrganizerMap:true} }));
   app.get('/api/v2/maps',(_,res)=>res.json(maps.list()));
   const route = fn => async (req, res) => { try { res.json(await fn(req, res)); } catch (e) { const raw = e.code || e.message || 'INTERNAL',code=/^[A-Z0-9_]+$/.test(raw)?raw:'INTERNAL'; if(code==='INTERNAL'&&env.NODE_ENV!=='test')console.error(JSON.stringify({requestId:req.requestId,error:e?.code||e?.name||'Error',message:String(e?.message||'').slice(0,160)})); res.status(code === 'UNAUTHENTICATED' ? 401 : code === 'FORBIDDEN' || code === 'NOT_MEMBER' ? 403 : code === 'RATE_LIMITED' ? 429 : code === 'INTERNAL' ? 500 : 400).json({ error: code }); } };
-  const auth = async req => { const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1]; const id = await store.session(token); if (!id) { const e = new Error('UNAUTHENTICATED'); e.code = 'UNAUTHENTICATED'; throw e; } service.touch(id); return id; };
+  const auth = async req => {
+    const token=/^Bearer (.+)$/.exec(req.headers.authorization||'')?.[1],id=await store.session(token);
+    if(!id)throw Error('UNAUTHENTICATED');
+    service.touch(id);
+    if(req.params.id&&req.route.path.startsWith('/api/v2/rooms/:id'))await roomIdle.seen(req.params.id,id);
+    return id;
+  };
   const rehearsal=!!(localTest && options.rehearsal);
   const directEntry=rehearsal?options.rehearsal(app,route)?.directEntry:null;
   app.get('/api/v2/organizer/entry', (_req,res) => res.json({rehearsal,...(directEntry?{directEntry:true}:{}),...(passwordOperator?{passwordEntry:true}:{})}));
@@ -113,8 +122,7 @@ async function createServer(options = {}) {
   app.post('/api/v2/rooms/:id/leave', route(async req => service.leave(req.params.id, await auth(req))));
   app.delete('/api/v2/rooms/:id', route(async req => {
     const actor = await auth(req);
-    const res = await service.deleteRoom(req.params.id, actor);
-    for (const ws of wss.clients) if (ws.roomId === res.roomId) try { ws.close(1000, 'room deleted'); } catch {}
+    await service.deleteRoom(req.params.id, actor);
     return { deleted: true };
   }));
   app.get('/api/v2/matches/:id/result', route(async req => {
@@ -128,6 +136,9 @@ async function createServer(options = {}) {
   }));
   app.use((req,res)=>res.status(404).json({error:'NOT_FOUND'}));
   const server = http.createServer(app), wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  service.updates.on('roomDeleted',({roomId})=>{
+    for(const ws of wss.clients)if(ws.roomId===roomId)ws.close(1000,'room deleted');
+  });
   async function broadcastRoom(roomId) {
     try {
       const clients = [...wss.clients].filter(ws => ws.readyState === 1 && ws.roomId === roomId);
@@ -168,6 +179,7 @@ async function createServer(options = {}) {
       const existing = [...wss.clients].filter(c => c.actor === actor && c.readyState === 1);
       while (existing.length >= 3) { try { existing.shift().close(1008, 'too many connections'); } catch {} }
       await service.read(roomId, actor);
+      await roomIdle.seen(roomId,actor);
       if (socket.destroyed) return;
       wss.handleUpgrade(req, socket, head, ws => { ws.actor = actor; ws.roomId = roomId; ws.token=token; wss.emit('connection', ws); });
     } catch { try { socket.destroy(); } catch {} }
@@ -176,7 +188,11 @@ async function createServer(options = {}) {
   wss.on('connection', ws => {
     ws.on('error', () => { try { ws.terminate(); } catch {} });
     service.touch(ws.actor);
-    ws.on('message', raw => { if(raw.length<=16&&raw.toString()==='PING'){service.touch(ws.actor);if(ws.readyState===1)ws.send('PONG');} });
+    const notePresence=roomIdle.watch(ws,async()=>{
+      if(await store.session(ws.token)!==ws.actor)throw Error('UNAUTHENTICATED');
+      await roomIdle.seen(ws.roomId,ws.actor);
+    });
+    ws.on('message', raw => { if(raw.length<=16&&raw.toString()==='PING'){service.touch(ws.actor);void notePresence();if(ws.readyState===1)ws.send('PONG');} });
     if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'CONNECTED' }));
   });
   let pushing=false;
@@ -226,7 +242,7 @@ async function createServer(options = {}) {
     finally { ticking = false; }
   }, 1000); clock.unref();
   const simulations=startMotion(service,store);
-  return { app, server, store, service, simulations, close: async () => { clearInterval(timer); clearInterval(clock); workspaceStreams.close(); for (const ws of wss.clients) ws.terminate(); await simulations.close(); await new Promise(resolve => server.close(resolve)); await store.close(); } };
+  return { app, server, store, service, simulations,roomIdle, close: async () => { clearInterval(timer); clearInterval(clock); workspaceStreams.close(); for (const ws of wss.clients) ws.terminate(); await roomIdle.close(); await simulations.close(); await new Promise(resolve => server.close(resolve)); await store.close(); } };
 }
 if (require.main === module) createServer().then(({ server }) => server.listen(process.env.PORT || 4000, process.env.HOST || '127.0.0.1', () => console.log('cat-mouse v2 ready'))).catch(e => { console.error('startup failed', e.code || (/^[A-Z_]+$/.test(e.message)?e.message:'INTERNAL')); process.exitCode = 1; });
 module.exports = { createServer };

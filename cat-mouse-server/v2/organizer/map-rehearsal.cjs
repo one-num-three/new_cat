@@ -22,7 +22,12 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
     return {data,cookie:response.headers.get('set-cookie')?.split(';')[0]};
   }
   const createUser=async()=>(await call('/api/v2/session/test','POST',{})).data;
-  const getRoom=id=>{const room=rooms.find(r=>r.id===id);if(!room)throw Error('ROOM_NOT_FOUND');return room;};
+  const getRoom=id=>{
+    if(!rooms.length)throw Error('REHEARSAL_EMPTY');
+    const room=id?rooms.find(r=>r.id===id):rooms[0];
+    if(!room)throw Error('ROOM_NOT_FOUND');
+    return room;
+  };
   const send=(r,tail,method,body,user=host)=>call('/api/v2/rooms/'+r.id+tail,method,body,user).then(result=>result.data);
   const pair=(room,user)=>send(room,'/organizer/pair','POST',{},user);
   const ctx=await createServer({env:{NODE_ENV:'test',HOST:'127.0.0.1',ENABLE_LOCAL_TEST_IDENTITIES:'true',DATA_DIR:'memory://'},rehearsal(app,route){
@@ -37,10 +42,11 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
     }))})));
     app.post('/rehearsal/pair',route(req=>{
       if(!ready)throw Error('REHEARSAL_STARTING');
-      return pair(req.body.room?getRoom(req.body.room):rooms[0],req.body.role==='referee'?official:host);
+      return pair(getRoom(req.body.room),req.body.role==='referee'?official:host);
     }));
     app.post('/rehearsal/action',route(async req=>{
       if(!ready)throw Error('REHEARSAL_STARTING');
+      if(!req.body.room)throw Error('ROOM_NOT_FOUND');
       const room=getRoom(req.body.room);
       if(req.body.action==='capture')return capture(room);
       if(req.body.action==='item')return useItem(room);
@@ -61,9 +67,13 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
     }));
     return {directEntry:{origin,hostSession(){
       if(!ready)throw Error('REHEARSAL_STARTING');
-      return {roomId:rooms[0].id,hostId:host.id,token:host.token};
+      return {roomId:getRoom().id,hostId:host.id,token:host.token};
     }}};
   }});
+  ctx.service.updates.on('roomDeleted',({roomId})=>{
+    const index=rooms.findIndex(r=>r.id===roomId);
+    if(index!==-1)rooms.splice(index,1);
+  });
   async function upload(r,b,active,now){
     const pos=point(r.venue,b.x,b.y);
     const low=active&&b.weakUntil>now;
@@ -80,7 +90,7 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
     return {id:r.id,matchId:r.matchId};
   }
   async function capture(r){
-    const snap=await send(r,'','GET');
+    const snap=await ctx.service.read(r.id,host.id);
     if(snap.match?.phase!=='CHASING')throw Error('NOT_CHASING');
     const active=role=>snap.roster.filter(p=>p.simulated===true&&p.role===role&&p.status==='active')
       .map(p=>({...p,position:ctx.service.fresh(p.id,r.id)})).filter(p=>p.position);
@@ -104,7 +114,8 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
     throw Error('SUPPLY_EMPTY');
   }
   async function updateRoom(r){
-    const snap=await send(r,'','GET'),phase=snap.match?.phase;
+    // Timer reads run on behalf of the simulator, without a human browser in the room.
+    const snap=await ctx.service.read(r.id,host.id),phase=snap.match?.phase;
     if(!phase||['FINISHED','CANCELLED'].includes(phase)){r.completed=true;return;}
     r.matchId=snap.match.id;
     r.paused=phase==='PAUSED';
@@ -138,8 +149,12 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
   }
   async function tick(){
     if(updating||closed)return;updating=true;
-    try{for(const r of rooms)await updateRoom(r);}
-    catch(e){if(!closed)console.error('模拟上报',e.message);}finally{updating=false;}
+    try{
+      for(const r of [...rooms]){
+        try{await updateRoom(r);}
+        catch(e){if(!closed&&rooms.includes(r))console.error('模拟上报',e.message);}
+      }
+    }finally{updating=false;}
   }
   try{
     await new Promise((ok,fail)=>ctx.server.once('error',fail).listen(port,'127.0.0.1',ok));

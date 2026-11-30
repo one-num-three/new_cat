@@ -3,7 +3,7 @@ import {computed,reactive,ref,watch} from 'vue';
 import FieldMap from './FieldMap.vue';
 import {useDesk,reason} from './useDesk';
 import {api,ApiError,phases,qualityNames,age,memberState,team,time,type Capture,type Member} from './types';
-const {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,directEntry,passwordEntry,entryError,serverClock,loading,pick,choose,login,loginPassword,enterDemo,logout,refresh,pullDetail,directory}=useDesk();
+const {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,directEntry,passwordEntry,entryError,serverClock,loading,pick,choose,login,loginPassword,enterDemo,logout,refresh,pullDetail,directory,discardRoom}=useDesk();
 const map=ref<InstanceType<typeof FieldMap>>(),panel=ref(''),query=ref(''),filter=ref('all'),code=ref(''),note=ref(''),message=ref(''),busy=ref(false),scoreDelta=ref(0);
 const password=ref(''),usingPair=ref(false),loginError=ref('');
 const usingPassword=computed(()=>passwordEntry.value&&!directEntry.value&&!usingPair.value);
@@ -51,6 +51,38 @@ async function addPlayer(){
 }
 const addedMember=computed(()=>lastAdded.value&&room.value?.members.find(m=>m.id===lastAdded.value?.playerId));
 const active=computed(()=>!!room.value?.matchId&&!['FINISHED','CANCELLED'].includes(room.value.board.phase));
+const canDelete=computed(()=>(role.value==='host'||role.value==='operator')&&Number.isSafeInteger(room.value?.version));
+const deleting=reactive(new Set<string>());
+const deleteTarget=ref<{id:string;name:string;code:string;active:boolean;expectedVersion:number;expectedMatchId:string|null}|null>(null);
+watch([current,panel,()=>room.value?.id],()=>{deleteTarget.value=null;},{flush:'sync'});
+function askDelete(){
+ const s=room.value;
+ if(!s||!canDelete.value||deleting.has(s.id))return;
+ deleteTarget.value={id:s.id,name:s.name||s.venueName,code:s.code,active:active.value,expectedVersion:s.version,expectedMatchId:s.matchId};
+}
+async function confirmDelete(){
+ const target=deleteTarget.value,visit=roomVisit;
+ if(!target||panel.value!=='controls'||current.value!==target.id||room.value?.id!==target.id||!canDelete.value||deleting.has(target.id))return;
+ deleting.add(target.id);
+ try{
+   await api('organizer/workspace/rooms/'+target.id,'DELETE',{expectedMatchId:target.expectedMatchId,expectedVersion:target.expectedVersion});
+   if(!signed.value)return;
+   const wasViewing=roomVisit===visit;
+   await discardRoom(target.id);
+   if(wasViewing)feedback.value='已删除「'+target.name+'」';
+ }catch(e){
+   if(current.value===target.id&&roomVisit===visit){
+     deleteTarget.value=null;
+     if(e instanceof ApiError&&['MATCH_CHANGED','VERSION_CONFLICT'].includes(e.code)){
+       await refresh();
+       if(current.value===target.id)feedback.value='房间状态已更新，请重新确认删除。';
+     }else{
+       await directory();
+       if(current.value===target.id)feedback.value=e instanceof ApiError?reason(e):'暂未收到删除结果，请核对房间状态后重试。';
+     }
+   }
+ }finally{deleting.delete(target.id);}
+}
 const canScore=computed(()=>active.value&&status.value!=='重连中'&&!!person.value?.team);
 const shown=computed(()=>(room.value?.members||[]).filter(p=>p.name.toLowerCase().includes(query.value.toLowerCase())&&(filter.value==='all'||filter.value==='issue'&&(p.quality.level!=='good'||!p.online||p.outside)||filter.value===p.team)));
 const venueShort=computed(()=>room.value?.name||room.value?.venueName.split(' · ').at(-1)||'选择房间');
@@ -133,9 +165,9 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
   </template></section></main>
  <main v-else class="workspace" @keydown.esc="dismiss">
   <FieldMap v-if="room" ref="map" :room="room" :selected="selected" :detail="detail" :focus-event="focusEvent" @pick="selectPlayer" @clear="dismiss"/>
-  <div v-else class="map-empty">{{rooms.length?'正在读取场地…':'暂无可管理的房间'}}</div>
+  <div v-else class="map-empty">{{rooms.length?'正在读取场地…':directEntry?'演练房间已全部删除':'暂无可管理的房间'}}</div>
   <header class="topbar"><div class="brand-pill"><span class="brand-symbol"><i></i><i></i></span><b>猫鼠行动</b><span class="divider"></span><button class="room-switch" @click="open('rooms')" :aria-expanded="panel==='rooms'">{{venueShort}} <span>⌄</span></button></div>
-   <div class="live-pill" :class="{waiting:status!=='实时'}"><i></i>{{status}}<span v-if="room">{{phases[room.board.phase]}}{{room.mapScope==='team'?' · 本队视野':''}}</span></div></header>
+   <div v-if="room" class="live-pill" :class="{waiting:status!=='实时'}"><i></i>{{status}}<span>{{phases[room.board.phase]}}{{room.mapScope==='team'?' · 本队视野':''}}</span></div></header>
   <section v-if="panel==='rooms'" class="float room-menu"><div class="panel-title"><h2>切换房间</h2><button class="close" @click="panel=''">×</button></div><button v-for="r in rooms" :key="r.id" class="room-row" :class="{on:r.id===current}" @click="switchRoom(r.id)"><span><b>{{r.name||r.venueName}}</b><small>{{r.venueName}} · {{r.code}} · {{r.joined}} 人 · {{phases[r.phase]}}</small></span><strong>{{r.id===current?'✓':'›'}}</strong></button><button class="link-button" @click="logout">退出工作台</button></section>
   <button v-if="pendingSos.length&&!person" class="sos-alert" @click="find(pendingSos[0])">SOS · {{pendingSos[0].name}} 请求帮助</button>
   <aside v-if="person&&room" class="float inspector" aria-label="玩家详情"><div class="panel-title"><div class="person-title"><span class="small-team" :class="person.team||'lobby'"><span class="animal"><i></i></span></span><div><h2>{{person.name}} <span v-if="person.simulated" class="sim-tag">测试模拟</span></h2><small>{{team(person)}} · {{memberState(person)}}</small></div></div><button class="close" aria-label="关闭玩家详情" @click="dismiss">×</button></div>
@@ -153,7 +185,14 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
   <aside v-if="panel==='controls'&&room" class="float utility"><div class="panel-title"><h2>场次控制</h2><button class="close" @click="dismiss">×</button></div><p class="room-code">房间 {{room.code}} · {{room.members.length}} 人</p><div class="scoreboard"><span>猫队 <b>{{room.board.score.cat}}</b></span><span>鼠队 <b>{{room.board.score.mouse}}</b></span></div><p>{{phases[room.board.phase]}} · {{clock}}</p><a v-if="role==='host'" class="primary block" :href="deskLink">主持、投屏与复盘 ↗</a><div class="sim-control">
    <button type="button" class="add-player" :disabled="addingIn.has(current)" @click="$event.detail < 2 && addPlayer()">{{addingIn.has(current)?'正在添加…':retryAdd?'重试添加模拟玩家':'添加模拟玩家'}}</button>
    <button v-if="addedMember" type="button" class="link-button" @click="find(addedMember)">查看 {{addedMember.name}} ›</button>
-  </div><div v-if="demo" class="demo-tools"><h3>本机演练</h3><button :disabled="busy||room.board.phase!=='CHASING'" @click="action('capture')">模拟扫码抓捕</button><button :disabled="busy||room.board.phase!=='CHASING'" @click="action('item')">模拟使用道具</button><button v-if="!active" :disabled="busy" @click="action('restart')">开始新一轮演练</button></div></aside>
+  </div><div v-if="demo" class="demo-tools"><h3>本机演练</h3><button :disabled="busy||room.board.phase!=='CHASING'" @click="action('capture')">模拟扫码抓捕</button><button :disabled="busy||room.board.phase!=='CHASING'" @click="action('item')">模拟使用道具</button><button v-if="!active" :disabled="busy" @click="action('restart')">开始新一轮演练</button></div>
+   <section v-if="canDelete" class="remove-room">
+    <template v-if="deleteTarget"><h3>删除「{{deleteTarget.name}}」？</h3>
+     <p>房间号 {{deleteTarget.code}}。{{deleteTarget.active?'当前活动将立即结束。':''}}历史报告会保留，删除后无法恢复房间。</p>
+     <div class="remove-actions"><button :disabled="deleting.has(current)" @click="deleteTarget=null">取消</button><button class="confirm-remove" :disabled="deleting.has(current)" @click="confirmDelete">{{deleting.has(current)?'正在删除…':'确认删除房间'}}</button></div>
+    </template>
+    <template v-else><button class="remove-link" :disabled="deleting.has(current)" @click="askDelete">{{deleting.has(current)?'正在删除…':'删除当前房间'}}</button><p>连续 2 小时无真人在线的房间会自动清理。</p></template>
+   </section></aside>
   <div v-if="room" class="legend"><span><i class="cat"></i>猫队</span><span><i class="mouse"></i>鼠队</span><span><i class="lobby"></i>离线</span></div>
   <nav v-if="room" class="dock" aria-label="地图工具"><button v-for="[id,icon,title] in [['people','⌕','找人'],['broadcast','◁','广播'],['events','ϟ','事件'],['controls','☷','控场']]" :key="id" :class="{on:panel===id}" @click="open(id)"><i>{{icon}}</i>{{title}}</button></nav>
   <div v-if="room" class="map-nav"><button aria-label="查看整个场地" title="查看整个场地" @click="map?.fit()">⌖</button><button aria-label="放大地图" @click="map?.zoom(1.5)">＋</button><button aria-label="缩小地图" @click="map?.zoom(1/1.5)">−</button></div>
