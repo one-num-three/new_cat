@@ -669,10 +669,11 @@ class Service {
       const s = room.state, m = s.match;
       if (!this.canManage(room, actor)) fail('FORBIDDEN');
       if (!m || terminal(m)) fail('NO_ACTIVE_MATCH');
-      if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'playerId', 'action'].includes(k)) || !validUuid(input.commandId) || !isUuid(input.playerId) || !['to_cat', 'to_mouse', 'revive'].includes(input.action)) fail('INVALID_RULING');
+      if (input?.matchId !== undefined && input.matchId !== m.id) fail('MATCH_CHANGED');
+      if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'matchId', 'playerId', 'action'].includes(k)) || !validUuid(input.commandId) || !isUuid(input.playerId) || !['to_cat', 'to_mouse', 'revive'].includes(input.action)) fail('INVALID_RULING');
       const scope = 'ruling:' + m.id, digest = hash(JSON.stringify({ playerId: input.playerId, action: input.action }));
       const prior = await this.receipt(db, scope, actor, input.commandId, digest);
-      if (prior) return prior;
+      if (prior) return this.view(room, actor);
       const target = m.participants.find(p => p.id === input.playerId && p.role !== 'referee');
       if (!target) fail('NOT_MEMBER');
       const nick = s.members.find(x => x.id === target.id)?.nickname || '玩家';
@@ -702,7 +703,8 @@ class Service {
       }
       this.pushNotice(s, noticeText, 'ruling');
       s.version++;
-      await this.event(db, m, 'RULING', { playerId: target.id, action: input.action, role: target.role, status: target.status, captured: m.captured, target: m.target });
+      const ruling = { playerId: target.id, action: input.action, role: target.role, status: target.status, captured: m.captured, target: m.target };
+      await this.event(db, m, 'RULING', { ...ruling, actor }, ruling);
       if (mice > 0 && m.captured >= m.target) {
         m.phase = 'FINISHED'; m.outcome = 'cat_win'; m.reason = 'capture_target'; m.endedAt = this.now(); m.tokens = {}; s.version++;
         await this.event(db, m, 'RESULT', { outcome: m.outcome, reason: m.reason });
@@ -719,16 +721,18 @@ class Service {
       const s = room.state, m = s.match;
       if (!this.canManage(room, actor)) fail('FORBIDDEN');
       if (!m || terminal(m)) fail('NO_ACTIVE_MATCH');
-      if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'preset'].includes(k)) || !validUuid(input.commandId) || !Object.prototype.hasOwnProperty.call(BROADCAST_PRESETS, input.preset)) fail('INVALID_BROADCAST');
+      if (input?.matchId !== undefined && input.matchId !== m.id) fail('MATCH_CHANGED');
+      if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'matchId', 'preset'].includes(k)) || !validUuid(input.commandId) || !Object.prototype.hasOwnProperty.call(BROADCAST_PRESETS, input.preset)) fail('INVALID_BROADCAST');
       const scope = 'broadcast:' + m.id, digest = hash(JSON.stringify({ preset: input.preset }));
       const prior = await this.receipt(db, scope, actor, input.commandId, digest);
-      if (prior) return prior;
+      if (prior) return this.view(room, actor);
       if (input.preset === 'pause_hold' && m.phase !== 'PAUSED') {
         m.resumePhase = m.phase; m.remainingMs = Math.max(0, m.endsAt - this.now()); m.phase = 'PAUSED'; m.pausedAt = this.now(); m.pauseReason = 'referee'; m.tokens = {};
         await this.event(db, m, 'PAUSE', { reason: 'referee' });
       }
       const text = BROADCAST_PRESETS[input.preset];
       this.pushNotice(s, text, input.preset);
+      m.announcement = { text, seq:m.eventSeq+1, at:this.now() };
       s.version++;
       await this.event(db, m, 'BROADCAST', { preset: input.preset, text });
       const result = this.view(room, actor);
@@ -741,11 +745,12 @@ class Service {
       const s = room.state, m = s.match;
       if (!this.canManage(room, actor)) fail('FORBIDDEN');
       if (!m || terminal(m)) fail('NO_ACTIVE_MATCH');
+      if (input?.matchId !== undefined && input.matchId !== m.id) fail('MATCH_CHANGED');
       if (m.phase !== 'CHASING' && !(m.phase === 'PAUSED' && m.resumePhase === 'CHASING')) fail('NOT_CHASING');
-      if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'minutes'].includes(k)) || !validUuid(input.commandId) || (input.minutes !== 2 && input.minutes !== 5)) fail('INVALID_EXTEND');
+      if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !['commandId', 'matchId', 'minutes'].includes(k)) || !validUuid(input.commandId) || (input.minutes !== 2 && input.minutes !== 5)) fail('INVALID_EXTEND');
       const scope = 'extend:' + m.id, digest = hash(JSON.stringify({ minutes: input.minutes }));
       const prior = await this.receipt(db, scope, actor, input.commandId, digest);
-      if (prior) return prior;
+      if (prior) return this.view(room, actor);
       const addMs = input.minutes * 60000;
       if ((m.extendedMs || 0) + addMs > 1800000) fail('EXTEND_LIMIT_REACHED');
       m.extendedMs = (m.extendedMs || 0) + addMs;

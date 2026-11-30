@@ -25,7 +25,7 @@ const refPointStyle=p=>{
   if(p.role==='cat')return {tone:'refCat',label:'猫·'+nick+maskTag};
   return {tone:'refMouse',label:'鼠·'+nick+maskTag};
 };
-const fogTints={day:'#40596b30',dusk:'#584d7640',night:'#1b2b467a'};
+const fogTints={dusk:'#584d7640',night:'#1b2b467a'};
 function buildFogClouds(lat,lng,radiusM){
   const sprite=mapMarkers.sprite('fogCloud');
   if(!sprite||!Number.isFinite(lat)||!Number.isFinite(lng)||!Number.isFinite(radiusM)||radiusM<=0)return [];
@@ -57,7 +57,7 @@ function eventLabel(e){
   if(e.kind==='RULE_CHANGE' && p.after)return '规则第 '+p.after.revision+' 版 · 目标 '+p.after.target+'，每次抓捕 '+p.after.capturePoints+' 分';
   if(e.kind==='RULING' && p.action)return '裁判调整成员身份';
   if(e.kind==='RULING')return '裁判记录 · '+(p.team==='cat'?'猫队':'鼠队')+' '+(p.delta>0?'+':'')+p.delta+' 分';
-  return {EXTEND:'延长追逐时间',BROADCAST:'裁判广播',REFEREE:'房主转为场外裁判',JOIN:'新成员补入',JOIN_READY:'补入定位完成',JOIN_EXPIRED:'入场定位超时',LEAVE:'成员退出',RESULT:'场次汇总',PAUSE:'活动暂停',RESUME:'活动恢复',CHASING:'开始行动',START:'开始准备'}[e.kind]||'活动动态';
+  return {EXTEND:'延长追逐时间',BROADCAST:'裁判广播',BECOME_REFEREE:'房主转为场外裁判',JOIN:'新成员补入',JOIN_READY:'补入定位完成',JOIN_EXPIRED:'入场定位超时',LEAVE:'成员退出',RESULT:'场次汇总',PAUSE:'活动暂停',RESUME:'活动恢复',CHASING:'开始行动',START:'开始准备'}[e.kind]||'活动动态';
 }
 Page({
   dataSupply(s,m){
@@ -104,12 +104,12 @@ Page({
   },
   nativeFogPatch(vision,boundary=[],camera){
     const window=vision?fog.nativeWindow({...this.data,...camera}):null;
-    const tint=fogTints[this.data.themeMode]||fogTints.day;
+    const tint=fogTints[this.data.themeMode];
     const key=JSON.stringify([vision||null,boundary,window,tint]);
     if(key===this.nativeFogKey)return {};
     this.nativeFogKey=key;
     if(!vision&&!boundary.length&&!this.data.nativePolygons?.length)return {};
-    return {nativePolygons:[...fog.nativeFog(vision).map(p=>({...p,fillColor:tint})),...fog.nativePixels(vision,window),...boundary]};
+    return {nativePolygons:[...fog.nativeFog(vision,tint),...fog.nativePixels(vision,window),...boundary]};
   },
   tiltModel(){this.selectComponent('.campusModel')?.tilt();},
   useArtMap(){this.selectMapLayer('art');},
@@ -151,7 +151,7 @@ Page({
   startSocket:liveRoom.startSocket,socketDropped:liveRoom.socketDropped,scheduleReconnect:liveRoom.scheduleReconnect,
   receiveSnapshot(s){if(this.active)this.apply(s);else if(this.backgroundTracking){loc.syncMatch?.(s);if(!loc.canBackground?.(this.data.roomId,this.data.match?.id))this.cleanup();}},
   async poll() { if(!this.active || this.fetching) return;const run=this.pollSerial=(this.pollSerial||0)+1; this.fetching=true; try { const s=await api.room(this.data.roomId);if(this.active&&run===this.pollSerial){this._reauthTried=false;this.apply(s);} } catch(e) {if(run!==this.pollSerial)return; if(this.active && e.code==='UNAUTHENTICATED'){if(!this.devPreview&&!this._reauthTried&&typeof api.session==='function'){this._reauthTried=true;try{await api.session();const s=await api.room(this.data.roomId);if(this.active&&run===this.pollSerial){this._reauthTried=false;this.apply(s);if(!this.socketOpen)this.startSocket();}return;}catch{}}this.cleanup();this.setOffline(e.message,'身份失效');}else if(this.active && e.code==='NOT_MEMBER'){this.cleanup();this.setOffline(e.message,'身份失效');}else if(this.active && this.data.offline && this.socketOpen){this.startPolling();}else if(this.active && !this.socketOpen){if(this.locationRunning){loc.stop();this.locationRunning=false;}if(!this.data.offline)this.setOffline('状态暂不可用：'+e.message,'重连中');} } finally {if(run===this.pollSerial)this.fetching=false; } },
-  setOffline(error,connection='重连中'){this.cameraRevision=(this.cameraRevision||0)+1;this.nativeFogKey=null;this.captureFeedback=null;this.closeCode();this.setData({...presentation.project({match:this.data.match,roster:this.data.roster,owner:this.data.owner,isReferee:this.data.isReferee,venue:{mapId:this.data.venueMapId||venueCatalog.DEFAULT_ID}},true),offline:true,...(this.data.drawerTab==='supply'?{drawerTab:'team'}:{}),connection,error,clock:'--:--',clockAlert:'',supply:null,supplyError:'',markers:[],circles:[],nativePolygons:[],venuePolygons:[],geoData:{points:[],regions:[]},nearbyCat:false,sharedEnemyCount:0,hasSelf:false,meetingGuideText:'',locationText:'等待重连 · 位置已隐藏',locationSignal:presentation.locationSignal(null,{offline:true}),canEmergencyControl:false,emergencyModalOpen:false,'rulingModal.visible':false});},
+  setOffline(error,connection='重连中'){this.cameraRevision=(this.cameraRevision||0)+1;this.nativeFogKey=null;this.captureFeedback=null;this.closeCode();this.setData({...presentation.project({match:this.data.match,roster:this.data.roster,owner:this.data.owner,isReferee:this.data.isReferee,venue:{mapId:this.data.venueMapId||venueCatalog.DEFAULT_ID}},true),offline:true,...(this.data.drawerTab==='supply'?{drawerTab:'team'}:{}),connection,error,clock:'--:--',clockAlert:'',supply:null,supplyError:'',markers:[],circles:[],nativePolygons:[],venuePolygons:[],geoData:{points:[],regions:[]},nearbyCat:false,sharedEnemyCount:0,hasSelf:false,meetingGuideText:'',locationText:'等待重连 · 位置已隐藏',locationSignal:presentation.locationSignal(null,{offline:true}),canEmergencyControl:false,canManage:false,extendSheetOpen:false,emergencyModalOpen:false,'rulingModal.visible':false});},
   processNotices(s){
     const list=Array.isArray(s.notices)?s.notices:[];
     if(!list.length)return;
@@ -185,7 +185,7 @@ Page({
     if(!this.devPreview)loc.syncMatch?.(s);
     if(s?.match?.id&&this._stepMatch===s.match.id)require('../../utils/organizer-player').syncSteps(this);
     if(!s.match){this.lastSnapshot={roomId:s.roomId,viewerId:s.viewerId,version:s.version,serverTime:s.serverTime};this.nativeFogKey=null;this.closeCode();syncKeepAwake(this,false);if(this.locationRunning&&!this.devPreview)loc.stop();this.locationRunning=false;this.setData({supply:null,supplyError:'',markers:[],circles:[],nativePolygons:[],venuePolygons:[],hasSelf:false,meetingGuideText:'',clockAlert:'',mapCalibration:null,geoData:{points:[],regions:[]},match:null,nearbyCat:false,sharedEnemyCount:0,error:'活动尚未开始，请返回准备房间',canScan:false,canShowCode:false,canResume:false,canReplay:false,canEmergencyControl:false});return;}
-    if(this.data.match?.id && this.data.match.id!==s.match.id){this.closeCode();this.cameraTouched=false;}
+    if(this.data.match?.id && this.data.match.id!==s.match.id){this.closeCode();this.cameraTouched=false;this.setData({extendSheetOpen:false,emergencyModalOpen:false,'rulingModal.visible':false});}
     if(this.data.match?.id!==s.match.id){this.cameraRevision=(this.cameraRevision||0)+1;this.hasCenter=false;this.initialMapFocus=null;this.nativeFogKey=null;this.supplyRetry=null;this.supplyRequest=null;this.setData({supplyBusy:false,supplyError:''});this.localQuality=null;this.snapshotQuality=null;this.seenEventSeq=null;this.lastNoticeSeq=null;this.lastVibeAlert='';this.lastTickAlertSec=-1;this.errorExpiresAt=0;}
     this.lastSnapshot={roomId:s.roomId,viewerId:s.viewerId,version:s.version,serverTime:s.serverTime,match:{id:s.match.id}};
     const m=s.match,isReferee=!!s.isReferee,godView=!!(isReferee&&s.godView),myId=this.devPreview?'dev-preview-me':wx.getStorageSync('v2UserId'),visible=Array.isArray(s.visiblePositions)?s.visiblePositions:[],mine=isReferee?null:visible.find(p=>p.id===myId);
@@ -339,7 +339,7 @@ Page({
     tapHaptic('medium');
     this.setData({loading:true,...(this.data.emergencyModalOpen?{emergencyModalOpen:false}:{})});
     try{
-      const snap=await api.broadcast(this.data.roomId,{commandId:uuid(),preset});
+      const snap=await api.broadcast(this.data.roomId,{matchId:this.data.match.id,commandId:uuid(),preset});
       if(snap&&snap.match)this.apply(snap);
       else await this.poll();
     }catch(e){this.setTransientError('发送指令失败：'+e.message);}
@@ -353,7 +353,7 @@ Page({
     tapHaptic('medium');
     this.setData({loading:true,...(this.data.emergencyModalOpen?{emergencyModalOpen:false}:{})});
     try{
-      const snap=await api.extendTime(this.data.roomId,{commandId:uuid(),minutes});
+      const snap=await api.extendTime(this.data.roomId,{matchId:this.data.match.id,commandId:uuid(),minutes});
       if(snap&&snap.match)this.apply(snap);
       else await this.poll();
     }catch(err){this.setTransientError('加时失败：'+err.message);}
@@ -374,7 +374,7 @@ Page({
     tapHaptic('medium');
     this.setData({loading:true});
     try{
-      const snap=await api.extendTime(this.data.roomId,{commandId:uuid(),minutes});
+      const snap=await api.extendTime(this.data.roomId,{matchId:this.data.match.id,commandId:uuid(),minutes});
       if(snap&&snap.match)this.apply(snap);
       else await this.poll();
     }catch(err){this.setTransientError('加时失败：'+err.message);}
@@ -394,7 +394,7 @@ Page({
     tapHaptic('medium');
     this.setData({loading:true,'rulingModal.visible':false});
     try{
-      const snap=await api.ruling(this.data.roomId,{commandId:uuid(),playerId,action});
+      const snap=await api.ruling(this.data.roomId,{matchId:this.data.match.id,commandId:uuid(),playerId,action});
       if(snap&&snap.match)this.apply(snap);
       else await this.poll();
     }catch(e){this.setTransientError('裁决失败：'+e.message);}

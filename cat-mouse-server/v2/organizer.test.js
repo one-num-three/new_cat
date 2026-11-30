@@ -8,7 +8,7 @@ const {createServer}=require('./server');
 
 const root='/api/v2/organizer/';
 const publicKeys=['capacity','capturePoints','captured','joined','outcome','phase','ready','remainingMs','revision','score','serverTime','target'].sort();
-async function fixture(t,{disk=false}={}){
+async function fixture(t,{disk=false,offField=false}={}){
   const dbUrl=process.env.ORGANIZER_TEST_DATABASE_URL;
   if(dbUrl){const u=new URL(dbUrl);assert.ok(['127.0.0.1','localhost','[::1]'].includes(u.hostname)&&/^\/[a-z0-9_]+_organizertest$/.test(u.pathname));}
   const temp=fs.realpathSync(os.tmpdir());
@@ -29,11 +29,11 @@ async function fixture(t,{disk=false}={}){
     const r=await raw(url,method,body,identity);
     assert.equal(r.status,status,method+' '+url+' '+(r.data.error||''));return r.data;
   }
-  const users=[];for(let i=0;i<5;i++)users.push(await call('/api/v2/session/test','POST',{}));
-  const [host,ref,player,other,outsider]=users, members=users.slice(0,4);
-  const config={total:4,cats:1,mice:3,target:3,nickname:'主持名',venue:{lat:32.05551,lng:118.79991,radiusM:400,confirmed:true}};
+  const users=[];for(let i=0;i<(offField?6:5);i++)users.push(await call('/api/v2/session/test','POST',{}));
+  const [host,ref,player,other,outsider]=users, members=offField?[ref,player,other,users[5]]:users.slice(0,4);
+  const config={total:4,cats:1,mice:3,target:3,...(offField?{hostMode:'referee'}:{}),nickname:'主持名',venue:{lat:32.05551,lng:118.79991,radiusM:400,confirmed:true}};
   const room=await call('/api/v2/rooms','POST',config,host), rp='/api/v2/rooms/'+room.roomId;
-  for(const [i,p] of members.slice(1).entries())await call(rp+'/join','POST',{nickname:'成员名'+i},p);
+  for(const [i,p] of members.filter(p=>p!==host).entries())await call(rp+'/join','POST',{nickname:'成员名'+i},p);
   async function pair(user,status=200){return call(rp+'/organizer/pair','POST',{},user,status);}
   async function login(user){
     const ticket=await pair(user);
@@ -79,7 +79,15 @@ async function fixture(t,{disk=false}={}){
       ws.on('message',data=>{const frame=JSON.parse(data);if(frame.type==='SNAPSHOT'){clearTimeout(timer);ws.close();resolve(frame.payload);}});
     });
   }
-  return {raw,call,op,room,rp,config,members,host,ref,player,other,outsider,desk,pair,login,snap,stamp,control,grant,locate,start,chase,capture,wire,
+  async function mapWire(){
+    const ws=new WebSocket(base.replace('http:','ws:')+root+'live?room='+room.roomId,{headers:{Cookie:desk.cookie}});
+    return new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{ws.terminate();reject(Error('desk snapshot timed out'));},7000);
+      ws.once('error',error=>{clearTimeout(timer);reject(error);});
+      ws.once('message',data=>{clearTimeout(timer);ws.close();resolve(JSON.parse(data).room);});
+    });
+  }
+  return {raw,call,op,room,rp,config,members,host,ref,player,other,outsider,desk,pair,login,snap,stamp,control,grant,locate,start,chase,capture,wire,mapWire,
     screen:(token,status=200)=>call('/api/v2/screen','GET',undefined,{token},status),step(ms){now+=ms;},
     get store(){return ctx.store;},get service(){return ctx.service;},async reboot(){await ctx.close();ctx=null;await boot();}};
 }
@@ -254,7 +262,7 @@ test('off-field officials require host approval, never occupy a playing seat, an
 });
 
 test('单房全员地图隔离，定位精度、低质量报文与过期点正确显示',async t=>{
-  const f=await fixture(t),base='workspace/rooms/'+f.room.roomId;
+  const f=await fixture(t,{offField:true}),base='workspace/rooms/'+f.room.roomId;
   const other=await f.call('/api/v2/rooms','POST',f.config,f.outsider);
   const directory=await f.op('workspace');
   assert.deepEqual(directory.rooms.map(r=>r.id),[f.room.roomId]);
@@ -275,7 +283,7 @@ test('单房全员地图隔离，定位精度、低质量报文与过期点正�
 });
 
 test('真实抓捕地点、个人积分、轨迹、求助和广播分别投递到相应身份',async t=>{
-  const f=await fixture(t),id=await f.start(),base='workspace/rooms/'+f.room.roomId;
+  const f=await fixture(t,{offField:true}),id=await f.start(),base='workspace/rooms/'+f.room.roomId;
   await f.chase(id);await f.capture(id);
   const state=await f.op(base);
   const cat=state.members.find(p=>p.team==='cat'),mouse=state.members.find(p=>p.status==='captured');
@@ -295,8 +303,57 @@ test('真实抓捕地点、个人积分、轨迹、求助和广播分别投递�
   await f.op(base+'/resolve','POST',{matchId:id,playerId:f.player.id,requestId:help,commandId:randomUUID()});
   await f.op(base+'/broadcast','POST',{matchId:id,commandId:randomUUID(),text:'请回集合点'});
   assert.equal((await f.snap()).match.announcement.text,'请回集合点');
+  assert((await f.snap(f.other)).notices.some(n=>n.kind==='broadcast'&&n.text==='请回集合点'));
   const pub=await f.op('screen','POST',{enabled:true});checkPublic(await f.screen(pub.token),[help,'请回集合点',mouse.name,'lat']);
   await f.control('cancel');assert((await f.op('reports/'+id)).participants.some(p=>p.playerId===cat.id&&p.points===3));
+});
+
+test('参赛房主可裁决自己和他人，手机、桌面和实时推送共用同一视野',async t=>{
+  const f=await fixture(t),id=await f.start(),base='workspace/rooms/'+f.room.roomId;
+  const ruling=(playerId,action,commandId=randomUUID())=>f.call(f.rp+'/ruling','POST',{matchId:id,commandId,playerId,action},f.host);
+  const mine=(await f.snap()).match.myRole;
+  if(mine!=='cat')await ruling(f.host.id,'to_cat');
+  await f.locate(id);
+  async function sameView(){
+    const mobile=await f.snap(),allowed=mobile.visiblePositions.map(p=>p.id).sort();
+    for(const desktop of [await f.op(base),await f.mapWire()]){
+      assert.equal(desktop.mapScope,'team');
+      assert.deepEqual(desktop.members.filter(p=>p.position).map(p=>p.id).sort(),allowed);
+      for(const visible of mobile.visiblePositions){
+        const point=desktop.members.find(p=>p.id===visible.id).position;
+        assert.equal(point.lat,visible.lat);assert.equal(point.lng,visible.lng);
+      }
+    }
+    assert.equal(mobile.godView,false);assert.equal(mobile.allPositions,undefined);
+    return mobile;
+  }
+  const hiding=await sameView(),mouse=hiding.roster.find(p=>p.role==='mouse');
+  assert(mouse&&!hiding.visiblePositions.some(p=>p.id===mouse.id));
+  assert.deepEqual((await f.op(base+'/players/'+mouse.id+'?match='+id)).points,[]);
+  const otherCat=hiding.roster.find(p=>p.role==='cat'&&p.id!==f.host.id)||mouse;
+  if(otherCat.role!=='cat')await ruling(otherCat.id,'to_cat');
+  await ruling(f.host.id,'to_mouse');
+  await f.chase(id);
+  const proof=await f.call(f.rp+'/token','POST',{},f.host);
+  const catcher=f.members.find(p=>p.id===otherCat.id);
+  await f.call(f.rp+'/capture','POST',{matchId:id,token:proof.token,commandId:randomUUID()},catcher);
+  assert.equal((await sameView()).match.myStatus,'captured');
+  const detail=await f.op(base+'/players/'+catcher.id+'?match='+id);
+  assert.equal(detail.captures[0].position,null);assert.deepEqual(detail.points,[]);
+  const cmd=randomUUID();await ruling(f.host.id,'revive',cmd);await ruling(f.host.id,'revive',cmd);
+  assert.equal((await sameView()).match.myStatus,'active');
+  const ledger=await f.op(base+'/events');
+  const revived=ledger.filter(e=>e.kind==='ROLE_CHANGE'&&e.action==='revive');
+  assert.equal(revived.length,1);assert.equal(revived[0].actorId,f.host.id);
+  assert.equal(revived[0].member,f.config.nickname);
+  const notice=await f.call(f.rp+'/broadcast','POST',{matchId:id,commandId:randomUUID(),preset:'safety_boundary'},f.host);
+  assert.equal((await f.snap(f.other)).match.announcement.text,notice.notices.at(-1).text);
+  const wrong=await f.call(f.rp+'/extend','POST',{matchId:randomUUID(),minutes:2,commandId:randomUUID()},f.host,400);
+  assert.equal(wrong.error,'MATCH_CHANGED');
+  await f.call(f.rp+'/become-referee','POST',{},f.host);
+  assert.equal((await f.snap()).godView,true);
+  assert.equal((await f.mapWire()).mapScope,'field');
+  assert((await f.op(base+'/players/'+catcher.id+'?match='+id)).points.length>0);
 });
 
 test('微信运动按本场授权基线累计，重复同步、错误身份水印和过期密文得到处理',async t=>{

@@ -15,6 +15,7 @@ async function message(service,id,actor,kind,input,platform=false){
       const text=input.text;
       if(typeof text!=='string'||!text.trim()||text.trim().length>120||/[\u0000-\u001f]/.test(text))throw Error('INVALID_REASON');
       data={text:text.trim()};m.announcement={...data,seq:m.eventSeq+1,at:service.now()};
+      service.pushNotice(room.state,data.text,'broadcast');
     }else if(kind==='SOS'){
       const p=m.participants.find(p=>p.id===actor);if(!p||p.status==='left')throw Error('FORBIDDEN');
       data={playerId:actor};m.helpRequests[actor]={id:input.commandId,at:service.now()};

@@ -3,7 +3,7 @@
 ## 从哪里进入
 
 - 正式主持地图使用 [活动工作台](https://seu-link.fit/catmouse/organizer/)。房主在带此功能的小程序房间或对局页取得「活动工作台配对码」，两分钟内在电脑输入。已发布的旧客户端也可用同一个已登录房主会话调用下方配对接口。微信小程序版本独立发布。
-- 在地图左上切换本人管理的活动。点一个人查看轨迹、精度、最后有效定位、积分、微信运动步数、抓捕与被抓时间、道具状态。选抓捕记录可定位到留存的现场点。右侧个人加减分需要理由。
+- 在地图左上切换本人管理的活动。场外主持可以查看成员轨迹、精度、最后有效定位、积分、步数、抓捕现场与道具状态。参赛房主在手机和工作台共享本队视野，比赛中只能查看自己的轨迹、抓捕地点及道具。被捕后可以裁决自己，暂停或被捕期间实时位置会清空。右侧个人加减分需要理由。
 - 从地图进入「主持台」可准备、开局、暂停、恢复、裁决、换规则、授权场外裁判、生成或撤销投屏，并导出赛后报告。授权场外裁判以专用裁判页面进入。投屏链接由主持台生成，投影浏览器只获取公开计分板。
 - 本机或测试服务器在 `cat-mouse-server` 运行 `npm ci`、`npm run organizer:demo`，打开 [双房演练](http://127.0.0.1:4178/rehearsal/)。默认玄武湖 20 人、九龙湖 10 人，各自移动、上报位置。可模拟弱定位、扫码抓捕、使用补给，观察房间切换。远程演练使用独立进程和回环端口，可通过 SSH 本地转发访问，演练数据保存在进程的独立数据库中。
 
@@ -65,8 +65,8 @@ HTTPS 基址为 `https://seu-link.fit/catmouse`。表内路径均以该基址为
 | POST `/api/v2/staff/operator-pair` | 微信 Bearer，服务端显式配置的运营 UUID | 发放跨房间运营配对码。配置项 `ORGANIZER_OPERATOR_IDS`。 |
 | POST `/api/v2/organizer/login`、`/logout` | 一次性码或工作台 Cookie | 登录体 `{code}`，退出体为空对象。登录返回角色与到期时间，发放 HttpOnly、SameSite=Strict 的 `catmouse_desk`。HTTPS 使用 Secure。有效期最长 8 小时，受原微信会话到期时间限制。 |
 | GET `/api/v2/organizer/workspace` | 房主或指定运营 | 返回 `role,paired,rooms[]`。房主只见本人管理的房间。 |
-| GET `/api/v2/organizer/workspace/rooms/:id` | 同上，逐房授权 | `{id,venue,board,members,matchId,seq,at,…}`。成员的 `position` 是最后有效点。`quality` 含 `level,accuracy,at,accepted`。 |
-| GET `/api/v2/organizer/workspace/rooms/:id/players/:player?match=<matchId>&after=<ms>` | 同上 | `points[],captures[],steps,item`。传末点的 `at` 续读轨迹，历史抓捕含对方称呼、时间及可用现场点。步数或道具无数据时返回 null。 |
+| GET `/api/v2/organizer/workspace/rooms/:id` | 同上，逐房授权 | `mapScope=team` 时，成员的 `position` 来自本人的参赛快照，消失即清空。`mapScope=field` 时可返回最后有效点。`quality` 含 `level,accuracy,at,accepted`。WebSocket 遵守相同规则。 |
+| GET `/api/v2/organizer/workspace/rooms/:id/players/:player?match=<matchId>&after=<ms>` | 同上 | `points[],captures[],steps,item`。传末点的 `at` 续读轨迹。在场参与者查询其他成员时，轨迹为空，抓捕现场坐标和道具状态均为 null。 |
 | GET `/api/v2/organizer/workspace/rooms/:id/events` | 同上 | 最近 24 条裁决、改规、抓捕、广播和求助记录。 |
 | POST `/api/v2/organizer/workspace/rooms/:id/ruling` | 同上 | `{matchId,commandId,expectedSeq,team,playerId,delta,reason}`。省略 `playerId` 时仅调整阵营，指定时同步个人与阵营。 |
 | POST `/api/v2/organizer/workspace/rooms/:id/broadcast`、`/resolve` | 同上 | 广播体 `{matchId,commandId,text}`。处理求助体 `{matchId,commandId,playerId,requestId}`，匹配原求助 ID。 |

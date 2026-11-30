@@ -2,11 +2,11 @@
 
 [组织者现场地图、服务器接口与交接](cat-mouse-server/ORGANIZER-HANDOFF.md) · [演练和使用说明](cat-mouse-server/ORGANIZER.md)
 
-本地功能分支 `codex/feature-supply-zones` 提供房主可选的步行补给。经现场登记的直径 100 米补给圈按时段轮换，玩家进入后停稳 10 秒获得一次道具。房主在准备页「配置 → 视野、道具与轨迹」开启。 [规则、回测与试点步骤](cat-mouse-server/balance/items-v1/SUPPLY.md) · [工程验证](cat-mouse-server/balance/items-v1/SUPPLY-VERIFICATION.md)
+房主可在准备页「配置 → 视野、道具与轨迹」开启步行补给。现场登记的直径 100 米补给圈按时段轮换，玩家进圈停稳 10 秒后获得道具。 [规则、回测与试点步骤](cat-mouse-server/balance/items-v1/SUPPLY.md) · [工程验证](cat-mouse-server/balance/items-v1/SUPPLY-VERIFICATION.md)
 
 ## 接手当前小程序
 
-维护分支为 `codex/general-native-map`。2026-11-29 的后端试点规则为 `pilot-0.5`，微信开发版为 `0.6.3`。接手从仓库根目录导入微信开发者工具，按指南检出运行资源、启动后端并验证共享视野。下方各日期条目保留当时的状态。 [接手指南](cat-mouse-server/HANDOFF.md) · [发布与试点](RELEASE.md) · [工作记录](WORK_LOG.md)
+维护分支为 `main`。同事版小程序、特制像素地图和组织者工作台在同一版本维护。导入含 `project.config.json` 的仓库根目录即可打开微信项目。参赛房主可以裁决本人及其他成员，手机和电脑在参赛期间都按本队视野显示位置。下方各日期条目记录当时的发布状态。 [接手指南](cat-mouse-server/HANDOFF.md) · [版本汇总与试点](RELEASE.md) · [工作记录](WORK_LOG.md)
 
 ## 小程序星露谷 16-bit UI 改版与上线前合规补齐（2026-11-27，前端本地完成）
 

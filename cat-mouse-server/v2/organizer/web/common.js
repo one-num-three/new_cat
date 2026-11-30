@@ -62,6 +62,9 @@ window.activityUI = (() => {
       case 'LEAVE': return e.member+' 离场';
       case 'JOIN_EXPIRED': return e.member+' 入场超时';
       case 'RESULT': return (outcomes[e.outcome] || '已结算')+' · '+(reasons[e.reason] || '结算完成');
+      case 'EXTEND': return '追逐加时 '+e.minutes+' 分钟';
+      case 'BECOME_REFEREE': return e.member+' 退赛担任裁判';
+      case 'BROADCAST': return '主持人广播 · '+e.text;
       case 'ROLE_CHANGE': return '裁判变更 · '+e.member+' · '+({to_cat:'转至猫队',to_mouse:'转至鼠队',revive:'复活'}[e.action]||'调整身份');
       case 'RULING': return '裁判记录 · '+(e.member?e.member+' / ':'')+teams[e.team]+' '+signed(e.delta)+' 分';
       case 'RULE_CHANGE': return '规则第 '+e.after.revision+' 版 · 目标 '+e.before.target+' → '+e.after.target+'，抓捕分 '+e.before.capturePoints+' → '+e.after.capturePoints;

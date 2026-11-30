@@ -1,6 +1,10 @@
 # 猫鼠行动接手指南
 
-## 步行补给功能分支
+## 当前集成主线
+
+日常开发从 `main` 开始。首页、房间、比赛和设置沿用同事版的页面，原生、美术与九龙湖 3D 地图共用服务端视野。参赛房主能够为自己或他人改队、恢复出局成员，配对电脑和手机只显示其当前获准看到的位置。在手机退赛转为裁判可查看全场。 [合并版本与验证](../RELEASE.md) · [组织者接口与地图](ORGANIZER-HANDOFF.md)
+
+## 步行补给功能分支发布记录
 
 `codex/feature-supply-zones` 的运行提交 `2e93c70` 已同时部署到 122 并上传微信 `0.6.4`。用户已在微信公众平台确认该版本标为体验版。122 公网 `/catmouse/api/version` 中 `capabilities.supplyZones` 为 `supply-v1`。本地启动方法见下文，检出此功能时把示例中的分支名换成 `codex/feature-supply-zones`。一猫一鼠可验证同点领取和隐身，标准试点继续使用 8 人场。 [现场设置和三级道具](balance/items-v1/SUPPLY.md) · [数据库、安全与负载验证](balance/items-v1/SUPPLY-VERIFICATION.md) · [上线核对](../RELEASE.md)
 
@@ -15,10 +19,10 @@
 使用 Git 和 Node.js 22。以下 PowerShell 命令检出小程序运行资源、后端和接手文档。
 
 ```powershell
-git clone --filter=blob:none --no-checkout --single-branch --branch codex/general-native-map https://github.com/one-num-three/new_cat.git new_cat
+git clone --filter=blob:none --no-checkout --single-branch --branch main https://github.com/one-num-three/new_cat.git new_cat
 Set-Location new_cat
 git sparse-checkout set --no-cone '/.gitattributes' '/.gitignore' '/app.js' '/app.json' '/app.wxss' '/project.config.json' '/sitemap.json' '/assets/' '/pages/' '/components/' '/utils/' '/campus3d/' '/field-editor/' '/room-tools/' '/venue-maps/' '/venue-xuanwu/' '/cat-mouse-server/' '/scripts/check-package-budget.cjs' '/README.md' '/RELEASE.md' '/WORK_LOG.md'
-git checkout codex/general-native-map
+git checkout main
 ```
 
 微信项目入口是根目录的 `project.config.json`，页面和分包登记在 `app.json`。`campus3d/` 是小程序用的运行分包，原始设计和硬件另存于 `design/` 与 `hardware/`。历史素材测试需要额外检出对应素材。

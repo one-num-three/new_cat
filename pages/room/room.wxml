@@ -205,8 +205,8 @@
               <text>邀请</text>
             </button>
           </view>
-        <button wx:if="{{organizerRole && !devPreview}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper" hover-class="sdvPressed" bindtap="pairDesk">活动工作台配对码</button>
         </view>
+        <button wx:if="{{organizerRole && !devPreview}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper" hover-class="sdvPressed" bindtap="pairDesk">活动工作台配对码</button>
       </view>
 
       <view class="sdvWoodCard ruleSummaryCard">

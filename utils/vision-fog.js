@@ -121,13 +121,14 @@ function shadeCell(cell, center, radius) {
   return pieces;
 }
 
-function nativeFog(vision) {
+function nativeFog(vision, tint=pixels.colors.veil) {
   if (!vision) return [];
+  const shade=vertices=>nativePolygon(vertices,tint);
   const {centers,radiusM}=vision, tiles=[];
   // Divide the world into short longitude spans so the native SDK never joins
   // the two sides of the antimeridian across a user's viewport.
   const bands=[-180,-90,0,90,180];
-  if(!centers.length) return bands.slice(1).map((e,i)=>nativePolygon(rect(bands[i],-85,e,85)));
+  if(!centers.length) return bands.slice(1).map((e,i)=>shade(rect(bands[i],-85,e,85)));
   const origin=centers[0], east=METRES*Math.cos(origin.lat*RAD);
   const xy=centers.map(p=>[((p.lng-origin.lng+540)%360-180)*east,(p.lat-origin.lat)*METRES]);
   const toGeo=([x,y])=>[origin.lng+x/east,origin.lat+y/METRES];
@@ -139,10 +140,10 @@ function nativeFog(vision) {
   const meridians=[...new Set([...bands,...spans.map(s=>s.w),...spans.map(s=>s.e)])].sort((a,b)=>a-b);
   for(let i=1;i<meridians.length;i++){
     const w=meridians[i-1], e=meridians[i];
-    if(!spans.some(span=>w<span.e && e>span.w)) tiles.push(nativePolygon(rect(w,-85,e,85)));
+    if(!spans.some(span=>w<span.e && e>span.w)) tiles.push(shade(rect(w,-85,e,85)));
     else {
-      if(south>-85) tiles.push(nativePolygon(rect(w,-85,e,south)));
-      if(north<85) tiles.push(nativePolygon(rect(w,north,e,85)));
+      if(south>-85) tiles.push(shade(rect(w,-85,e,south)));
+      if(north<85) tiles.push(shade(rect(w,north,e,85)));
     }
   }
   // Inside a Voronoi cell the nearest friendly observer determines visibility.
@@ -157,10 +158,10 @@ function nativeFog(vision) {
     }
     for(const piece of shadeCell(cell,center,radiusM)){
       const geo=piece.map(toGeo);
-      if(spans.length===1 && minLat>=-85 && maxLat<=85) tiles.push(nativePolygon(geo));
+      if(spans.length===1 && minLat>=-85 && maxLat<=85) tiles.push(shade(geo));
       else for(const {shift} of spans){
         const part=intersection(geo.map(([x,y])=>[x+shift,y]),rect(-180,-85,180,85));
-        if(part.length>=3) tiles.push(nativePolygon(part));
+        if(part.length>=3) tiles.push(shade(part));
       }
     }
   }

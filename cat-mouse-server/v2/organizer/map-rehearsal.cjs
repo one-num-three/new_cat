@@ -129,16 +129,16 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
     host=await createUser();official=await createUser();
     for(const [j,venue] of sites.entries()){
       const total=counts[j],cats=Math.max(1,Math.floor(total/4)),mice=total-cats;
-      const created=(await call('/api/v2/rooms','POST',{total,cats,mice,target:mice,activityName:j?'九龙湖校园赛':'湖畔追逐赛',chaseMinutes:minutes,venue:{...venue,confirmed:true},nickname:names[0]},host)).data;
+      const created=(await call('/api/v2/rooms','POST',{total,cats,mice,target:mice,hostMode:'referee',activityName:j?'九龙湖校园赛':'湖畔追逐赛',chaseMinutes:minutes,venue:{...venue,confirmed:true},nickname:'现场主持'},host)).data;
       const r={id:created.roomId,code:created.code,label:j?'九龙湖校园场':'玄武湖公园场',venue,bots:[]};
       rooms.push(r);
       const walkers=require('./walking-routes.cjs').walkersFor(venue,total,r.id);
       for(let i=0;i<total;i++){
-        const user=i?await createUser():host,name=i&&j?'校场'+names[i]:names[i],p=walkers[i].position;
-        if(i)await send(r,'/join','POST',{nickname:name},user);
+        const user=await createUser(),name=i&&j?'校场'+names[i]:names[i],p=walkers[i].position;
+        await send(r,'/join','POST',{nickname:name},user);
         r.bots.push({user,name,...p,walker:walkers[i],seq:0,steps:0,walked:0,stepAt:0,accuracy:[4,8,12,22,9,32,6,17][i%8]});
       }
-      await upload(r,r.bots[0],false,Date.now());
+      await upload(r,{...r.bots[0],user:host},false,Date.now());
       let state=await send(r,'','GET');
       const added=await send(r,'/supply','PUT',{action:'addHere',walkableConfirmed:true,expectedVersion:state.version,commandId:randomUUID()});
       await send(r,'/supply','PUT',{action:'enable',expectedVersion:added.version,commandId:randomUUID()});
