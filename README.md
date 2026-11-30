@@ -1,5 +1,7 @@
 # 猫鼠行动 · 微信试点
 
+[组织者现场地图、服务器接口与交接](cat-mouse-server/ORGANIZER-HANDOFF.md) · [演练和使用说明](cat-mouse-server/ORGANIZER.md)
+
 ## 通用微信实时地图（2026-11-04，本地实现）
 
 创建活动可直接点“使用实时地图”，选集合点并框选多边形，不再要求预制美术图或校区标定；原生对局地图支持现有角色授权、扫码抓捕、结算和轨迹导出。230项测试通过，前后端需配套部署。Git分支`codex/general-native-map`。[使用与验证说明](reports/2026-11-04/native-map-v1/README.md)。

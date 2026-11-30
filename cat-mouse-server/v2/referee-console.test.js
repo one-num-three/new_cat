@@ -1,0 +1,447 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const WebSocket = require('ws');
+const { createServer } = require('./server');
+
+async function setupServer() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catmouse-referee-'));
+  let now = Date.now();
+  const ctx = await createServer({
+    env: { NODE_ENV: 'test', ENABLE_LOCAL_TEST_IDENTITIES: 'true', HOST: '127.0.0.1', DATA_DIR: dir },
+    now: () => now
+  });
+  ctx.server.listen(0, '127.0.0.1');
+  await new Promise(r => ctx.server.once('listening', r));
+  const port = ctx.server.address().port;
+  const call = async (method, url, body, token) => {
+    const r = await fetch(`http://127.0.0.1:${port}${url}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    return { status: r.status, data: await r.json() };
+  };
+  const sockets = [];
+  const connectWs = (roomId, token) => new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/api/v2/live?room=${roomId}`, {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    ws.snapshots = [];
+    ws.on('message', raw => {
+      try {
+        const msg = JSON.parse(raw);
+        if (msg.type === 'SNAPSHOT') ws.snapshots.push(msg.payload);
+      } catch {}
+    });
+    ws.once('open', () => { sockets.push(ws); resolve(ws); });
+    ws.once('error', reject);
+  });
+  const waitForSnapshot = (ws, pred, timeoutMs = 2500) => new Promise((resolve, reject) => {
+    const existing = ws.snapshots.find(pred);
+    if (existing) return resolve(existing);
+    const timer = setTimeout(() => reject(new Error('WS snapshot timeout')), timeoutMs);
+    const onMsg = raw => {
+      try {
+        const msg = JSON.parse(raw);
+        if (msg.type === 'SNAPSHOT' && pred(msg.payload)) {
+          clearTimeout(timer);
+          ws.off('message', onMsg);
+          resolve(msg.payload);
+        }
+      } catch {}
+    };
+    ws.on('message', onMsg);
+  });
+  return {
+    ctx,
+    call,
+    connectWs,
+    waitForSnapshot,
+    getNow: () => now,
+    advanceNow: ms => { now += ms; },
+    cleanup: async () => {
+      for (const ws of sockets) ws.terminate();
+      await ctx.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  };
+}
+
+test('referee mode: slots, hidden lobbyRoles, lobby-swap, start honoring roles, god-view, rulings, and 4 broadcasts with immediate WS push', async () => {
+  const env = await setupServer();
+  try {
+    const ver = await env.call('GET', '/api/version');
+    assert.equal(ver.status, 200);
+    assert.equal(ver.data.capabilities.refereeConsole, true);
+
+    const users = [];
+    for (let i = 0; i < 6; i++) users.push((await env.call('POST', '/api/v2/session/test', {})).data);
+    const [ref, p1, p2, p3, p4, p5] = users;
+    const venue = { lat: 32, lng: 118, radiusM: 200, confirmed: true };
+
+    // Reject invalid hostMode
+    const badCreate = await env.call('POST', '/api/v2/rooms', { total: 4, cats: 1, mice: 3, hostMode: 'spectator', nickname: 'Ref', venue }, ref.token);
+    assert.equal(badCreate.status, 400);
+    assert.equal(badCreate.data.error, 'INVALID_CONFIG');
+
+    // Create referee room with 4 player slots (referee does not occupy a slot)
+    const created = await env.call('POST', '/api/v2/rooms', { total: 4, cats: 1, mice: 3, hostMode: 'referee', nickname: '裁判老王', venue }, ref.token);
+    assert.equal(created.status, 200);
+    const roomId = created.data.roomId;
+    const url = `/api/v2/rooms/${roomId}`;
+
+    // Invite shows 4 available slots even though referee is in room
+    const inv0 = await env.call('GET', url + '/invite', undefined, ref.token);
+    assert.equal(inv0.data.availableSlots, 4);
+
+    // 4 participants join
+    for (const [idx, u] of [p1, p2, p3, p4].entries()) {
+      const j = await env.call('POST', url + '/join', { nickname: `玩家${idx + 1}` }, u.token);
+      assert.equal(j.status, 200);
+    }
+    // 5th participant rejected because 4 player slots are full
+    const j5 = await env.call('POST', url + '/join', { nickname: '溢出' }, p5.token);
+    assert.equal(j5.status, 400);
+    assert.equal(j5.data.error, 'ROOM_FULL');
+
+    // Referee sees lobbyRoles; players NEVER see lobbyRoles
+    const refSnap = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal(refSnap.hostMode, 'referee');
+    assert.equal(refSnap.isReferee, true);
+    assert.equal(refSnap.refereeId, ref.id);
+    assert.equal(refSnap.godView, false);
+    assert.equal(Object.keys(refSnap.lobbyRoles).length, 4);
+    assert.equal(Object.values(refSnap.lobbyRoles).filter(r => r === 'cat').length, 1);
+    assert.equal(Object.values(refSnap.lobbyRoles).filter(r => r === 'mouse').length, 3);
+    assert.equal(refSnap.roster.find(r => r.id === ref.id).isReferee, true);
+
+    const p1Snap = (await env.call('GET', url, undefined, p1.token)).data;
+    assert.equal(p1Snap.hostMode, 'referee');
+    assert.equal(p1Snap.isReferee, false);
+    assert.equal(p1Snap.lobbyRoles, undefined);
+    assert.equal(p1Snap.allPositions, undefined);
+    assert.equal(p1Snap.godView, false);
+
+    // Non-referee cannot call lobby-swap
+    const badSwap = await env.call('POST', url + '/lobby-swap', { playerId: p1.id, targetRole: 'cat' }, p1.token);
+    assert.equal(badSwap.status, 403);
+
+    // Find current cat and mice
+    const initCatId = Object.keys(refSnap.lobbyRoles).find(id => refSnap.lobbyRoles[id] === 'cat');
+    const initMiceIds = Object.keys(refSnap.lobbyRoles).filter(id => refSnap.lobbyRoles[id] === 'mouse');
+
+    // Cannot move the only cat to mouse (cats would become 0)
+    const zeroCatSwap = await env.call('POST', url + '/lobby-swap', { playerId: initCatId, targetRole: 'mouse' }, ref.token);
+    assert.equal(zeroCatSwap.status, 400);
+    assert.equal(zeroCatSwap.data.error, 'INVALID_TEAMS');
+
+    // Swap playerA and playerB
+    const swappedPair = await env.call('POST', url + '/lobby-swap', { playerA: initCatId, playerB: initMiceIds[0] }, ref.token);
+    assert.equal(swappedPair.status, 200);
+    assert.equal(swappedPair.data.lobbyRoles[initCatId], 'mouse');
+    assert.equal(swappedPair.data.lobbyRoles[initMiceIds[0]], 'cat');
+
+    // Move another mouse to cat -> rules.cats becomes 2, rules.mice becomes 2
+    const movedRole = await env.call('POST', url + '/lobby-swap', { playerId: initMiceIds[1], targetRole: 'cat' }, ref.token);
+    assert.equal(movedRole.status, 200);
+    assert.equal(movedRole.data.rules.cats, 2);
+    assert.equal(movedRole.data.rules.mice, 2);
+    assert.equal(movedRole.data.lobbyRoles[initMiceIds[1]], 'cat');
+    const finalLobbyRoles = { ...movedRole.data.lobbyRoles };
+
+    // Readiness gate: fails until all 4 non-referee players have location + ready
+    const notReadyStart = await env.call('POST', url + '/start', {}, ref.token);
+    assert.equal(notReadyStart.status, 400);
+    assert.equal(notReadyStart.data.error, 'NOT_READY');
+
+    let seq = 0;
+    const locate = (u, lat = 32, lng = 118) => env.call('POST', url + '/location', {
+      lat, lng, accuracy: 5, sampledAt: env.getNow(), sampleSeq: ++seq, coordinateSystem: 'gcj02'
+    }, u.token);
+
+    for (const [idx, u] of [p1, p2, p3, p4].entries()) {
+      assert.equal((await locate(u, 32 + idx * 0.0001, 118 + idx * 0.0001)).status, 200);
+      assert.equal((await env.call('POST', url + '/ready', { ready: true }, u.token)).status, 200);
+    }
+
+    // Referee has NOT sent location and is NOT ready, yet start succeeds and honors lobbyRoles!
+    const started = await env.call('POST', url + '/start', {}, ref.token);
+    assert.equal(started.status, 200);
+    assert.equal(started.data.match.phase, 'HIDING');
+    assert.equal(started.data.godView, true);
+    assert.equal(started.data.totalParticipants, 4);
+    assert.equal(started.data.allPositions.length, 4);
+    for (const pos of started.data.allPositions) {
+      assert.equal(pos.role, finalLobbyRoles[pos.id]);
+      assert.equal(typeof pos.lat, 'number');
+      assert.equal(typeof pos.lng, 'number');
+      assert.equal(pos.stale, false);
+    }
+
+    // Non-referee does NOT get godView or allPositions during match
+    const p1Match = (await env.call('GET', url, undefined, p1.token)).data;
+    assert.equal(p1Match.godView, false);
+    assert.equal(p1Match.allPositions, undefined);
+    assert.equal(p1Match.lobbyRoles, undefined);
+
+    // Connect WebSocket for a player to verify immediate WS broadcast on broadcast & ruling
+    const wsP1 = await env.connectWs(roomId, p1.token);
+
+    // Advance to CHASING (pilot-0.5 hidingMs is 60000; refresh locations mid-way so lost_position doesn't trigger)
+    env.advanceNow(30000);
+    for (const u of [p1, p2, p3, p4]) await locate(u);
+    env.advanceNow(30000);
+    for (const u of [p1, p2, p3, p4]) await locate(u);
+    const chasingSnap = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal(chasingSnap.match.phase, 'CHASING');
+    assert.equal(chasingSnap.supply, null);
+    assert.equal(chasingSnap.allPositions.every(p => p.masked === false && p.maskKind === null), true);
+
+    // Broadcast presets: gather, last_2min, safety_boundary, pause_hold
+    const presets = [
+      ['gather', '裁判通知：请全体成员立即返回集合点'],
+      ['last_2min', '裁判通知：最后 2 分钟提醒，请注意时间'],
+      ['safety_boundary', '裁判通知：请注意安全与活动边界，切勿越界'],
+      ['pause_hold', '裁判通知：游戏已暂停，请原地等待']
+    ];
+    // Non-referee cannot broadcast
+    const badBcast = await env.call('POST', url + '/broadcast', { commandId: crypto.randomUUID(), preset: 'gather' }, p1.token);
+    assert.equal(badBcast.status, 403);
+
+    for (const [preset, expectedText] of presets) {
+      const cmdId = crypto.randomUUID();
+      const bRes = await env.call('POST', url + '/broadcast', { commandId: cmdId, preset }, ref.token);
+      assert.equal(bRes.status, 200);
+      const lastNotice = bRes.data.notices[bRes.data.notices.length - 1];
+      assert.equal(lastNotice.text, expectedText);
+      assert.equal(lastNotice.kind, preset);
+      // Immediate WS push received by player
+      const pushed = await env.waitForSnapshot(wsP1, s => s.notices?.some(n => n.seq === lastNotice.seq));
+      assert.ok(pushed.notices.some(n => n.text === expectedText));
+      // Idempotency
+      const dup = await env.call('POST', url + '/broadcast', { commandId: cmdId, preset }, ref.token);
+      assert.equal(dup.status, 200);
+      assert.equal(dup.data.notices.length, bRes.data.notices.length);
+    }
+
+    // pause_hold paused the match with pauseReason 'referee'
+    const pausedSnap = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal(pausedSnap.match.phase, 'PAUSED');
+    assert.equal(pausedSnap.match.pauseReason, 'referee');
+
+    // Referee pause does not auto-cancel after pauseBudgetMs (60s)
+    env.advanceNow(70000);
+    const stillPaused = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal(stillPaused.match.phase, 'PAUSED');
+
+    // Refresh locations and resume
+    for (const u of [p1, p2, p3, p4]) await locate(u);
+    const resumed = await env.call('POST', url + '/resume', {}, ref.token);
+    assert.equal(resumed.status, 200);
+    assert.equal(resumed.data.match.phase, 'CHASING');
+
+    // Capture one mouse, then referee revives them!
+    const catUser = [p1, p2, p3, p4].find(u => finalLobbyRoles[u.id] === 'cat');
+    const mouseUser = [p1, p2, p3, p4].find(u => finalLobbyRoles[u.id] === 'mouse');
+    const tok = (await env.call('POST', url + '/token', {}, mouseUser.token)).data;
+    const cap = await env.call('POST', url + '/capture', { commandId: crypto.randomUUID(), matchId: tok.matchId, token: tok.token }, catUser.token);
+    assert.equal(cap.status, 200);
+    assert.equal(cap.data.captured, 1);
+
+    // Non-referee cannot issue ruling
+    const badRuling = await env.call('POST', url + '/ruling', { commandId: crypto.randomUUID(), playerId: mouseUser.id, action: 'revive' }, p1.token);
+    assert.equal(badRuling.status, 403);
+
+    // Referee revives captured mouse -> captured decrements back to 0, status becomes active mouse
+    const reviveRes = await env.call('POST', url + '/ruling', { commandId: crypto.randomUUID(), playerId: mouseUser.id, action: 'revive' }, ref.token);
+    assert.equal(reviveRes.status, 200);
+    assert.equal(reviveRes.data.match.captured, 0);
+    assert.equal(reviveRes.data.allPositions.find(p => p.id === mouseUser.id).status, 'active');
+    assert.equal(reviveRes.data.allPositions.find(p => p.id === mouseUser.id).role, 'mouse');
+
+    // Referee switches a cat to mouse, then back to cat
+    const toMouseRes = await env.call('POST', url + '/ruling', { commandId: crypto.randomUUID(), playerId: catUser.id, action: 'to_mouse' }, ref.token);
+    assert.equal(toMouseRes.status, 200);
+    assert.equal(toMouseRes.data.allPositions.find(p => p.id === catUser.id).role, 'mouse');
+    assert.equal(toMouseRes.data.rules.cats, 1);
+    assert.equal(toMouseRes.data.rules.mice, 3);
+
+    const toCatCmd = crypto.randomUUID();
+    const toCatRes = await env.call('POST', url + '/ruling', { commandId: toCatCmd, playerId: catUser.id, action: 'to_cat' }, ref.token);
+    assert.equal(toCatRes.status, 200);
+    assert.equal(toCatRes.data.allPositions.find(p => p.id === catUser.id).role, 'cat');
+    const lastRulingNotice = toCatRes.data.notices[toCatRes.data.notices.length - 1];
+    assert.equal(lastRulingNotice.kind, 'ruling');
+    await env.waitForSnapshot(wsP1, s => s.notices?.some(n => n.seq === lastRulingNotice.seq));
+  } finally {
+    await env.cleanup();
+  }
+});
+
+test('player mode: no pre-assigned role leak, emergency become-referee withdraws host and grants god-view', async () => {
+  const env = await setupServer();
+  try {
+    const users = [];
+    for (let i = 0; i < 4; i++) users.push((await env.call('POST', '/api/v2/session/test', {})).data);
+    const [host, p1, p2, p3] = users;
+    const venue = { lat: 32, lng: 118, radiusM: 200, confirmed: true };
+
+    // Default hostMode is 'player'
+    const created = await env.call('POST', '/api/v2/rooms', { total: 4, cats: 2, mice: 2, nickname: '房主参战', venue }, host.token);
+    assert.equal(created.status, 200);
+    const roomId = created.data.roomId;
+    const url = `/api/v2/rooms/${roomId}`;
+
+    for (const [idx, u] of [p1, p2, p3].entries()) {
+      assert.equal((await env.call('POST', url + '/join', { nickname: `队员${idx + 1}` }, u.token)).status, 200);
+    }
+
+    // Host in player mode sees NO lobbyRoles and isReferee is false
+    const hostLobby = (await env.call('GET', url, undefined, host.token)).data;
+    assert.equal(hostLobby.hostMode, 'player');
+    assert.equal(hostLobby.isReferee, false);
+    assert.equal(hostLobby.lobbyRoles, undefined);
+
+    // Ready all 4 (including host) and start
+    let seq = 0;
+    const locate = u => env.call('POST', url + '/location', {
+      lat: 32, lng: 118, accuracy: 5, sampledAt: env.getNow(), sampleSeq: ++seq, coordinateSystem: 'gcj02'
+    }, u.token);
+    for (const u of users) {
+      assert.equal((await locate(u)).status, 200);
+      assert.equal((await env.call('POST', url + '/ready', { ready: true }, u.token)).status, 200);
+    }
+    const started = await env.call('POST', url + '/start', {}, host.token);
+    assert.equal(started.status, 200);
+    assert.equal(started.data.godView, false);
+    assert.equal(started.data.allPositions, undefined);
+
+    // Non-owner cannot call become-referee
+    const nonOwnerRef = await env.call('POST', url + '/become-referee', {}, p1.token);
+    assert.equal(nonOwnerRef.status, 403);
+
+    // Connect WS for p1
+    const wsP1 = await env.connectWs(roomId, p1.token);
+
+    // Host calls become-referee during active match
+    const switched = await env.call('POST', url + '/become-referee', {}, host.token);
+    assert.equal(switched.status, 200);
+    assert.equal(switched.data.hostMode, 'referee');
+    assert.equal(switched.data.isReferee, true);
+    assert.equal(switched.data.refereeId, host.id);
+    assert.equal(switched.data.godView, true);
+    assert.equal(switched.data.totalParticipants, 3);
+    assert.equal(switched.data.allPositions.length, 3);
+    assert.equal(switched.data.match.myRole, 'referee');
+    assert.equal(switched.data.match.myStatus, 'left');
+    assert.ok(switched.data.notices.some(n => n.text === '房主已退赛并转为裁判控场'));
+
+    // Player immediately receives notice via WS
+    const pushed = await env.waitForSnapshot(wsP1, s => s.notices?.some(n => n.text === '房主已退赛并转为裁判控场'));
+    assert.equal(pushed.hostMode, 'referee');
+    assert.equal(pushed.godView, false);
+    assert.equal(pushed.allPositions, undefined);
+
+    // Calling become-referee again fails with ALREADY_REFEREE
+    const again = await env.call('POST', url + '/become-referee', {}, host.token);
+    assert.equal(again.status, 400);
+    assert.equal(again.data.error, 'ALREADY_REFEREE');
+
+    // Host can now send referee broadcast
+    const bcast = await env.call('POST', url + '/broadcast', { commandId: crypto.randomUUID(), preset: 'gather' }, host.token);
+    assert.equal(bcast.status, 200);
+    assert.ok(bcast.data.notices.some(n => n.text === '裁判通知：请全体成员立即返回集合点'));
+  } finally {
+    await env.cleanup();
+  }
+});
+
+test('god-view always shows masked supply players with masked/maskKind flags while referee gets supply: null and cannot use items', async () => {
+  const env = await setupServer();
+  try {
+    const users = [];
+    for (let i = 0; i < 3; i++) users.push((await env.call('POST', '/api/v2/session/test', {})).data);
+    const [ref, p1, p2] = users;
+    const venue = { lat: 32, lng: 118, radiusM: 250, confirmed: true };
+    const created = await env.call('POST', '/api/v2/rooms', { total: 2, cats: 1, mice: 1, hostMode: 'referee', nickname: '裁判', venue }, ref.token);
+    const roomId = created.data.roomId, url = `/api/v2/rooms/${roomId}`;
+
+    // Referee registers a walkable supply site and enables supply
+    let seq = 0;
+    const locate = (u, lat = 32, lng = 118, matchId) => env.call('POST', url + '/location', {
+      lat, lng, accuracy: 5, sampledAt: env.getNow(), sampleSeq: ++seq, coordinateSystem: 'gcj02', ...(matchId ? { matchId } : {})
+    }, u.token);
+    assert.equal((await locate(ref)).status, 200);
+    let snap = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal((await env.call('PUT', url + '/supply', { commandId: crypto.randomUUID(), expectedVersion: snap.version, action: 'addHere', walkableConfirmed: true }, ref.token)).status, 200);
+    snap = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal((await env.call('PUT', url + '/supply', { commandId: crypto.randomUUID(), expectedVersion: snap.version, action: 'enable' }, ref.token)).status, 200);
+
+    for (const [idx, u] of [p1, p2].entries()) {
+      assert.equal((await env.call('POST', url + '/join', { nickname: `P${idx + 1}` }, u.token)).status, 200);
+      assert.equal((await locate(u)).status, 200);
+      assert.equal((await env.call('POST', url + '/ready', { ready: true }, u.token)).status, 200);
+    }
+    const started = (await env.call('POST', url + '/start', {}, ref.token)).data;
+    const matchId = started.match.id;
+    const catUser = [p1, p2].find(u => started.allPositions.find(p => p.id === u.id).role === 'cat');
+    const mouseUser = [p1, p2].find(u => started.allPositions.find(p => p.id === u.id).role === 'mouse');
+
+    // Enter CHASING (60s in two 30s steps so lost_position does not trigger)
+    env.advanceNow(30000);
+    assert.equal((await locate(catUser, 32.0005, 118, matchId)).status, 200);
+    assert.equal((await locate(mouseUser, 32, 118, matchId)).status, 200);
+    env.advanceNow(30000);
+    assert.equal((await locate(catUser, 32.0005, 118, matchId)).status, 200);
+    assert.equal((await locate(mouseUser, 32, 118, matchId)).status, 200);
+
+    // Mouse dwells 10s in supply zone (at 32, 118) to earn cloak
+    for (let i = 0; i < 4; i++) {
+      env.advanceNow(3500);
+      assert.equal((await locate(catUser, 32.0005, 118, matchId)).status, 200);
+      assert.equal((await locate(mouseUser, 32, 118, matchId)).status, 200);
+    }
+    const mouseSnap = (await env.call('GET', url, undefined, mouseUser.token)).data;
+    assert.equal(mouseSnap.supply.held, true);
+    assert.equal(mouseSnap.supply.kind, 'cloak');
+
+    // Mouse activates cloak level 1
+    const useRes = await env.call('POST', url + '/items/use', {
+      matchId, commandId: crypto.randomUUID(), level: 1, chargeWindow: mouseSnap.supply.chargeWindow
+    }, mouseUser.token);
+    assert.equal(useRes.status, 200);
+
+    // Cat cannot see masked mouse via rangeSight
+    const catSnap = (await env.call('GET', url, undefined, catUser.token)).data;
+    assert.equal(catSnap.visiblePositions.some(p => p.id === mouseUser.id), false);
+
+    // Referee STILL sees masked mouse in allPositions with masked: true, maskKind: 'cloak', and referee supply is null
+    const refSnap = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal(refSnap.godView, true);
+    assert.equal(refSnap.supply, null);
+    const refMouse = refSnap.allPositions.find(p => p.id === mouseUser.id);
+    assert.ok(refMouse);
+    assert.equal(refMouse.masked, true);
+    assert.equal(refMouse.maskKind, 'cloak');
+    assert.equal(typeof refMouse.lat, 'number');
+
+    // Referee cannot use supply items
+    const refUse = await env.call('POST', url + '/items/use', {
+      matchId, commandId: crypto.randomUUID(), level: 1, chargeWindow: 0
+    }, ref.token);
+    assert.equal(refUse.status, 403);
+  } finally {
+    await env.cleanup();
+  }
+});
+
+test('utils/v2.js exposes referee and supply client methods', () => {
+  const v2 = require('../../utils/v2');
+  for (const fn of ['lobbySwap', 'becomeReferee', 'ruling', 'broadcast', 'supplySettings', 'supply', 'useSupply']) {
+    assert.equal(typeof v2[fn], 'function', `utils/v2.js must export ${fn}`);
+  }
+});

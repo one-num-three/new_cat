@@ -1,0 +1,316 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {randomUUID}=require('node:crypto');
+const fs=require('node:fs'), os=require('node:os'), path=require('node:path');
+const WebSocket=require('ws');
+const {createServer}=require('./server');
+
+const root='/api/v2/organizer/';
+const publicKeys=['capacity','capturePoints','captured','joined','outcome','phase','ready','remainingMs','revision','score','serverTime','target'].sort();
+async function fixture(t,{disk=false}={}){
+  const dbUrl=process.env.ORGANIZER_TEST_DATABASE_URL;
+  if(dbUrl){const u=new URL(dbUrl);assert.ok(['127.0.0.1','localhost','[::1]'].includes(u.hostname)&&/^\/[a-z0-9_]+_organizertest$/.test(u.pathname));}
+  const temp=fs.realpathSync(os.tmpdir());
+  const dataDir=disk&&!dbUrl?fs.mkdtempSync(path.join(temp,'catmouse-desk-')):'memory://';
+  let ctx, base, now=Date.now(),seq=0;
+  async function boot(){
+    ctx=await createServer({env:{NODE_ENV:'test',HOST:'127.0.0.1',ENABLE_LOCAL_TEST_IDENTITIES:'true',DATA_DIR:dataDir,DATABASE_URL:dbUrl},now:()=>now});
+    await new Promise((ok,bad)=>ctx.server.once('error',bad).listen(0,'127.0.0.1',ok));base='http://127.0.0.1:'+ctx.server.address().port;
+  }
+  t.after(async()=>{if(ctx)await ctx.close();if(dataDir!=='memory://'&&path.dirname(dataDir)===temp&&path.basename(dataDir).startsWith('catmouse-desk-'))fs.rmSync(dataDir,{recursive:true,force:true});});
+  await boot();
+  async function raw(url,method='GET',body,identity={}){
+    const r=await fetch(base+url,{method,headers:{'Content-Type':'application/json','X-Organizer-Request':'1',...(identity.token?{Authorization:'Bearer '+identity.token}:{}),...(identity.cookie?{Cookie:identity.cookie}:{}),...identity.headers},
+      ...(body===undefined?{}:{body:JSON.stringify(body)})});
+    return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0],rawCookie:r.headers.get('set-cookie')};
+  }
+  async function call(url,method='GET',body,identity,status=200){
+    const r=await raw(url,method,body,identity);
+    assert.equal(r.status,status,method+' '+url+' '+(r.data.error||''));return r.data;
+  }
+  const users=[];for(let i=0;i<5;i++)users.push(await call('/api/v2/session/test','POST',{}));
+  const [host,ref,player,other,outsider]=users, members=users.slice(0,4);
+  const config={total:4,cats:1,mice:3,target:3,nickname:'主持名',venue:{lat:32.05551,lng:118.79991,radiusM:400,confirmed:true}};
+  const room=await call('/api/v2/rooms','POST',config,host), rp='/api/v2/rooms/'+room.roomId;
+  for(const [i,p] of members.slice(1).entries())await call(rp+'/join','POST',{nickname:'成员名'+i},p);
+  async function pair(user,status=200){return call(rp+'/organizer/pair','POST',{},user,status);}
+  async function login(user){
+    const ticket=await pair(user);
+    const r=await raw(root+'login','POST',{code:ticket.code});assert.equal(r.status,200);
+    assert.match(r.rawCookie,/HttpOnly/);assert.match(r.rawCookie,/SameSite=Strict/);return {cookie:r.cookie};
+  }
+  const desk=await login(host);
+  const op=async(url,method='GET',body,identity=desk,status=200)=>{
+    if(url==='screen'&&body&&!Object.hasOwn(body,'expectedScreen')){
+      const state=await call(root+'state','GET',undefined,identity);
+      body={...body,expectedScreen:state.screenVersion};
+    }
+    return call(root+url,method,body,identity,status);
+  };
+  const snap=(p=host)=>call(rp,'GET',undefined,p);
+  const stamp=async()=>{const s=await op('state');return {matchId:s.matchId,expectedSeq:s.seq,commandId:randomUUID()};};
+  async function control(action,body,status=200){const s=await op('state');return op('control/'+action,'POST',body||{phase:s.board.phase,matchId:s.matchId,expectedSeq:s.seq,commandId:randomUUID()},desk,status);}
+  async function grant(enabled=true){return op('referee','PUT',{commandId:randomUUID(),expectedVersion:(await op('state')).version,playerId:ref.id,enabled});}
+  async function locate(matchId=null){
+    const roster=(await snap()).roster;
+    for(const [i,p] of members.entries()){
+      if(matchId&&['captured','left'].includes(roster.find(x=>x.id===p.id)?.status))continue;
+      await call(rp+'/location','POST',{lat:config.venue.lat+i*.00001,lng:config.venue.lng,accuracy:3,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02',...(matchId?{matchId}:{})},p);
+    }
+  }
+  async function start(){
+    await locate();for(const p of members)await call(rp+'/ready','POST',{ready:true},p);
+    return (await control('start')).matchId;
+  }
+  async function chase(id){for(let i=0;i<3;i++){now+=20000;await locate(id);}assert.equal((await snap()).match.phase,'CHASING');}
+  async function capture(id){
+    const s=await snap(),as=role=>members.find(p=>s.roster.some(m=>m.id===p.id&&m.role===role&&m.status==='active'));
+    const proof=await call(rp+'/token','POST',{},as('mouse'));
+    const body={matchId:id,token:proof.token,commandId:randomUUID()};
+    const result=await call(rp+'/capture','POST',body,as('cat'));
+    assert.deepEqual(await call(rp+'/capture','POST',body,as('cat')),result);return result;
+  }
+  async function wire(user){
+    return new Promise((resolve,reject)=>{
+      const ws=new WebSocket(base.replace('http:','ws:')+'/api/v2/live?room='+room.roomId,{headers:{Authorization:'Bearer '+user.token}});
+      const timer=setTimeout(()=>{ws.terminate();reject(Error('WS snapshot timed out'));},7000);
+      ws.on('error',err=>{clearTimeout(timer);reject(err);});
+      ws.on('message',data=>{const frame=JSON.parse(data);if(frame.type==='SNAPSHOT'){clearTimeout(timer);ws.close();resolve(frame.payload);}});
+    });
+  }
+  return {raw,call,op,room,rp,config,members,host,ref,player,other,outsider,desk,pair,login,snap,stamp,control,grant,locate,start,chase,capture,wire,
+    screen:(token,status=200)=>call('/api/v2/screen','GET',undefined,{token},status),step(ms){now+=ms;},
+    get store(){return ctx.store;},get service(){return ctx.service;},async reboot(){await ctx.close();ctx=null;await boot();}};
+}
+function checkPublic(data,privateStrings=[]){
+  assert.deepEqual(Object.keys(data).sort(),publicKeys);assert.deepEqual(Object.keys(data.score).sort(),['cat','mouse']);
+  for(const k of publicKeys.filter(k=>k!=='score'))assert.ok(data[k]===null||['string','number'].includes(typeof data[k]),k);
+  for(const s of privateStrings)assert.ok(!JSON.stringify(data).includes(s), 'private data in public display');
+}
+
+function playerPage(snapshot) {
+  const source=path.resolve(__dirname,'../../pages/map/map.js'),load=require('node:module').createRequire(source);
+  let page;
+  require('node:vm').runInNewContext(fs.readFileSync(source,'utf8'),{
+    Page:p=>{page=p;},wx:{getStorageSync:()=>snapshot.viewerId}, Date, Math, setInterval,clearInterval,setTimeout,clearTimeout,
+    require:p=>p.endsWith('/location-v2')?{start(){},stop(){}}:p.endsWith('/v2')?{config:{}}:load(p)
+  });
+  page.active=true;page.data.roomId=snapshot.roomId;page.setData=patch=>Object.assign(page.data,patch);
+  page.receiveSnapshot(snapshot);
+  return page.data;
+}
+
+test('real identity pairing, one-time redemption, role revocation, parent logout and projector isolation',async t=>{
+  const f=await fixture(t);
+  await f.op('state','GET',undefined,{},401);await f.op('state','GET',undefined,f.host,401);
+  await f.pair(f.outsider,403);await f.pair(f.player,403);
+  const ticket=await f.pair(f.host);
+  const logins=await Promise.all([1,2].map(()=>f.raw(root+'login','POST',{code:ticket.code})));
+  assert.deepEqual(logins.map(r=>r.status).sort(),[200,400]);
+  const expired=await f.pair(f.host);f.step(120001);assert.equal((await f.raw(root+'login','POST',{code:expired.code})).status,400);
+  const noHeader=await f.raw(root+'screen','POST',{enabled:true},{...f.desk,headers:{'X-Organizer-Request':''}});assert.equal(noHeader.status,403);
+  await f.grant();const refDesk=await f.login(f.ref);
+  assert.equal((await f.op('state','GET',undefined,refDesk)).role,'referee');
+  for(const [url,method,body] of [['screen','POST',{enabled:true}],['rule','POST',{}],['control/start','POST',{}],['teams','PUT',{}],['referee','PUT',{}],['history','GET']])await f.op(url,method,body,refDesk,403);
+  const a=await f.op('screen','POST',{enabled:true});
+  checkPublic(await f.screen(a.token),[f.room.code,f.room.roomId,f.host.id,f.config.nickname]);
+  await f.screen(f.host.token,401);await f.call('/api/v2/screen','GET',undefined,f.desk,401);
+  await f.op('state','GET',undefined,{token:a.token},401);await f.call(f.rp,'GET',undefined,{token:a.token},401);
+  const b=await f.op('screen','POST',{enabled:true});await f.screen(a.token,401);
+  assert.equal((await f.op('screen','POST',{enabled:false,expectedScreen:a.version},f.desk,400)).error,'VERSION_CONFLICT');
+  checkPublic(await f.screen(b.token));
+  await f.op('screen','POST',{enabled:false});await f.screen(b.token,401);
+  await f.grant(false);await f.op('state','GET',undefined,refDesk,401);await f.pair(f.ref,403);
+  await f.grant();await f.op('state','GET',undefined,refDesk,401);
+  const refAgain=await f.login(f.ref);await f.call('/api/v2/session/logout','POST',{},f.ref);await f.op('state','GET',undefined,refAgain,401);
+  const c=await f.op('screen','POST',{enabled:true});f.step(12*3600000+1);await f.screen(c.token,401);await f.op('state','GET',undefined,f.desk,401);
+});
+
+test('preparation through two verified QR captures, weighted rule changes, counted-once judgments, player WS, archived report and rematch',async t=>{
+  const f=await fixture(t,{disk:true}),secretNote='裁判台私密备注-187',ruleNote='主持人内部调整依据';
+  await f.control('start',null,400);
+  const head=await f.op('state');
+  await f.op('teams','PUT',{total:4,cats:1,mice:3,target:3,commandId:randomUUID(),expectedVersion:head.version});
+  await f.grant();const judge=await f.login(f.ref);
+  const display=await f.op('screen','POST',{enabled:true});
+  const mid=await f.start(),lobby=await f.snap();
+  const cat=f.members.find(p=>lobby.roster.some(r=>r.id===p.id&&r.role==='cat'));
+  const catView=await f.snap(cat);
+  assert.ok(catView.visiblePositions.length);assert.ok(catView.visiblePositions.every(p=>p.id===cat.id));
+  const firstRule=catView.match.scoringRule;assert.deepEqual(firstRule,{target:3,capturePoints:1,revision:1});
+  await f.chase(mid);assert.ok((await f.snap(cat)).visiblePositions.length>1);
+  assert.equal((await f.capture(mid)).captured,1);assert.deepEqual((await f.snap()).match.score,{cat:1,mouse:0});
+  const cmd={...await f.stamp(),team:'mouse',delta:6,reason:secretNote};
+  const judged=await Promise.all([1,2].map(()=>f.op('ruling','POST',cmd,judge)));assert.deepEqual(judged[0],judged[1]);
+  assert.equal((await f.op('ruling','POST',{...cmd,delta:1},judge,400)).error,'COMMAND_CONFLICT');
+  assert.equal((await f.op('ruling','POST',{...cmd,commandId:randomUUID()},judge,400)).error,'VERSION_CONFLICT');
+  const change={...await f.stamp(),target:2,capturePoints:3,reason:ruleNote};
+  await f.op('rule','POST',{...change,target:1},f.desk,400);await f.op('rule','POST',{...change,winner:'mouse_win'},f.desk,400);
+  const applied=await f.op('rule','POST',change);assert.deepEqual(applied.rule,{revision:2,target:2,capturePoints:3});
+  assert.deepEqual(await f.op('rule','POST',change),applied);
+  const pause=await f.control('pause');assert.equal(pause.phase,'PAUSED');f.step(2000);await f.locate(mid);
+  const wire=await f.wire(f.player);assert.equal(wire.match.phase,'PAUSED');assert.deepEqual(wire.visiblePositions,[]);
+  assert.deepEqual(wire.match.score,{cat:1,mouse:6});assert.deepEqual(wire.match.scoringRule,applied.rule);
+  const page=playerPage(wire);
+  assert.equal(page.match.target,2);assert.equal(page.match.score.mouse,6);
+  assert.ok(page.events.some(e=>e.label==='规则第 2 版 · 目标 2，每次抓捕 3 分'));
+  assert.ok(page.events.some(e=>e.label==='裁判记录 · 鼠队 +6 分'));
+  assert.ok(wire.events.some(e=>e.kind==='RULE_CHANGE'));assert.ok(wire.events.some(e=>e.kind==='RULING'));
+  for(const note of [secretNote,ruleNote])assert.ok(!JSON.stringify(wire).includes(note));
+  const board=await f.screen(display.token);checkPublic(board,[...f.members.map(p=>p.id),secretNote,ruleNote,mid,f.room.code,'32.05551']);
+  assert.deepEqual(board.score,wire.match.score);assert.equal(board.target,2);
+  const staff=await f.op('state');assert.ok(staff.ledger.find(e=>e.reason===secretNote).actorId===f.ref.id);
+  assert.ok(!JSON.stringify(staff).includes('visiblePositions'));assert.ok(!JSON.stringify(staff).includes('32.05551'));
+  await f.control('resume');const stale={...await f.stamp(),phase:'CHASING'};
+  const finish=await f.capture(mid);assert.equal(finish.outcome,'cat_win');assert.equal(finish.captured,2);
+  const final=await f.snap();assert.deepEqual(final.match.score,{cat:4,mouse:6});assert.equal((await f.screen(display.token)).outcome,'cat_win');
+  assert.deepEqual(await f.op('ruling','POST',cmd,judge),judged[0]);
+  assert.equal((await f.op('ruling','POST',{...cmd,commandId:randomUUID()},judge,400)).error,'MATCH_FINISHED');
+  const report=await f.op('reports/'+mid);
+  assert.deepEqual(report.score,{cat:4,mouse:6});assert.deepEqual(report.adjustments,{cat:0,mouse:6});assert.equal(report.capturePoints,4);
+  assert.equal(report.captured,2);assert.equal(report.participants.length,4);assert.equal(report.participants.find(p=>p.playerId===cat.id).captures,2);
+  assert.equal(report.pausedMs,2000);assert.equal(report.reconciled,true);assert.equal(report.activeMs,60000);assert.equal(report.pauses,1);
+  assert.deepEqual(report.timeline.filter(e=>e.kind==='CAPTURE').map(e=>[e.points,e.revision]),[[1,1],[3,2]]);
+  const rules=report.timeline.filter(e=>e.kind==='RULE_CHANGE');assert.equal(rules.length,1);assert.deepEqual(rules[0].before,firstRule);assert.equal(rules[0].reason,ruleNote);
+  assert.equal(report.timeline.filter(e=>e.kind==='RULING').length,1);
+  const pg=await f.store.query('SELECT seq,kind FROM events WHERE match_id=$1 ORDER BY seq',[mid]);
+  assert.deepEqual(report.timeline.map(e=>[e.seq,e.kind]),pg.rows.map(e=>[e.seq,e.kind]));
+  await f.op('reports/'+mid,'GET',undefined,judge,403);
+  await f.reboot();assert.deepEqual(await f.op('reports/'+mid),report);assert.equal((await f.op('history'))[0].matchId,mid);
+  const next=await f.start();assert.notEqual(next,mid);assert.equal((await f.snap()).match.target,3);assert.deepEqual((await f.snap()).match.score,{cat:0,mouse:0});
+  assert.equal((await f.control('cancel',stale,400)).error,'MATCH_CHANGED');assert.deepEqual(await f.op('reports/'+mid),report);
+  await f.control('cancel');assert.equal((await f.op('reports/'+next)).outcome,'cancelled');
+});
+
+test('a concurrent edit with a stale cursor loses, a failed ledger write rolls back, and active recovery retains the rule and score',async t=>{
+  const f=await fixture(t,{disk:true});const mid=await f.start();
+  const base={...await f.stamp(),reason:'现场判定',delta:-2,team:'cat'};
+  const results=await Promise.all([base,{...base,commandId:randomUUID()}].map(b=>f.raw(root+'ruling','POST',b,f.desk)));
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,400]);
+  assert.equal(results.find(r=>r.status===400).data.error,'VERSION_CONFLICT');
+  const before=(await f.op('state')).seq, change={...await f.stamp(),target:2,capturePoints:2,reason:'活动现场调整'};
+  const saveReceipt=f.service.saveReceipt;
+  f.service.saveReceipt=()=>{throw Error('INJECTED_ROLLBACK');};
+  try{assert.equal((await f.op('rule','POST',change,f.desk,400)).error,'INJECTED_ROLLBACK');}
+  finally{f.service.saveReceipt=saveReceipt;}
+  assert.equal((await f.op('state')).seq,before);
+  assert.equal((await f.store.query("SELECT seq FROM events WHERE match_id=$1 AND kind='RULE_CHANGE'",[mid])).rows.length,0);
+  await f.op('rule','POST',change);f.step(11000);await f.reboot();
+  const recovered=await f.op('state');assert.equal(recovered.board.phase,'PAUSED');assert.equal(recovered.board.revision,2);
+  assert.equal(recovered.board.score.cat,-2);assert.ok(recovered.ledger.some(e=>e.kind==='PAUSE'&&e.reason==='server_restart'));
+  await f.control('resume',null,400);await f.locate(mid);await f.control('resume');await f.control('cancel');
+  const report=await f.op('reports/'+mid);assert.equal(report.reconciled,true);assert.equal(report.finalRule.capturePoints,2);
+  assert.equal(report.pausedMs,11000);assert.equal(report.activeMs,0);
+});
+
+test('older PG events count unit captures, and a different room owner cannot obtain the report by match ID',async t=>{
+  const f=await fixture(t);const mid=randomUUID(),actor=f.host.id;
+  await f.store.query('INSERT INTO match_results VALUES ($1,$2,$3)',[mid,f.room.roomId,JSON.stringify({ownerId:actor,outcome:'cat_win',reason:'capture_target',captured:1,target:1,endedAt:2000,rulesVersion:'pilot-0.4',participants:[{id:actor,nickname:'原成员',role:'cat',status:'active'}]})]);
+  await f.store.query('INSERT INTO events VALUES ($1,1,$2,$3,1000),($1,2,$4,$5,1900),($1,3,$6,$7,2000)',[mid,'START','{}','CAPTURE',JSON.stringify({catId:actor,mouseId:f.player.id}),'RESULT','{"outcome":"cat_win"}']);
+  const r=await f.op('reports/'+mid);assert.deepEqual(r.score,{cat:1,mouse:0});assert.equal(r.timeline[1].points,1);assert.equal(r.reconciled,true);
+  const otherRoom=await f.call('/api/v2/rooms','POST',f.config,f.outsider);
+  const code=await f.call('/api/v2/rooms/'+otherRoom.roomId+'/organizer/pair','POST',{},f.outsider);
+  const other=await f.raw(root+'login','POST',{code:code.code});
+  assert.deepEqual(await f.op('history','GET',undefined,other),[]);
+  await f.op('reports/'+mid,'GET',undefined,other,400);
+});
+
+test('a deadline reached during a host departure archives the original participants and owner once',async t=>{
+  const f=await fixture(t);const id=await f.start();await f.chase(id);f.step(360001);
+  await f.call(f.rp+'/leave','POST',{},f.host);
+  const r=(await f.store.query('SELECT result FROM match_results WHERE match_id=$1',[id])).rows[0].result;
+  assert.equal(r.ownerId,f.host.id);assert.equal(r.participants.length,4);assert.equal(r.outcome,'mouse_win');
+  assert.equal(r.participants.find(p=>p.id===f.host.id).nickname,'主持名');
+  assert.equal((await f.store.query("SELECT seq FROM events WHERE match_id=$1 AND kind='RESULT'",[id])).rows.length,1);
+  await f.op('state','GET',undefined,f.desk,401);
+  const nextOwner=f.ref;
+  assert.equal((await f.snap(nextOwner)).owner,true);
+  await f.call(f.rp,'DELETE',{},nextOwner);
+  const url='/api/v2/matches/'+id+'/organizer-report';
+  assert.equal((await f.call(url,'GET',undefined,f.host)).outcome,'mouse_win');
+  await f.call(url,'GET',undefined,nextOwner,403);
+});
+
+test('off-field officials require host approval, never occupy a playing seat, and retain a named ruling in the archive after revocation',async t=>{
+  const f=await fixture(t), staff=f.outsider, name='场外裁判甲', checkIn=()=>f.call(f.rp+'/organizer/check-in','POST',{nickname:name},staff);
+  assert.deepEqual(await checkIn(),{approved:false});assert.deepEqual(await checkIn(),{approved:false});
+  assert.equal((await f.op('state')).officials.length,1);await f.pair(staff,403);
+  const grant=async enabled=>f.op('referee','PUT',{playerId:staff.id,enabled,expectedVersion:(await f.op('state')).version,commandId:randomUUID()});
+  await grant(true);assert.deepEqual(await checkIn(),{approved:true});const desk=await f.login(staff);
+  assert.equal((await f.op('state','GET',undefined,desk)).role,'referee');
+  await f.call(f.rp,'GET',undefined,staff,403);await f.call(f.rp+'/location','POST',{},staff,403);await f.call(f.rp+'/ready','POST',{ready:true},staff,403);
+  assert.equal((await f.call(f.rp+'/join','POST',{nickname:name},staff,400)).error,'OFFICIAL_SEAT');
+  const mid=await f.start();assert.equal((await f.snap()).roster.length,4);
+  const board=(await f.op('screen','POST',{enabled:true})).token;checkPublic(await f.screen(board),[staff.id,name]);
+  const note='现场接力完成';await f.op('ruling','POST',{...await f.stamp(),team:'mouse',delta:2,reason:note},desk);
+  assert.equal((await f.snap()).match.score.mouse,2);await grant(false);
+  await f.op('state','GET',undefined,desk,401);await f.pair(staff,403);
+  await f.control('cancel');
+  const r=await f.op('reports/'+mid);assert.equal(r.participants.length,4);
+  assert.ok(!r.participants.some(p=>p.playerId===staff.id));assert.equal(r.timeline.find(e=>e.kind==='RULING').operator,name);
+  assert.ok(r.reconciled);assert.equal(r.adjustments.mouse,2);
+});
+
+test('单房全员地图隔离，定位精度、低质量报文与过期点正确显示',async t=>{
+  const f=await fixture(t),base='workspace/rooms/'+f.room.roomId;
+  const other=await f.call('/api/v2/rooms','POST',f.config,f.outsider);
+  const directory=await f.op('workspace');
+  assert.deepEqual(directory.rooms.map(r=>r.id),[f.room.roomId]);
+  await f.op('workspace/rooms/'+other.roomId,'GET',undefined,f.desk,403);
+  await f.grant();const ref=await f.login(f.ref);await f.op(base,'GET',undefined,ref,403);
+  const blank=await f.op(base);assert(blank.members.every(m=>m.quality.level==='missing'&&m.position===null));
+  const id=await f.start();await f.locate(id);const first=(await f.op(base)).members.find(p=>p.id===f.player.id);
+  assert.equal(first.quality.level,'good');assert(first.position);
+  f.step(40);const fix={...f.config.venue,accuracy:79,sampleSeq:1000,sampledAt:f.service.now(),coordinateSystem:'gcj02',matchId:id};
+  await f.call(f.rp+'/location','POST',fix,f.player,400);
+  const weak=(await f.op(base)).members.find(p=>p.id===f.player.id);
+  assert.deepEqual(weak.position,first.position);assert.equal(weak.quality.level,'poor');assert.equal(weak.quality.accuracy,79);assert.equal(weak.quality.accepted,false);
+  f.step(11000);const stale=(await f.op(base)).members.find(p=>p.id===f.player.id);assert.equal(stale.quality.level,'stale');assert(stale.position);
+  await f.locate(id);const recovered=(await f.op(base)).members.find(p=>p.id===f.player.id);
+  assert.equal(recovered.quality.accepted,true);assert.equal(recovered.quality.level,'good');
+  await f.op(base+'/players/'+f.outsider.id+'?match='+id,'GET',undefined,f.desk,400);
+  const pub=await f.op('screen','POST',{enabled:true});checkPublic(await f.screen(pub.token),['accuracy','members','quality']);
+});
+
+test('真实抓捕地点、个人积分、轨迹、求助和广播分别投递到相应身份',async t=>{
+  const f=await fixture(t),id=await f.start(),base='workspace/rooms/'+f.room.roomId;
+  await f.chase(id);await f.capture(id);
+  const state=await f.op(base);
+  const cat=state.members.find(p=>p.team==='cat'),mouse=state.members.find(p=>p.status==='captured');
+  const view=who=>f.op(base+'/players/'+who.id+'?match='+id);
+  const a=await view(cat),b=await view(mouse);
+  assert.equal(a.captures[0].otherName,mouse.name);assert.equal(b.captures[0].otherName,cat.name);
+  assert.equal(b.captures[0].caught,true);assert(b.captures[0].position&&a.points.length>0);
+  assert.equal(a.steps,null);assert.equal(a.item,null);
+  const cmd={...await f.stamp(),team:'cat',playerId:cat.id,delta:2,reason:'个人协作'};
+  await f.op(base+'/ruling','POST',cmd);await f.op(base+'/ruling','POST',cmd);
+  assert.equal((await f.op(base)).members.find(p=>p.id===cat.id).score,3);
+  assert.equal((await f.snap(f.members.find(p=>p.id===cat.id))).match.myScore,3);
+  const query=await f.op(base+'/players/'+cat.id+'?match='+id+'&after='+a.points.at(-1).at);assert.deepEqual(query.points,[]);
+  const help=randomUUID();await f.call(f.rp+'/sos','POST',{matchId:id,commandId:help},f.player);
+  assert.equal((await f.op(base)).members.find(p=>p.id===f.player.id).sos.id,help);
+  assert(!(await f.snap(f.other)).events.some(e=>e.kind==='SOS'));
+  await f.op(base+'/resolve','POST',{matchId:id,playerId:f.player.id,requestId:help,commandId:randomUUID()});
+  await f.op(base+'/broadcast','POST',{matchId:id,commandId:randomUUID(),text:'请回集合点'});
+  assert.equal((await f.snap()).match.announcement.text,'请回集合点');
+  const pub=await f.op('screen','POST',{enabled:true});checkPublic(await f.screen(pub.token),[help,'请回集合点',mouse.name,'lat']);
+  await f.control('cancel');assert((await f.op('reports/'+id)).participants.some(p=>p.playerId===cat.id&&p.points===3));
+});
+
+test('微信运动按本场授权基线累计，重复同步、错误身份水印和过期密文得到处理',async t=>{
+  const f=await fixture(t),id=await f.start(),steps=require('./organizer/steps'),crypto=require('node:crypto');
+  const key=crypto.randomBytes(16),iv=crypto.randomBytes(16),start=f.service.now(),app='test-wx-steps';
+  const make=count=>{
+    const now=f.service.now(),cipher=crypto.createCipheriv('aes-128-cbc',key,iv);
+    const data=JSON.stringify({watermark:{appid:app,timestamp:Math.floor(now/1000)},stepInfoList:[{timestamp:Math.floor(now/1000),step:count}]});
+    return {iv:iv.toString('base64'),encryptedData:Buffer.concat([cipher.update(data),cipher.final()]).toString('base64')};
+  };
+  f.step(2000);const value=make(4510),read=(data,a=app,n=f.service.now())=>steps.decodeReading(data,key.toString('base64'),a,n);
+  assert.throws(()=>read(value,'other'),/INVALID_STEP_READING/);assert.throws(()=>read(value,app,start+500000),/INVALID_STEP_READING/);
+  const save=sample=>steps.record(f.service,f.room.roomId,f.player.id,id,sample);
+  assert.equal((await save(read(value))).steps,0);f.step(2300);
+  const update=read(make(4524));assert.equal((await save(update)).steps,14);assert.equal((await save(update)).steps,14);
+  const d=await f.op('workspace/rooms/'+f.room.roomId+'/players/'+f.player.id+'?match='+id);
+  assert.equal(d.steps.count,14);assert.equal(d.steps.source,'werun');assert(!JSON.stringify(d).includes('4524'));
+});

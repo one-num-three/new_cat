@@ -24,6 +24,7 @@
       <button wx:if="{{!nativeOnly && owner && (!match || match.phase==='FINISHED' || match.phase==='CANCELLED')}}" class="manageEntry" bindtap="openCalibration"><text>图片与真实位置标定</text><text class="manageArrow" aria-hidden="true">›</text></button>
       <button class="manageEntry" bindtap="openSettings"><view class="manageCopy"><text>玩法设置</text><text class="manageHint">鼠队视野{{mouseTeamVision?'共享':'独立'}}</text></view><text class="manageArrow" aria-hidden="true">›</text></button>
     </view><text wx:if="{{trackRecordingSupported}}" class="rosterHint">本局记录有效行动轨迹，每人可赛后导出本人，房主可导出全员，保留7天。本人海报可含GPS速度与近猫距离估计，不展示猫路线。</text>
+    <button wx:if="{{organizerRole && !devPreview}}" class="manageEntry" bindtap="pairDesk">活动工作台配对码</button>
     <view class="rosterHeader"><view class="rosterHeading"><text class="sectionLabel">玩家列表（{{roster.length}}/{{rules?rules.total:total}}）</text><text class="readyCount {{canStart?'allReady':''}}">{{canStart?'所有玩家已准备':readyCount+'人已准备'}}</text></view><text class="rosterHint">阵营将在开始后分配 · {{devPreview?'界面预览':connection || '正在同步'}}</text></view>
     <view class="rosterGrid"><view wx:for="{{roster}}" wx:key="id" class="paperFrame playerCard"><image class="playerAvatar" src="/assets/pixel-v1/ready-avatar-{{index%8}}.png" mode="aspectFit" aria-hidden="true" /><text class="playerName" aria-label="{{item.nickname}}">{{item.nickname}}</text><text class="readyBadge {{item.ready?'isReady':'notReady'}}">{{item.ready?'已准备':'未准备'}}</text></view></view>
     <view wx:if="{{!roster.length}}" class="paperFrame emptyRoster">伙伴还未加入，把房间码发给他们吧。</view>

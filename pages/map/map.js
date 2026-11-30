@@ -9,6 +9,14 @@ const proof=require('../../utils/capture-proof').create(api,wx);
 const captureFlow=require('../../utils/capture-flow').create(api,loc,wx);
 const done = m => m && (m.phase==='FINISHED' || m.phase==='CANCELLED');
 const pointStyle=(p,myId)=>p.id===myId?{tone:'self',label:'本人'}:p.relation==='enemy'?{tone:'enemy',label:'猫 · 队伍视野'}:{tone:'ally',label:'队友'};
+function eventLabel(e){
+  const p=e.payload||{};
+  if(e.kind==='CAPTURE')return '现场核验 · 猫队 +'+(p.points||1)+' 分';
+  if(e.kind==='RULE_CHANGE')return '规则第 '+p.after.revision+' 版 · 目标 '+p.after.target+'，每次抓捕 '+p.after.capturePoints+' 分';
+  if(e.kind==='RULING' && p.action)return '裁判调整成员身份';
+  if(e.kind==='RULING')return '裁判记录 · '+(p.team==='cat'?'猫队':'鼠队')+' '+(p.delta>0?'+':'')+p.delta+' 分';
+  return {JOIN:'新成员补入',JOIN_READY:'补入定位完成',JOIN_EXPIRED:'入场定位超时',LEAVE:'成员退出',RESULT:'场次汇总',PAUSE:'活动暂停',RESUME:'活动恢复',CHASING:'开始行动',START:'开始准备'}[e.kind]||'活动动态';
+}
 Page({
   remeasureVenue() { if(this.active)this.selectComponent('.venueArt')?.remeasure(); },
   onArtProjection(e){const n=e.detail.omittedRegions||0,s=e.detail.source,b=!!e.detail.omittedBoundary;if(this.active&&(n!==this.data.omittedArtRegions||s!==this.data.artReferenceState||b!==this.data.omittedArtBoundary))this.setData({omittedArtRegions:n,omittedArtBoundary:b,artReferenceState:s});},
@@ -35,9 +43,13 @@ Page({
   receiveSnapshot(s){if(this.active)this.apply(s);else if(this.backgroundTracking){loc.syncMatch?.(s);if(!loc.canBackground?.(this.data.roomId,this.data.match?.id))this.cleanup();}},
   async poll() { if(!this.active || this.fetching) return;const run=this.pollSerial=(this.pollSerial||0)+1; this.fetching=true; try { const s=await api.room(this.data.roomId);if(this.active&&run===this.pollSerial)this.apply(s); } catch(e) {if(run!==this.pollSerial)return; if(this.active && (e.code==='UNAUTHENTICATED' || e.code==='NOT_MEMBER')){this.cleanup();this.setOffline(e.message,'身份失效');}else if(this.active && !this.socketOpen){if(this.locationRunning){loc.stop();this.locationRunning=false;}if(!this.data.offline)this.setOffline('状态暂不可用：'+e.message,'重连中');} } finally {if(run===this.pollSerial)this.fetching=false; } },
   setOffline(error,connection='重连中'){this.captureFeedback=null;this.closeCode();this.setData({...presentation.project({match:this.data.match,roster:this.data.roster,owner:this.data.owner,venue:{mapId:this.data.venueMapId||venueCatalog.DEFAULT_ID}},true),offline:true,connection,error,clock:'--:--',markers:[],circles:[],venuePolygons:[],geoData:{points:[],regions:[]},nearbyCat:false,sharedCatCount:0,hasSelf:false,locationText:'等待重连 · 位置已隐藏',locationSignal:presentation.locationSignal(null,{offline:true})});},
+  pairDesk(){return require('../../utils/organizer-pair').pair(this,api);},
+  syncSteps(){return require('../../utils/organizer-player').syncSteps(this,true);},
+  sendOrganizerSos(){return require('../../utils/organizer-player').sos(this,uuid);},
   apply(s) {
     if(!this.active || s?.viewerId&&s.viewerId!==wx.getStorageSync('v2UserId') || !shouldApply(this.lastSnapshot,s)) return;
     if(!this.devPreview)loc.syncMatch?.(s);
+    if(s?.match?.id&&this._stepMatch===s.match.id)require('../../utils/organizer-player').syncSteps(this);
     if(!s.match){this.closeCode();if(this.locationRunning&&!this.devPreview)loc.stop();this.locationRunning=false;this.setData({markers:[],circles:[],venuePolygons:[],hasSelf:false,mapCalibration:null,geoData:{points:[],regions:[]},match:null,error:'本局尚未开始，请返回准备房间',canScan:false,canShowCode:false,canResume:false,canReplay:false});return;}
     if(this.data.match?.id && this.data.match.id!==s.match.id)this.closeCode();
     if(this.data.match?.id!==s.match.id){this.localQuality=null;this.snapshotQuality=null;}
@@ -56,7 +68,7 @@ Page({
     const pauseReasonText={host:'组织者暂停',emergency:'玩家紧急暂停',lost_position:'定位或连接失联',outside_venue:'超出活动范围',server_restart:'服务重启，等待重新定位',leave:'有玩家退出'}[m.pauseReason] || '等待组织者确认';
     const image=venueCatalog.get(s.venue.mapId||venueCatalog.DEFAULT_ID),mapCompatible=!!image&&(!s.mapRevision||s.mapRevision===image.sha256);if(!mapCompatible||image?.nativeOnly)this.setData({artMode:false,modelMode:false});
     const projected=presentation.project(s);if(!projected.canScan||this.captureFeedback?.matchId!==m.id)this.captureFeedback=null;if(!projected.canShowCode)this.closeCode();
-    this.setData({...projected,mouseTeamVision:!!m.settings?.mouseTeamVision,sharedCatCount:s.visiblePositions.filter(p=>p.relation==='enemy').length,mapCompatible,hasSelf,locationText,match:m,roster:s.roster,events:(s.events||[]).map(e=>({...e,timeText:presentation.eventTime(e.at)})),owner:s.owner,version:s.version,mapCalibration:s.mapCalibration||null,geoData:{boundary:venueGeometry.outline(s.venue),points:s.visiblePositions.map(p=>({lat:p.lat,lng:p.lng,...pointStyle(p,myId)})).concat([{...s.venue,label:'集合点',tone:'venue'}]),regions:(s.intel||[]).map(p=>({lat:p.cellLat,lng:p.cellLng,radiusM:p.radiusM}))},markers,circles,venuePolygons,nearbyCat:!!s.nearbyCat,offline:false,latitude,longitude,roleText:m.myRole==='cat'?'猫队':'鼠队',phaseText:m.myStatus==='joining'?'正在入场':m.myStatus==='left'?'本轮退出':m.myStatus==='captured' && !done(m)?'本轮出局':{HIDING:'躲藏阶段',CHASING:'追逐中',PAUSED:'已暂停',FINISHED:'本局结束',CANCELLED:'本局取消'}[m.phase],pauseReasonText,connection:this.socketOpen?'实时连接':'轮询同步',error:this.captureFeedback?.message||''},()=>this.onMapReady());
+    this.setData({...projected,organizerRole:s.organizerRole||null,mouseTeamVision:!!m.settings?.mouseTeamVision,sharedCatCount:s.visiblePositions.filter(p=>p.relation==='enemy').length,mapCompatible,hasSelf,locationText,match:m,roster:s.roster,events:(s.events||[]).map(e=>({...e,timeText:presentation.eventTime(e.at),label:eventLabel(e)})),owner:s.owner,version:s.version,mapCalibration:s.mapCalibration||null,geoData:{boundary:venueGeometry.outline(s.venue),points:s.visiblePositions.map(p=>({lat:p.lat,lng:p.lng,...pointStyle(p,myId)})).concat([{...s.venue,label:'集合点',tone:'venue'}]),regions:(s.intel||[]).map(p=>({lat:p.cellLat,lng:p.cellLng,radiusM:p.radiusM}))},markers,circles,venuePolygons,nearbyCat:!!s.nearbyCat,offline:false,latitude,longitude,roleText:m.myRole==='cat'?'猫队':'鼠队',phaseText:m.myStatus==='joining'?'正在入场':m.myStatus==='left'?'本轮退出':m.myStatus==='captured' && !done(m)?'本轮出局':{HIDING:'躲藏阶段',CHASING:'追逐中',PAUSED:'已暂停',FINISHED:'本局结束',CANCELLED:'本局取消'}[m.phase],pauseReasonText,connection:this.socketOpen?'实时连接':'轮询同步',error:this.captureFeedback?.message||''},()=>this.onMapReady());
     this.serverRemaining=m.remainingMs; this.syncedAt=Date.now(); this.updateClock();
     if(this.devPreview)return;
     if(loc.status){const state=loc.status();if(state.roomId!==this.data.roomId||state.matchId!==m.id)this.locationRunning=false;}

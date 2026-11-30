@@ -1,0 +1,1660 @@
+TAP version 13
+# Subtest: authorized background stream survives app hide, stays match-bound and resumes without a duplicate listener
+ok 1 - authorized background stream survives app hide, stays match-bound and resumes without a duplicate listener
+  ---
+  duration_ms: 6.8768
+  type: 'test'
+  ...
+# Subtest: permission denial or missing capability explicitly falls back to foreground and stops on hide
+ok 2 - permission denial or missing capability explicitly falls back to foreground and stops on hide
+  ---
+  duration_ms: 1.7655
+  type: 'test'
+  ...
+# Subtest: hidden capture/finish/exit and stale GPS callbacks cannot keep uploading or restart a completed match
+ok 3 - hidden capture/finish/exit and stale GPS callbacks cannot keep uploading or restart a completed match
+  ---
+  duration_ms: 3.6438
+  type: 'test'
+  ...
+# Subtest: new-round and identity switches invalidate old callbacks and in-flight response control
+ok 4 - new-round and identity switches invalidate old callbacks and in-flight response control
+  ---
+  duration_ms: 1.1345
+  type: 'test'
+  ...
+# Subtest: a tracking-stop receipt clears native collection even without a WebSocket terminal frame
+ok 5 - a tracking-stop receipt clears native collection even without a WebSocket terminal frame
+  ---
+  duration_ms: 2.0225
+  type: 'test'
+  ...
+# Subtest: a late manual GPS response cannot stop the next match and a late permission success cannot leak an orphan collector
+ok 6 - a late manual GPS response cannot stop the next match and a late permission success cannot leak an orphan collector
+  ---
+  duration_ms: 2.1361
+  type: 'test'
+  ...
+# Subtest: background transition does not overlap an in-flight upload and has a bounded unattended lifetime
+ok 7 - background transition does not overlap an in-flight upload and has a bounded unattended lifetime
+  ---
+  duration_ms: 1.7371
+  type: 'test'
+  ...
+# Subtest: map hide retains one authorized channel; captured snapshot or unload fully cleans it up
+ok 8 - map hide retains one authorized channel; captured snapshot or unload fully cleans it up
+  ---
+  duration_ms: 21.2929
+  type: 'test'
+  ...
+# Subtest: server binds background samples to the match and never stores a post-terminal or cross-round sample
+ok 9 - server binds background samples to the match and never stores a post-terminal or cross-round sample
+  ---
+  duration_ms: 3608.8268
+  type: 'test'
+  ...
+# Subtest: background permission is explicitly requested after foreground permission, without duplicate GPS while waiting
+ok 10 - background permission is explicitly requested after foreground permission, without duplicate GPS while waiting
+  ---
+  duration_ms: 3.5204
+  type: 'test'
+  ...
+# Subtest: host calibration draft survives page recreation, confirmed save clears draft
+ok 11 - host calibration draft survives page recreation, confirmed save clears draft
+  ---
+  duration_ms: 9.2839
+  type: 'test'
+  ...
+# Subtest: nonowner never saves and developer preview does not touch GPS, server or storage
+ok 12 - nonowner never saves and developer preview does not touch GPS, server or storage
+  ---
+  duration_ms: 2.346
+  type: 'test'
+  ...
+# Subtest: all miniprogram require dependencies are JavaScript modules available in their package graph
+ok 13 - all miniprogram require dependencies are JavaScript modules available in their package graph
+  ---
+  duration_ms: 33.1879
+  type: 'test'
+  ...
+# Subtest: both campus models retain all handoff controls, explicit CRS and separate image identities
+ok 14 - both campus models retain all handoff controls, explicit CRS and separate image identities
+  ---
+  duration_ms: 42.6279
+  type: 'test'
+  ...
+# Subtest: campus overlays preserve uncertainty, ignore missing data, and fail closed on a foreign room model
+ok 15 - campus overlays preserve uncertainty, ignore missing data, and fail closed on a foreign room model
+  ---
+  duration_ms: 3.1821
+  type: 'test'
+  ...
+# Subtest: resource package merges concurrent campus requests and retries after failure
+ok 16 - resource package merges concurrent campus requests and retries after failure
+  ---
+  duration_ms: 1.4546
+  type: 'test'
+  ...
+# Subtest: late package completion cannot restore an older campus image or detached component
+ok 17 - late package completion cannot restore an older campus image or detached component
+  ---
+  duration_ms: 4.4521
+  type: 'test'
+  ...
+# Subtest: changing campus invalidates venue confirmation and ignores an older GPS response
+ok 18 - changing campus invalidates venue confirmation and ignores an older GPS response
+  ---
+  duration_ms: 6.1872
+  type: 'test'
+  ...
+# Subtest: campus rooms bind map/calibration, isolate locations across rooms and persist on restart
+ok 19 - campus rooms bind map/calibration, isolate locations across rooms and persist on restart
+  ---
+  duration_ms: 3687.5831
+  type: 'test'
+  ...
+# Subtest: runtime is exported from the supplied filtered Blender: all 331 roots, no planned blocks, finite indexed geometry
+ok 20 - runtime is exported from the supplied filtered Blender: all 331 roots, no planned blocks, finite indexed geometry
+  ---
+  duration_ms: 20.4529
+  type: 'test'
+  ...
+# Subtest: model reference is independent of pixel art and explicitly approximate; held-out check and reported coordinate map locally
+ok 21 - model reference is independent of pixel art and explicitly approximate; held-out check and reported coordinate map locally
+  ---
+  duration_ms: 1.8088
+  type: 'test'
+  ...
+# Subtest: 3D uses only explicitly supplied authorized pins; enemy intelligence stays an uncertainty ring, outside regions are never clipped to a point
+ok 22 - 3D uses only explicitly supplied authorized pins; enemy intelligence stays an uncertainty ring, outside regions are never clipped to a point
+  ---
+  duration_ms: 1.1548
+  type: 'test'
+  ...
+# Subtest: camera keeps source proportions through portrait/landscape, pan, pinch, rotation, tilt and bounded margins
+ok 23 - camera keeps source proportions through portrait/landscape, pan, pinch, rotation, tilt and bounded margins
+  ---
+  duration_ms: 0.8527
+  type: 'test'
+  ...
+# Subtest: model coalesces redraws, cancels pending frames on hide/detach and clears stopped position on show
+ok 24 - model coalesces redraws, cancels pending frames on hide/detach and clears stopped position on show
+  ---
+  duration_ms: 2.9153
+  type: 'test'
+  ...
+# Subtest: late resource read after component detach never allocates GPU buffers or restores UI
+ok 25 - late resource read after component detach never allocates GPU buffers or restores UI
+  ---
+  duration_ms: 1.8831
+  type: 'test'
+  ...
+# Subtest: failed WebGL context releases GPU resources and offers explicit fallback
+ok 26 - failed WebGL context releases GPU resources and offers explicit fallback
+  ---
+  duration_ms: 1.1497
+  type: 'test'
+  ...
+# Subtest: 3D resource requests merge and retry without mini-game loading APIs
+ok 27 - 3D resource requests merge and retry without mini-game loading APIs
+  ---
+  duration_ms: 1.2928
+  type: 'test'
+  ...
+# Subtest: structured WeChat resource errors retain their message and clear the failed renderer
+ok 28 - structured WeChat resource errors retain their message and clear the failed renderer
+  ---
+  duration_ms: 1.215
+  type: 'test'
+  ...
+# Subtest: 3D is an optional Jiulonghu-only layer, one mounted renderer and one authorized input per page
+ok 29 - 3D is an optional Jiulonghu-only layer, one mounted renderer and one authorized input per page
+  ---
+  duration_ms: 2.6266
+  type: 'test'
+  ...
+# Subtest: first 3D package return may precede onShow without losing selection or creating a second position stream
+ok 30 - first 3D package return may precede onShow without losing selection or creating a second position stream
+  ---
+  duration_ms: 8.7479
+  type: 'test'
+  ...
+# Subtest: late model loading cannot change an unloaded page or a different campus
+ok 31 - late model loading cannot change an unloaded page or a different campus
+  ---
+  duration_ms: 3.88
+  type: 'test'
+  ...
+# Subtest: off-field WeChat check-in obtains a scoped pairing code only after approval and ignores a hidden page
+ok 32 - off-field WeChat check-in obtains a scoped pairing code only after approval and ignores a hidden page
+  ---
+  duration_ms: 6.8408
+  type: 'test'
+  ...
+# Subtest: duplicate and out-of-order snapshots cannot roll client back
+ok 33 - duplicate and out-of-order snapshots cannot roll client back
+  ---
+  duration_ms: 0.2582
+  type: 'test'
+  ...
+# Subtest: map state stops location immediately on terminal snapshot
+ok 34 - map state stops location immediately on terminal snapshot
+  ---
+  duration_ms: 14.2187
+  type: 'test'
+  ...
+# Subtest: map falls back to polling, reconnects socket and clears timers on leave
+ok 35 - map falls back to polling, reconnects socket and clears timers on leave
+  ---
+  duration_ms: 3.5015
+  type: 'test'
+  ...
+# Subtest: location stream throttles events, refreshes when quiet and ignores late GPS callbacks
+ok 36 - location stream throttles events, refreshes when quiet and ignores late GPS callbacks
+  ---
+  duration_ms: 2.8725
+  type: 'test'
+  ...
+# Subtest: waiting room retries network entry and keeps one location request in flight
+ok 37 - waiting room retries network entry and keeps one location request in flight
+  ---
+  duration_ms: 3.8899
+  type: 'test'
+  ...
+# Subtest: concurrent session callers share one identity and retry after failure
+ok 38 - concurrent session callers share one identity and retry after failure
+  ---
+  duration_ms: 1.802
+  type: 'test'
+  ...
+# Subtest: home resume routes waiting room and finished match to the correct page
+ok 39 - home resume routes waiting room and finished match to the correct page
+  ---
+  duration_ms: 1.3531
+  type: 'test'
+  ...
+# Subtest: catch code page ignores late token, detects capture and cleans temporary files
+ok 40 - catch code page ignores late token, detects capture and cleans temporary files
+  ---
+  duration_ms: 2.913
+  type: 'test'
+  ...
+# Subtest: custom pilot-0.3 accepts arbitrary positive team split, keeps legacy defaults
+ok 41 - custom pilot-0.3 accepts arbitrary positive team split, keeps legacy defaults
+  ---
+  duration_ms: 4.4812
+  type: 'test'
+  ...
+# Subtest: client and authority reject invalid, missing and noninteger team configurations
+ok 42 - client and authority reject invalid, missing and noninteger team configurations
+  ---
+  duration_ms: 0.851
+  type: 'test'
+  ...
+# Subtest: room UI blocks invalid sums and submits all three chosen counts unchanged
+ok 43 - room UI blocks invalid sums and submits all three chosen counts unchanged
+  ---
+  duration_ms: 11.32
+  type: 'test'
+  ...
+# Subtest: HTTP custom teams persist, assign exact roles and quota; unknown authority fields rejected
+ok 44 - HTTP custom teams persist, assign exact roles and quota; unknown authority fields rejected
+  ---
+  duration_ms: 4208.3436
+  type: 'test'
+  ...
+# Subtest: recommend(total) computes percentage-based cat/mouse ranges for 2–60 players
+ok 45 - recommend(total) computes percentage-based cat/mouse ranges for 2–60 players
+  ---
+  duration_ms: 1.4645
+  type: 'test'
+  ...
+# Subtest: room UI supports free-input ratio suggestions, single-team complement and 2-player lobby resize
+ok 46 - room UI supports free-input ratio suggestions, single-team complement and 2-player lobby resize
+  ---
+  duration_ms: 2.9717
+  type: 'test'
+  ...
+# Subtest: HTTP PUT /api/v2/rooms/:id/teams enforces host auth, version check, roster floor and starts 2-player test match
+ok 47 - HTTP PUT /api/v2/rooms/:id/teams enforces host auth, version check, roster floor and starts 2-player test match
+  ---
+  duration_ms: 4970.0792
+  type: 'test'
+  ...
+# Subtest: custom target validates 1..mice and strategy-1 late join scales by configured ratio
+ok 48 - custom target validates 1..mice and strategy-1 late join scales by configured ratio
+  ---
+  duration_ms: 5550.506
+  type: 'test'
+  ...
+# Subtest: DELETE /api/v2/rooms/:id enforces owner/idle auth, closes live WS and removes room
+ok 49 - DELETE /api/v2/rooms/:id enforces owner/idle auth, closes live WS and removes room
+  ---
+  duration_ms: 3697.8297
+  type: 'test'
+  ...
+# Subtest: room UI edits custom target, deletes room as owner and prompts member on deleted room
+ok 50 - room UI edits custom target, deletes room as owner and prompts member on deleted room
+  ---
+  duration_ms: 7.398
+  type: 'test'
+  ...
+# Subtest: developer gallery lists every shipped core state and denies non-developer entry
+ok 51 - developer gallery lists every shipped core state and denies non-developer entry
+  ---
+  duration_ms: 14.3329
+  type: 'test'
+  ...
+# Subtest: preview cases render without API, positioning, socket, camera, storage or timers
+ok 52 - preview cases render without API, positioning, socket, camera, storage or timers
+  ---
+  duration_ms: 38.3803
+  type: 'test'
+  ...
+# Subtest: preview actions stay local and blocked preview URLs redirect
+ok 53 - preview actions stay local and blocked preview URLs redirect
+  ---
+  duration_ms: 7.528
+  type: 'test'
+  ...
+# Subtest: pilot preview roster, captures, frozen clock and event sequence stay consistent
+ok 54 - pilot preview roster, captures, frozen clock and event sequence stay consistent
+  ---
+  duration_ms: 1.152
+  type: 'test'
+  ...
+# Subtest: room readiness controls explain waiting and never open a round early
+ok 55 - room readiness controls explain waiting and never open a round early
+  ---
+  duration_ms: 3.5179
+  type: 'test'
+  ...
+# Subtest: map view labels and drawer distinguish frozen, captured and public venue state
+ok 56 - map view labels and drawer distinguish frozen, captured and public venue state
+  ---
+  duration_ms: 3.0197
+  type: 'test'
+  ...
+# Subtest: dynamic targets count admitted mice once across cat joins, concurrent joins, rollback, exit and restart
+ok 57 - dynamic targets count admitted mice once across cat joins, concurrent joins, rollback, exit and restart
+  ---
+  duration_ms: 4424.9268
+  type: 'test'
+  ...
+# Subtest: joining before a near-winning capture raises the target atomically and persists the eventual new result
+ok 58 - joining before a near-winning capture raises the target atomically and persists the eventual new result
+  ---
+  duration_ms: 5158.2676
+  type: 'test'
+  ...
+# Subtest: a committed win or deadline cannot be reopened or rewritten by a late join
+ok 59 - a committed win or deadline cannot be reopened or rewritten by a late join
+  ---
+  duration_ms: 3785.6794
+  type: 'test'
+  ...
+# Subtest: Fusion UI is shared on all six registered pages and native button labels
+ok 60 - Fusion UI is shared on all six registered pages and native button labels
+  ---
+  duration_ms: 9.7168
+  type: 'test'
+  ...
+# Subtest: font source and embedded subset are locked and OFL preserved
+ok 61 - font source and embedded subset are locked and OFL preserved
+  ---
+  duration_ms: 6.1898
+  type: 'test'
+  ...
+# Subtest: all static Chinese labels in the trial are covered; arrow explicitly falls back
+ok 62 - all static Chinese labels in the trial are covered; arrow explicitly falls back
+  ---
+  duration_ms: 7.7587
+  type: 'test'
+  ...
+# Subtest: shared runtime identical and registration is tied to actual art bytes
+ok 63 - shared runtime identical and registration is tied to actual art bytes
+  ---
+  duration_ms: 7.8851
+  type: 'test'
+  ...
+# Subtest: independent checks validate inverse coordinates, never assert field survey passed
+ok 64 - independent checks validate inverse coordinates, never assert field survey passed
+  ---
+  duration_ms: 1.2804
+  type: 'test'
+  ...
+# Subtest: wrong image/CRS, degenerate points, duplicate checks and check residual rejected
+ok 65 - wrong image/CRS, degenerate points, duplicate checks and check residual rejected
+  ---
+  duration_ms: 1.1749
+  type: 'test'
+  ...
+# Subtest: uncertainty ellipse and point scene use same image geometry and fail closed
+ok 66 - uncertainty ellipse and point scene use same image geometry and fail closed
+  ---
+  duration_ms: 0.4944
+  type: 'test'
+  ...
+# Subtest: HTTP host calibration is atomic, idempotent, persistent and cannot alter active game
+ok 67 - HTTP host calibration is atomic, idempotent, persistent and cannot alter active game
+  ---
+  duration_ms: 5374.2131
+  type: 'test'
+  ...
+# Subtest: trusted two identity round trip, permissions, capture, persistence and restart
+ok 68 - trusted two identity round trip, permissions, capture, persistence and restart
+  ---
+  duration_ms: 6079.4683
+  type: 'test'
+  ...
+# Subtest: failed database write rolls back capture and token consumption
+ok 69 - failed database write rolls back capture and token consumption
+  ---
+  duration_ms: 3791.2707
+  type: 'test'
+  ...
+# Subtest: standard six player preset serializes two cats capturing one mouse
+ok 70 - standard six player preset serializes two cats capturing one mouse
+  ---
+  duration_ms: 3978.953
+  type: 'test'
+  ...
+# Subtest: active match restart pauses and requires fresh positions
+ok 71 - active match restart pauses and requires fresh positions
+  ---
+  duration_ms: 4013.5434
+  type: 'test'
+  ...
+# Subtest: runtime maps entire saved campus boundary and 10m interior grid, including former hull holes
+ok 72 - runtime maps entire saved campus boundary and 10m interior grid, including former hull holes
+  ---
+  duration_ms: 195.609
+  type: 'test'
+  ...
+# Subtest: new road controls are exact while outside hull, foreign maps, CRS and unauthorized room models remain rejected
+ok 73 - new road controls are exact while outside hull, foreign maps, CRS and unauthorized room models remain rejected
+  ---
+  duration_ms: 1.749
+  type: 'test'
+  ...
+# Subtest: all new boundary simulations are explicit computer-only fixtures, never enabled on phone or release
+ok 74 - all new boundary simulations are explicit computer-only fixtures, never enabled on phone or release
+  ---
+  duration_ms: 15.3204
+  type: 'test'
+  ...
+# Subtest: reported GCJ02 point is inside campus but outside old hull; extended controls cover it and a 40m neighbourhood
+ok 75 - reported GCJ02 point is inside campus but outside old hull; extended controls cover it and a 40m neighbourhood
+  ---
+  duration_ms: 10.6715
+  type: 'test'
+  ...
+# Subtest: coordinate simulation requires explicit scenario plus developer-tool platform and develop build
+ok 76 - coordinate simulation requires explicit scenario plus developer-tool platform and develop build
+  ---
+  duration_ms: 4.9939
+  type: 'test'
+  ...
+# Subtest: public page shows reported simulated point explicitly and clears it on stop, hide and site change
+ok 77 - public page shows reported simulated point explicitly and clears it on stop, hide and site change
+  ---
+  duration_ms: 15.5755
+  type: 'test'
+  ...
+# Subtest: guide distinguishes reference footprint from broad venue bounding box without claiming campus membership
+ok 78 - guide distinguishes reference footprint from broad venue bounding box without claiming campus membership
+  ---
+  duration_ms: 2.3243
+  type: 'test'
+  ...
+# Subtest: first local position waits for rendered art before focusing once, and late readiness cannot restart stopped GPS
+ok 79 - first local position waits for rendered art before focusing once, and late readiness cannot restart stopped GPS
+  ---
+  duration_ms: 2.2696
+  type: 'test'
+  ...
+# Subtest: live reinforcements update the capture target, preserve identity and clock; all sockets receive common state with authorized positions
+ok 80 - live reinforcements update the capture target, preserve identity and clock; all sockets receive common state with authorized positions
+  ---
+  duration_ms: 5649.0929
+  type: 'test'
+  ...
+# Subtest: lobby rejects older HTTP state after WS, shares live transport, and clears callbacks on hide
+ok 81 - lobby rejects older HTTP state after WS, shares live transport, and clears callbacks on hide
+  ---
+  duration_ms: 10.963
+  type: 'test'
+  ...
+# Subtest: location signal quantifies platform accuracy at every boundary without inventing a percent or accepting poor fixes
+ok 82 - location signal quantifies platform accuracy at every boundary without inventing a percent or accepting poor fixes
+  ---
+  duration_ms: 2.4131
+  type: 'test'
+  ...
+# Subtest: stale, denied, network, outside, invalid and stopped states never keep a falsely strong location indicator
+ok 83 - stale, denied, network, outside, invalid and stopped states never keep a falsely strong location indicator
+  ---
+  duration_ms: 0.3267
+  type: 'test'
+  ...
+# Subtest: rejected native fixes still expose their accuracy locally, fresh fixes recover, and status contains no coordinates
+ok 84 - rejected native fixes still expose their accuracy locally, fresh fixes recover, and status contains no coordinates
+  ---
+  duration_ms: 7.2041
+  type: 'test'
+  ...
+# Subtest: old match, identity and stopped collectors cannot publish a late quality sample or start an extra GPS upload
+ok 85 - old match, identity and stopped collectors cannot publish a late quality sample or start an extra GPS upload
+  ---
+  duration_ms: 2.4177
+  type: 'test'
+  ...
+# Subtest: manual ready sampling reports weak precision before/after rejection and ignores inactive page callbacks
+ok 86 - manual ready sampling reports weak precision before/after rejection and ignores inactive page callbacks
+  ---
+  duration_ms: 1.6363
+  type: 'test'
+  ...
+# Subtest: a slow manual location result cannot overwrite a newer stream precision sample
+ok 87 - a slow manual location result cannot overwrite a newer stream precision sample
+  ---
+  duration_ms: 2.4729
+  type: 'test'
+  ...
+# Subtest: map shows precision and permission state without a generic location interruption banner; disconnect/terminal clear the signal
+ok 88 - map shows precision and permission state without a generic location interruption banner; disconnect/terminal clear the signal
+  ---
+  duration_ms: 15.0803
+  type: 'test'
+  ...
+# Subtest: supply drawer, measured countdown and true-radius map obey the current viewer snapshot
+ok 89 - supply drawer, measured countdown and true-radius map obey the current viewer snapshot
+  ---
+  duration_ms: 28.0921
+  type: 'test'
+  ...
+# Subtest: campus map identity survives disconnect and hide while all tactical positions clear
+ok 90 - campus map identity survives disconnect and hide while all tactical positions clear
+  ---
+  duration_ms: 4.7072
+  type: 'test'
+  ...
+# Subtest: map code sheet reuses server PNG, one timer and existing position subscription
+ok 91 - map code sheet reuses server PNG, one timer and existing position subscription
+  ---
+  duration_ms: 7.7213
+  type: 'test'
+  ...
+# Subtest: late code responses cannot restore hidden, disconnected, captured or changed-match sheets
+ok 92 - late code responses cannot restore hidden, disconnected, captured or changed-match sheets
+  ---
+  duration_ms: 14.1579
+  type: 'test'
+  ...
+# Subtest: manual map gestures survive snapshots; explicit self action resumes following
+ok 93 - manual map gestures survive snapshots; explicit self action resumes following
+  ---
+  duration_ms: 2.2588
+  type: 'test'
+  ...
+# Subtest: polygon venue displays the public boundary on both maps and clears it on disconnect
+ok 94 - polygon venue displays the public boundary on both maps and clears it on disconnect
+  ---
+  duration_ms: 2.5679
+  type: 'test'
+  ...
+# Subtest: offline and invalid models cannot invent self position or expose hidden roster coordinates
+ok 95 - offline and invalid models cannot invent self position or expose hidden roster coordinates
+  ---
+  duration_ms: 2.0435
+  type: 'test'
+  ...
+# Subtest: drawer closes only after exit animation and swipe competes only on its grip
+ok 96 - drawer closes only after exit animation and swipe competes only on its grip
+  ---
+  duration_ms: 1.7654
+  type: 'test'
+  ...
+# Subtest: failed and expired proof never render a stale image; retry uses same live match
+ok 97 - failed and expired proof never render a stale image; retry uses same live match
+  ---
+  duration_ms: 4.7027
+  type: 'test'
+  ...
+# Subtest: fixed compact header survives tray folds without changing authoritative match or positions
+ok 98 - fixed compact header survives tray folds without changing authoritative match or positions
+  ---
+  duration_ms: 2.8296
+  type: 'test'
+  ...
+# Subtest: visible map zoom controls delegate art camera and keep native map scale within bounds
+ok 99 - visible map zoom controls delegate art camera and keep native map scale within bounds
+  ---
+  duration_ms: 2.3292
+  type: 'test'
+  ...
+# Subtest: hide clears tactical positions and rejects a delayed poll after returning to the page
+ok 100 - hide clears tactical positions and rejects a delayed poll after returning to the page
+  ---
+  duration_ms: 2.8519
+  type: 'test'
+  ...
+# Subtest: drawer exit fallback removes mask without native animation event and cleans pending timer on hide
+ok 101 - drawer exit fallback removes mask without native animation event and cleans pending timer on hide
+  ---
+  duration_ms: 4.896
+  type: 'test'
+  ...
+# Subtest: tray downward and upward grip gestures snap to state, suppress duplicate tap, and cancel safely
+ok 102 - tray downward and upward grip gestures snap to state, suppress duplicate tap, and cancel safely
+  ---
+  duration_ms: 2.0604
+  type: 'test'
+  ...
+# Subtest: new pixel markers use only authorized positions, share anchors and clear on disconnect
+ok 103 - new pixel markers use only authorized positions, share anchors and clear on disconnect
+  ---
+  duration_ms: 2.3951
+  type: 'test'
+  ...
+# Subtest: generated runtime sprites retain true alpha, visible tips and locked source hashes
+ok 104 - generated runtime sprites retain true alpha, visible tips and locked source hashes
+  ---
+  duration_ms: 43.689
+  type: 'test'
+  ...
+# Subtest: shared sprite geometry keeps the visible tip on its map coordinate at every uniform zoom
+ok 105 - shared sprite geometry keeps the visible tip on its map coordinate at every uniform zoom
+  ---
+  duration_ms: 0.8864
+  type: 'test'
+  ...
+# Subtest: v3 Stardew pixel marker suite keeps valid RGBA alpha, anchored tips and compact main budget
+ok 106 - v3 Stardew pixel marker suite keeps valid RGBA alpha, anchored tips and compact main budget
+  ---
+  duration_ms: 25.0109
+  type: 'test'
+  ...
+# Subtest: all four map edges have resting space and progressive overscroll, including a whole-map view
+ok 107 - all four map edges have resting space and progressive overscroll, including a whole-map view
+  ---
+  duration_ms: 2.8259
+  type: 'test'
+  ...
+# Subtest: guide GPS starts explicitly in GCJ02, merges starts, never overwrites a newer stream sample, and stops late callbacks
+ok 108 - guide GPS starts explicitly in GCJ02, merges starts, never overwrites a newer stream sample, and stops late callbacks
+  ---
+  duration_ms: 2.3089
+  type: 'test'
+  ...
+# Subtest: guide clears stale/invalid GPS and can recover; permission failure releases native subscriptions
+ok 109 - guide clears stale/invalid GPS and can recover; permission failure releases native subscriptions
+  ---
+  duration_ms: 2.3093
+  type: 'test'
+  ...
+# Subtest: changing campus preserves native view and only falls back when the selected 3D model is unavailable
+ok 110 - changing campus preserves native view and only falls back when the selected 3D model is unavailable
+  ---
+  duration_ms: 24.2185
+  type: 'test'
+  ...
+# Subtest: public guide renders only live local self, supports campus switching and clears on hide, failure and stop
+ok 111 - public guide renders only live local self, supports campus switching and clears on hide, failure and stop
+  ---
+  duration_ms: 4.6408
+  type: 'test'
+  ...
+# Subtest: native catalog is image-free and validates arbitrary venue polygons without campus restrictions
+ok 112 - native catalog is image-free and validates arbitrary venue polygons without campus restrictions
+  ---
+  duration_ms: 4.3396
+  type: 'test'
+  ...
+# Subtest: native room runs authenticated invite, polygon update, location, capture, tracks, restart and replay
+ok 113 - native room runs authenticated invite, polygon update, location, capture, tracks, restart and replay
+  ---
+  duration_ms: 4846.7209
+  type: 'test'
+  ...
+# Subtest: real identity pairing, one-time redemption, role revocation, parent logout and projector isolation
+ok 114 - real identity pairing, one-time redemption, role revocation, parent logout and projector isolation
+  ---
+  duration_ms: 1742.3364
+  type: 'test'
+  ...
+# Subtest: preparation through two verified QR captures, weighted rule changes, counted-once judgments, player WS, archived report and rematch
+ok 115 - preparation through two verified QR captures, weighted rule changes, counted-once judgments, player WS, archived report and rematch
+  ---
+  duration_ms: 5266.7113
+  type: 'test'
+  ...
+# Subtest: a concurrent edit with a stale cursor loses, a failed ledger write rolls back, and active recovery retains the rule and score
+ok 116 - a concurrent edit with a stale cursor loses, a failed ledger write rolls back, and active recovery retains the rule and score
+  ---
+  duration_ms: 3786.4398
+  type: 'test'
+  ...
+# Subtest: older PG events count unit captures, and a different room owner cannot obtain the report by match ID
+ok 117 - older PG events count unit captures, and a different room owner cannot obtain the report by match ID
+  ---
+  duration_ms: 947.98
+  type: 'test'
+  ...
+# Subtest: a deadline reached during a host departure archives the original participants and owner once
+ok 118 - a deadline reached during a host departure archives the original participants and owner once
+  ---
+  duration_ms: 1273.2311
+  type: 'test'
+  ...
+# Subtest: off-field officials require host approval, never occupy a playing seat, and retain a named ruling in the archive after revocation
+ok 119 - off-field officials require host approval, never occupy a playing seat, and retain a named ruling in the archive after revocation
+  ---
+  duration_ms: 1251.0032
+  type: 'test'
+  ...
+# Subtest: OSM client release is reproducible and uses exact source artwork with no field claim
+ok 120 - OSM client release is reproducible and uses exact source artwork with no field claim
+  ---
+  duration_ms: 190.131
+  type: 'test'
+  ...
+# Subtest: explicit GCJ input guard and approximate inverse pass known reference and 41 anchor pairs
+ok 121 - explicit GCJ input guard and approximate inverse pass known reference and 41 anchor pairs
+  ---
+  duration_ms: 4.2957
+  type: 'test'
+  ...
+# Subtest: all 72 triangle interiors preserve handed-off geometry after the CRS bridge
+ok 122 - all 72 triangle interiors preserve handed-off geometry after the CRS bridge
+  ---
+  duration_ms: 4.8298
+  type: 'test'
+  ...
+# Subtest: coarse region stays a region and conservatively contains mapped circle across triangle edges
+ok 123 - coarse region stays a region and conservatively contains mapped circle across triangle edges
+  ---
+  duration_ms: 5.3284
+  type: 'test'
+  ...
+# Subtest: room affine model overrides OSM; invalid supplied model fails closed
+ok 124 - room affine model overrides OSM; invalid supplied model fails closed
+  ---
+  duration_ms: 3.1362
+  type: 'test'
+  ...
+# Subtest: reference frame ignores roster coordinates and clears authorized overlays on empty snapshot
+ok 125 - reference frame ignores roster coordinates and clears authorized overlays on empty snapshot
+  ---
+  duration_ms: 1.3393
+  type: 'test'
+  ...
+# Subtest: editor package is below 1.5 decimal MB with maps isolated and originals/docs excluded
+ok 126 - editor package is below 1.5 decimal MB with maps isolated and originals/docs excluded
+  ---
+  duration_ms: 66.3134
+  type: 'test'
+  ...
+# Subtest: different map packages serialize native bootstrap navigation and keep readiness isolated
+ok 127 - different map packages serialize native bootstrap navigation and keep readiness isolated
+  ---
+  duration_ms: 2.3189
+  type: 'test'
+  ...
+# Subtest: bootstrap acknowledges resource availability after returning to its caller
+ok 128 - bootstrap acknowledges resource availability after returning to its caller
+  ---
+  duration_ms: 1.3126
+  type: 'test'
+  ...
+# Subtest: pixel-action emits one real action event only when enabled and not loading
+ok 129 - pixel-action emits one real action event only when enabled and not loading
+  ---
+  duration_ms: 8.5643
+  type: 'test'
+  ...
+# Subtest: pixel-action accepts only positive finite intrinsic dimensions and retries a changed skin
+ok 130 - pixel-action accepts only positive finite intrinsic dimensions and retries a changed skin
+  ---
+  duration_ms: 1.486
+  type: 'test'
+  ...
+# Subtest: normal pixel action uses live selected-font text without rasterized labels
+ok 131 - normal pixel action uses live selected-font text without rasterized labels
+  ---
+  duration_ms: 3.8195
+  type: 'test'
+  ...
+# Subtest: large text and dynamic labels render native wrapping text with disabled gating
+ok 132 - large text and dynamic labels render native wrapping text with disabled gating
+  ---
+  duration_ms: 0.9258
+  type: 'test'
+  ...
+# Subtest: five registered business pages use pixel assets and preserve real native controls
+ok 133 - five registered business pages use pixel assets and preserve real native controls
+  ---
+  duration_ms: 17.6236
+  type: 'test'
+  ...
+# Subtest: all pixel controls bind existing handlers with an accessible label and scalable text
+ok 134 - all pixel controls bind existing handlers with an accessible label and scalable text
+  ---
+  duration_ms: 24.384
+  type: 'test'
+  ...
+# Subtest: dynamic room and terminal action labels use native text when source-button copy would be wrong
+ok 135 - dynamic room and terminal action labels use native text when source-button copy would be wrong
+  ---
+  duration_ms: 10.233
+  type: 'test'
+  ...
+# Subtest: pixel map primary buttons retain the exact server-projected action gates
+ok 136 - pixel map primary buttons retain the exact server-projected action gates
+  ---
+  duration_ms: 3.2966
+  type: 'test'
+  ...
+# Subtest: map action methods independently reject false permissions and preserve enabled routes
+ok 137 - map action methods independently reject false permissions and preserve enabled routes
+  ---
+  duration_ms: 2.331
+  type: 'test'
+  ...
+# Subtest: cancelled result counts and drawer names remain server data rather than painted sample values
+ok 138 - cancelled result counts and drawer names remain server data rather than painted sample values
+  ---
+  duration_ms: 1.5873
+  type: 'test'
+  ...
+# Subtest: native page application retains non-sample server targets and variable roster sizes
+ok 139 - native page application retains non-sample server targets and variable roster sizes
+  ---
+  duration_ms: 4.599
+  type: 'test'
+  ...
+# Subtest: QR view still binds a generated token image and never substitutes a decorative QR slice
+ok 140 - QR view still binds a generated token image and never substitutes a decorative QR slice
+  ---
+  duration_ms: 1.6271
+  type: 'test'
+  ...
+# Subtest: 15 approved pixel reference PNGs and original HTML/CSS/JS remain SHA-locked
+ok 141 - 15 approved pixel reference PNGs and original HTML/CSS/JS remain SHA-locked
+  ---
+  duration_ms: 104.703
+  type: 'test'
+  ...
+# Subtest: all 65 runtime PNGs match locked bytes, dimensions and actual PLTE palettes of at most 64
+ok 142 - all 65 runtime PNGs match locked bytes, dimensions and actual PLTE palettes of at most 64
+  ---
+  duration_ms: 139.4064
+  type: 'test'
+  ...
+# Subtest: pixel asset extraction excludes map slices and retains historical v3 lock and uses the separate uncalibrated v4 art
+ok 143 - pixel asset extraction excludes map slices and retains historical v3 lock and uses the separate uncalibrated v4 art
+  ---
+  duration_ms: 10.6821
+  type: 'test'
+  ...
+# Subtest: pixel font embeds exactly the retained 107816-byte variable WOFF with its OFL license
+ok 144 - pixel font embeds exactly the retained 107816-byte variable WOFF with its OFL license
+  ---
+  duration_ms: 5.556
+  type: 'test'
+  ...
+# Subtest: offline and paused headers cannot imply active pursuit, and large-code action stays neutral
+ok 145 - offline and paused headers cannot imply active pursuit, and large-code action stays neutral
+  ---
+  duration_ms: 3.8579
+  type: 'test'
+  ...
+# Subtest: native component hosts expose class selectors so visual checks never silently inspect zero controls
+ok 146 - native component hosts expose class selectors so visual checks never silently inspect zero controls
+  ---
+  duration_ms: 3.1129
+  type: 'test'
+  ...
+# Subtest: approved button dimensions are available before image load and layout changes notify parent
+ok 147 - approved button dimensions are available before image load and layout changes notify parent
+  ---
+  duration_ms: 30.8886
+  type: 'test'
+  ...
+# Subtest: poster save uses the generated file, prevents double taps across hide/show, and confirms album success only after callback
+ok 148 - poster save uses the generated file, prevents double taps across hide/show, and confirms album success only after callback
+  ---
+  duration_ms: 3.6232
+  type: 'test'
+  ...
+# Subtest: poster sharing opens the image menu without claiming delivery and retains its file until the native callback after unload
+ok 149 - poster sharing opens the image menu without claiming delivery and retains its file until the native callback after unload
+  ---
+  duration_ms: 3.8216
+  type: 'test'
+  ...
+# Subtest: poster permission/cancel failures preserve retry, older WeChat falls back to explicit preview, and unsupported APIs fail clearly
+ok 150 - poster permission/cancel failures preserve retry, older WeChat falls back to explicit preview, and unsupported APIs fail clearly
+  ---
+  duration_ms: 2.0314
+  type: 'test'
+  ...
+# Subtest: poster preview is explicit and stale identity/action completion cannot expose or replace a new poster
+ok 151 - poster preview is explicit and stale identity/action completion cannot expose or replace a new poster
+  ---
+  duration_ms: 2.3437
+  type: 'test'
+  ...
+# Subtest: 1. Anti-crash & anti-stall: oversized WS frame, aborted upgrade, corrupted room in clock, and half-open frontend WS
+ok 152 - 1. Anti-crash & anti-stall: oversized WS frame, aborted upgrade, corrupted room in clock, and half-open frontend WS
+  ---
+  duration_ms: 5804.9137
+  type: 'test'
+  ...
+# Subtest: 2. Security guardrails: JSON parse/size errors, injection/prototype fields, privilege abuse, WS Origin & rate limits
+ok 153 - 2. Security guardrails: JSON parse/size errors, injection/prototype fields, privilege abuse, WS Origin & rate limits
+  ---
+  duration_ms: 4607.2942
+  type: 'test'
+  ...
+# Subtest: 3. Boundary matrix: polygon limits, GPS accuracy/distance thresholds, outside pause, pause budget, late-join expiry & depleted teams
+ok 154 - 3. Boundary matrix: polygon limits, GPS accuracy/distance thresholds, outside pause, pause budget, late-join expiry & depleted teams
+  ---
+  duration_ms: 4043.903
+  type: 'test'
+  ...
+# Subtest: 4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zombie, WS snapshots, late join, pause/resume, capture, tracks & round 2
+ok 155 - 4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zombie, WS snapshots, late join, pause/resume, capture, tracks & round 2
+  ---
+  duration_ms: 6705.7471
+  type: 'test'
+  ...
+# Subtest: native template expressions parse including conditional accessibility classes
+ok 156 - native template expressions parse including conditional accessibility classes
+  ---
+  duration_ms: 12.3122
+  type: 'test'
+  ...
+# Subtest: presentation only exposes role and stage appropriate primary actions
+ok 157 - presentation only exposes role and stage appropriate primary actions
+  ---
+  duration_ms: 1.4961
+  type: 'test'
+  ...
+# Subtest: result denominator stays at opening rules despite roster departures
+ok 158 - result denominator stays at opening rules despite roster departures
+  ---
+  duration_ms: 0.2626
+  type: 'test'
+  ...
+# Subtest: window metrics use real capsule, safe area and bounded text preference
+ok 159 - window metrics use real capsule, safe area and bounded text preference
+  ---
+  duration_ms: 2.0543
+  type: 'test'
+  ...
+# Subtest: navigation refreshes safe-area geometry after returning and resizing
+ok 160 - navigation refreshes safe-area geometry after returning and resizing
+  ---
+  duration_ms: 1.232
+  type: 'test'
+  ...
+# Subtest: native pages keep actionable controls and real map isolated from preview illustration
+ok 161 - native pages keep actionable controls and real map isolated from preview illustration
+  ---
+  duration_ms: 2.1837
+  type: 'test'
+  ...
+# Subtest: mobile art derivatives match fixed lock and state scenes have transparency
+ok 162 - mobile art derivatives match fixed lock and state scenes have transparency
+  ---
+  duration_ms: 8.9051
+  type: 'test'
+  ...
+# Subtest: faithful art retains approved source bytes, intrinsic aspect and separate page/state compositions
+ok 163 - faithful art retains approved source bytes, intrinsic aspect and separate page/state compositions
+  ---
+  duration_ms: 74.8186
+  type: 'test'
+  ...
+# Subtest: map art and event timestamps are display only while authenticated actions remain gated
+ok 164 - map art and event timestamps are display only while authenticated actions remain gated
+  ---
+  duration_ms: 2.7436
+  type: 'test'
+  ...
+# Subtest: current variable font is licensed and native controls use pixel baseline
+ok 165 - current variable font is licensed and native controls use pixel baseline
+  ---
+  duration_ms: 2.179
+  type: 'test'
+  ...
+# Subtest: every native page responds to viewport resize without changing match/action state
+ok 166 - every native page responds to viewport resize without changing match/action state
+  ---
+  duration_ms: 21.0559
+  type: 'test'
+  ...
+# Subtest: responsive UI never uses nonuniform image scaling and narrow canvas keeps native controls
+ok 167 - responsive UI never uses nonuniform image scaling and narrow canvas keeps native controls
+  ---
+  duration_ms: 5.6445
+  type: 'test'
+  ...
+# Subtest: pilot-0.4 retains per-player boundaries and anonymous circles for existing rounds
+ok 168 - pilot-0.4 retains per-player boundaries and anonymous circles for existing rounds
+  ---
+  duration_ms: 3.9712
+  type: 'test'
+  ...
+# Subtest: team sight uses only active fresh observers and local proximity remains personal
+ok 169 - team sight uses only active fresh observers and local proximity remains personal
+  ---
+  duration_ms: 0.4525
+  type: 'test'
+  ...
+# Subtest: new circles contain their sample, use a nonzero offset and legitimately vary
+ok 170 - new circles contain their sample, use a nonzero offset and legitimately vary
+  ---
+  duration_ms: 0.5616
+  type: 'test'
+  ...
+# Subtest: HTTP and WebSocket share sights within each team and replace precise points with circles
+ok 171 - HTTP and WebSocket share sights within each team and replace precise points with circles
+  ---
+  duration_ms: 5446.018
+  type: 'test'
+  ...
+# Subtest: pilot version extends the next round without mutating frozen legacy timings
+ok 172 - pilot version extends the next round without mutating frozen legacy timings
+  ---
+  duration_ms: 0.4499
+  type: 'test'
+  ...
+# Subtest: QR purposes are distinct; cross-room, cross-match, arbitrary links and malformed data are rejected
+ok 173 - QR purposes are distinct; cross-room, cross-match, arbitrary links and malformed data are rejected
+  ---
+  duration_ms: 4.6405
+  type: 'test'
+  ...
+# Subtest: real HTTP room creation/invite/map switch/capture uses sessions and persists idempotency
+ok 174 - real HTTP room creation/invite/map switch/capture uses sessions and persists idempotency
+  ---
+  duration_ms: 5475.5207
+  type: 'test'
+  ...
+# Subtest: capture scanner is single-flight, retries the same command, and ignores late callbacks after unload
+ok 175 - capture scanner is single-flight, retries the same command, and ignores late callbacks after unload
+  ---
+  duration_ms: 4.5909
+  type: 'test'
+  ...
+# Subtest: native button image slices stay in source while upload exclusions retain the native button path
+ok 176 - native button image slices stay in source while upload exclusions retain the native button path
+  ---
+  duration_ms: 1.8208
+  type: 'test'
+  ...
+# Subtest: invitation keeps the share target across hide while deleting its temporary PNG
+ok 177 - invitation keeps the share target across hide while deleting its temporary PNG
+  ---
+  duration_ms: 2.6604
+  type: 'test'
+  ...
+# Subtest: captured host can resume without uploading a forbidden location and stays captured
+ok 178 - captured host can resume without uploading a forbidden location and stays captured
+  ---
+  duration_ms: 23.9938
+  type: 'test'
+  ...
+# Subtest: live channel rejects a stale identity or conflicting own-role snapshot and never exposes session in its URL
+ok 179 - live channel rejects a stale identity or conflicting own-role snapshot and never exposes session in its URL
+  ---
+  duration_ms: 1.3172
+  type: 'test'
+  ...
+# Subtest: every connected participant can return to next-round preparation without gaining host actions
+ok 180 - every connected participant can return to next-round preparation without gaining host actions
+  ---
+  duration_ms: 1.7091
+  type: 'test'
+  ...
+# Subtest: capture rejection remains visible after authorized polling and live snapshots until the next scan
+ok 181 - capture rejection remains visible after authorized polling and live snapshots until the next scan
+  ---
+  duration_ms: 17.5938
+  type: 'test'
+  ...
+# Subtest: same-role old viewer snapshots and old HTTP unauthorized responses cannot replace the current session
+ok 182 - same-role old viewer snapshots and old HTTP unauthorized responses cannot replace the current session
+  ---
+  duration_ms: 2.9986
+  type: 'test'
+  ...
+# Subtest: terminal round clears all readiness; new locations alone cannot restart or overwrite its stored result
+ok 183 - terminal round clears all readiness; new locations alone cannot restart or overwrite its stored result
+  ---
+  duration_ms: 3592.0907
+  type: 'test'
+  ...
+# Subtest: pilot presets and quota stay fixed
+ok 184 - pilot presets and quota stay fixed
+  ---
+  duration_ms: 0.9702
+  type: 'test'
+  ...
+# Subtest: distance handles zero and same coordinate
+ok 185 - distance handles zero and same coordinate
+  ---
+  duration_ms: 0.174
+  type: 'test'
+  ...
+# Subtest: room credentials, roster, site consent, scoped receipts and venue revisions guard field setup
+ok 186 - room credentials, roster, site consent, scoped receipts and venue revisions guard field setup
+  ---
+  duration_ms: 1424.2313
+  type: 'test'
+  ...
+# Subtest: four authenticated clients earn independently, privately consume tiers and still confirm a QR capture
+ok 187 - four authenticated clients earn independently, privately consume tiers and still confirm a QR capture
+  ---
+  duration_ms: 1890.7351
+  type: 'test'
+  ...
+# Subtest: rollback, disk restart, paused time, deadline and replay isolate durable and provisional state
+ok 188 - rollback, disk restart, paused time, deadline and replay isolate durable and provisional state
+  ---
+  duration_ms: 5712.5612
+  type: 'test'
+  ...
+# Subtest: reinforcement, lost GPS and delayed use commands cannot transfer or consume a later award
+ok 189 - reinforcement, lost GPS and delayed use commands cannot transfer or consume a later award
+  ---
+  duration_ms: 1639.0071
+  type: 'test'
+  ...
+# Subtest: host survey requires affirmative on-site consent, fresh GPS and a stable retry receipt
+ok 190 - host survey requires affirmative on-site consent, fresh GPS and a stable retry receipt
+  ---
+  duration_ms: 3.4564
+  type: 'test'
+  ...
+# Subtest: an ordinary member can read the rules but cannot request registration
+ok 191 - an ordinary member can read the rules but cannot request registration
+  ---
+  duration_ms: 1.8006
+  type: 'test'
+  ...
+# Subtest: survey verifies consent, current high-quality fix, full circle clearance and separation
+ok 192 - survey verifies consent, current high-quality fix, full circle clearance and separation
+  ---
+  duration_ms: 3.2295
+  type: 'test'
+  ...
+# Subtest: concave field rejects a center near an indentation or outside the walkable polygon
+ok 193 - concave field rejects a center near an indentation or outside the walkable polygon
+  ---
+  duration_ms: 0.8477
+  type: 'test'
+  ...
+# Subtest: waves rotate among accessible candidates; hidden or captured players cannot influence scoring
+ok 194 - waves rotate among accessible candidates; hidden or captured players cannot influence scoring
+  ---
+  duration_ms: 3.6897
+  type: 'test'
+  ...
+# Subtest: when available a nonoverlapping site is preferred over the previous neighborhood
+ok 195 - when available a nonoverlapping site is preferred over the previous neighborhood
+  ---
+  duration_ms: 0.4517
+  type: 'test'
+  ...
+# Subtest: distinct fixes and both clocks must cover ten seconds, replays and bursts cannot advance
+ok 196 - distinct fixes and both clocks must cover ten seconds, replays and bursts cannot advance
+  ---
+  duration_ms: 1.8101
+  type: 'test'
+  ...
+# Subtest: uncertainty, leaving the circle, walking, gaps, pause and a new wave reset the dwell
+ok 197 - uncertainty, leaving the circle, walking, gaps, pause and a new wave reset the dwell
+  ---
+  duration_ms: 0.3205
+  type: 'test'
+  ...
+# Subtest: a straight 1.4 m/s walk through the zone with good fixes does not count as standing ten seconds
+ok 198 - a straight 1.4 m/s walk through the zone with good fixes does not count as standing ten seconds
+  ---
+  duration_ms: 1.8315
+  type: 'test'
+  ...
+# Subtest: a supply circle is only disclosed on a confirmed inside fix and private views contain no site lists
+ok 199 - a supply circle is only disclosed on a confirmed inside fix and private views contain no site lists
+  ---
+  duration_ms: 0.7484
+  type: 'test'
+  ...
+# Subtest: tiers charge once, cap inventory, honor chase clock and leave same-team views intact
+ok 200 - tiers charge once, cap inventory, honor chase clock and leave same-team views intact
+  ---
+  duration_ms: 1.3244
+  type: 'test'
+  ...
+# Subtest: opponent mask takes priority over shared exact, local haptics and anonymous far clues
+ok 201 - opponent mask takes priority over shared exact, local haptics and anonymous far clues
+  ---
+  duration_ms: 0.7155
+  type: 'test'
+  ...
+# Subtest: settings are host-only, typed, versioned and atomic, retrying once does not clear a later ready state
+ok 202 - settings are host-only, typed, versioned and atomic, retrying once does not clear a later ready state
+  ---
+  duration_ms: 3646.7941
+  type: 'test'
+  ...
+# Subtest: legacy shared mouse vision unions fresh active observers, disappears on capture/expiry/pause, and never upgrades cat intel
+ok 203 - legacy shared mouse vision unions fresh active observers, disappears on capture/expiry/pause, and never upgrades cat intel
+  ---
+  duration_ms: 6122.6467
+  type: 'test'
+  ...
+# Subtest: tracks are match-bound, downsampled, transactional, segmented and persist after replay and process restart
+ok 204 - tracks are match-bound, downsampled, transactional, segmented and persist after replay and process restart
+  ---
+  duration_ms: 2727.3257
+  type: 'test'
+  ...
+# Subtest: HTTP rejects unauthenticated/settings escalation/live trail access; historical exports follow original participants
+ok 205 - HTTP rejects unauthenticated/settings escalation/live trail access; historical exports follow original participants
+  ---
+  duration_ms: 2611.874
+  type: 'test'
+  ...
+# Subtest: CSV escapes formulas, GeoJSON uses WGS84 and gaps/pauses never form a continuous fabricated line
+ok 206 - CSV escapes formulas, GeoJSON uses WGS84 and gaps/pauses never form a continuous fabricated line
+  ---
+  duration_ms: 9.7947
+  type: 'test'
+  ...
+# Subtest: late mouse contributes to team vision only after locating; finished settings and original export roster stay frozen
+ok 207 - late mouse contributes to team vision only after locating; finished settings and original export roster stay frozen
+  ---
+  duration_ms: 2211.9753
+  type: 'test'
+  ...
+# Subtest: authorized cat and mouse points use their own art and disappear after disconnect or newer snapshots
+ok 208 - authorized cat and mouse points use their own art and disappear after disconnect or newer snapshots
+  ---
+  duration_ms: 25.1408
+  type: 'test'
+  ...
+# Subtest: distance vision is shown as a server rule even for the room owner
+ok 209 - distance vision is shown as a server rule even for the room owner
+  ---
+  duration_ms: 19.402
+  type: 'test'
+  ...
+# Subtest: settings UI retries the identical command, refreshes conflicts and ignores replies after leaving
+ok 210 - settings UI retries the identical command, refreshes conflicts and ignores replies after leaving
+  ---
+  duration_ms: 1.9356
+  type: 'test'
+  ...
+# Subtest: track UI clears stale views, blocks exports across identities, writes real files and removes only its own files
+ok 211 - track UI clears stale views, blocks exports across identities, writes real files and removes only its own files
+  ---
+  duration_ms: 8.1444
+  type: 'test'
+  ...
+# Subtest: poster uses unchanged irregular alpha artwork and the selected map without stretching or canned routes
+ok 212 - poster uses unchanged irregular alpha artwork and the selected map without stretching or canned routes
+  ---
+  duration_ms: 13.116
+  type: 'test'
+  ...
+# Subtest: historical track projection keeps the calibration acknowledged at match start after the host calibrates again
+ok 213 - historical track projection keeps the calibration acknowledged at match start after the host calibrates again
+  ---
+  duration_ms: 2202.5524
+  type: 'test'
+  ...
+# Subtest: poster splits invalid/late/outside/paused samples, rejects teleport statistics and fails closed on a bad room calibration
+ok 214 - poster splits invalid/late/outside/paused samples, rejects teleport statistics and fails closed on a bad room calibration
+  ---
+  duration_ms: 1.8864
+  type: 'test'
+  ...
+# Subtest: poster page requests only the current identity, cleans late temporary files and never sends an image while generating
+ok 215 - poster page requests only the current identity, cleans late temporary files and never sends an image while generating
+  ---
+  duration_ms: 4.5142
+  type: 'test'
+  ...
+# Subtest: fastest highlight requires stable 8s movement, rejects drift/jumps/poor precision and never crosses pause/gaps
+ok 216 - fastest highlight requires stable 8s movement, rejects drift/jumps/poor precision and never crosses pause/gaps
+  ---
+  duration_ms: 0.5952
+  type: 'test'
+  ...
+# Subtest: nearest-cat summary aligns chase/segment/time and rejects stale, drifted or missing cat samples
+ok 217 - nearest-cat summary aligns chase/segment/time and rejects stale, drifted or missing cat samples
+  ---
+  duration_ms: 0.3718
+  type: 'test'
+  ...
+# Subtest: only finished authorized self export receives a derived nearest-cat sample; hidden cat routes and identities stay server-side
+ok 218 - only finished authorized self export receives a derived nearest-cat sample; hidden cat routes and identities stay server-side
+  ---
+  duration_ms: 2303.3037
+  type: 'test'
+  ...
+# Subtest: flag artwork uses exact transparent source and pole-foot anchors; coincident highlight labels move while actual points stay fixed
+ok 219 - flag artwork uses exact transparent source and pole-foot anchors; coincident highlight labels move while actual points stay fixed
+  ---
+  duration_ms: 4.217
+  type: 'test'
+  ...
+# Subtest: four transparent bubble sprites preserve text orientation, aspect and pointer anchors across 120 edge placements
+ok 220 - four transparent bubble sprites preserve text orientation, aspect and pointer anchors across 120 edge placements
+  ---
+  duration_ms: 4.914
+  type: 'test'
+  ...
+# Subtest: Jiulonghu nearest-cat bubble switches direction before moving and never intersects complete flag bounds or other captions
+ok 221 - Jiulonghu nearest-cat bubble switches direction before moving and never intersects complete flag bounds or other captions
+  ---
+  duration_ms: 0.5024
+  type: 'test'
+  ...
+# Subtest: poster paints frame before highlight dots/bubbles, then both flags, then statistics
+ok 222 - poster paints frame before highlight dots/bubbles, then both flags, then statistics
+  ---
+  duration_ms: 0.5384
+  type: 'test'
+  ...
+# Subtest: simple/concave GCJ-02 polygons validate; intersections, unsafe sizes and foreign coordinates fail closed
+ok 223 - simple/concave GCJ-02 polygons validate; intersections, unsafe sizes and foreign coordinates fail closed
+  ---
+  duration_ms: 4.7333
+  type: 'test'
+  ...
+# Subtest: venue mutation is host-only, versioned, idempotent, persisted, and invalidates readiness only after commit
+ok 224 - venue mutation is host-only, versioned, idempotent, persisted, and invalidates readiness only after commit
+  ---
+  duration_ms: 4985.5189
+  type: 'test'
+  ...
+# Subtest: editor supports points, vertex moves, meeting, undo, validation, no late GPS writes
+ok 225 - editor supports points, vertex moves, meeting, undo, validation, no late GPS writes
+  ---
+  duration_ms: 5.7394
+  type: 'test'
+  ...
+# Subtest: editor retries the same command after timeout and never submits as non-owner
+ok 226 - editor retries the same command after timeout and never submits as non-owner
+  ---
+  duration_ms: 2.781
+  type: 'test'
+  ...
+# Subtest: editor preserves polygon on version conflict and requires a second explicit save
+ok 227 - editor preserves polygon on version conflict and requires a second explicit save
+  ---
+  duration_ms: 1.7096
+  type: 'test'
+  ...
+# Subtest: existing-room editor trusts server ownership and cannot be made editable by opener data
+ok 228 - existing-room editor trusts server ownership and cannot be made editable by opener data
+  ---
+  duration_ms: 3.2116
+  type: 'test'
+  ...
+# Subtest: room consumes an editor draft, resets preview readiness, and ignores a late result after unload
+ok 229 - room consumes an editor draft, resets preview readiness, and ignores a late result after unload
+  ---
+  duration_ms: 7.7038
+  type: 'test'
+  ...
+# Subtest: returning from editor cannot restore the venue from an older room request
+ok 230 - returning from editor cannot restore the venue from an older room request
+  ---
+  duration_ms: 2.1652
+  type: 'test'
+  ...
+# Subtest: late opener draft preserves edits while keeping the return channel available
+ok 231 - late opener draft preserves edits while keeping the return channel available
+  ---
+  duration_ms: 1.875
+  type: 'test'
+  ...
+# Subtest: native draft can be returned with an old server catalog, but existing rooms require compatibility
+ok 232 - native draft can be returned with an old server catalog, but existing rooms require compatibility
+  ---
+  duration_ms: 2.3582
+  type: 'test'
+  ...
+# Subtest: new native editor centers on current GCJ02 without inventing a meeting or overriding user edits
+ok 233 - new native editor centers on current GCJ02 without inventing a meeting or overriding user edits
+  ---
+  duration_ms: 4.4273
+  type: 'test'
+  ...
+# Subtest: initial location refusal keeps manual native venue editing available
+ok 234 - initial location refusal keeps manual native venue editing available
+  ---
+  duration_ms: 1.3175
+  type: 'test'
+  ...
+# Subtest: immersive cover fills viewport uniformly 390x640
+ok 235 - immersive cover fills viewport uniformly 390x640
+  ---
+  duration_ms: 1.4646
+  type: 'test'
+  ...
+# Subtest: immersive cover fills viewport uniformly 320x489
+ok 236 - immersive cover fills viewport uniformly 320x489
+  ---
+  duration_ms: 0.2089
+  type: 'test'
+  ...
+# Subtest: immersive cover fills viewport uniformly 320x280
+ok 237 - immersive cover fills viewport uniformly 320x280
+  ---
+  duration_ms: 0.0759
+  type: 'test'
+  ...
+# Subtest: immersive cover fills viewport uniformly 1024x1180
+ok 238 - immersive cover fills viewport uniformly 1024x1180
+  ---
+  duration_ms: 0.1171
+  type: 'test'
+  ...
+# Subtest: immersive cover fills viewport uniformly 844x240
+ok 239 - immersive cover fills viewport uniformly 844x240
+  ---
+  duration_ms: 0.0879
+  type: 'test'
+  ...
+# Subtest: immersive cover fills viewport uniformly 390x1600
+ok 240 - immersive cover fills viewport uniformly 390x1600
+  ---
+  duration_ms: 0.061
+  type: 'test'
+  ...
+# Subtest: immersive cover fills viewport uniformly 1254x1254
+ok 241 - immersive cover fills viewport uniformly 1254x1254
+  ---
+  duration_ms: 0.124
+  type: 'test'
+  ...
+# Subtest: edge overscroll settles softly and can be interrupted without jumping or stretching
+ok 242 - edge overscroll settles softly and can be interrupted without jumping or stretching
+  ---
+  duration_ms: 9.7947
+  type: 'test'
+  ...
+# Subtest: cover rejects invalid sizes and camera never publishes nonfinite values
+ok 243 - cover rejects invalid sizes and camera never publishes nonfinite values
+  ---
+  duration_ms: 0.7923
+  type: 'test'
+  ...
+# Subtest: camera scale is bounded to1–4 and pinch preserves its focal point before edge clamping
+ok 244 - camera scale is bounded to1–4 and pinch preserves its focal point before edge clamping
+  ---
+  duration_ms: 0.3644
+  type: 'test'
+  ...
+# Subtest: single image starts in cover instead of letterboxed contain
+ok 245 - single image starts in cover instead of letterboxed contain
+  ---
+  duration_ms: 1.2773
+  type: 'test'
+  ...
+# Subtest: automatic tour uses one native animation per leg and exactly one timer
+ok 246 - automatic tour uses one native animation per leg and exactly one timer
+  ---
+  duration_ms: 3.9104
+  type: 'test'
+  ...
+# Subtest: touch immediately freezes interpolated auto position and permanently hands over until explicit resume
+ok 247 - touch immediately freezes interpolated auto position and permanently hands over until explicit resume
+  ---
+  duration_ms: 1.7434
+  type: 'test'
+  ...
+# Subtest: manual pan permits bounded margins and throttles move paints
+ok 248 - manual pan permits bounded margins and throttles move paints
+  ---
+  duration_ms: 2.0344
+  type: 'test'
+  ...
+# Subtest: two finger pinch changes uniform scale and ends cleanly
+ok 249 - two finger pinch changes uniform scale and ends cleanly
+  ---
+  duration_ms: 1.4817
+  type: 'test'
+  ...
+# Subtest: manual zoom can shrink initial cover to the whole map without stretching either axis
+ok 250 - manual zoom can shrink initial cover to the whole map without stretching either axis
+  ---
+  duration_ms: 1.3555
+  type: 'test'
+  ...
+# Subtest: wider viewport rechecks manual whole-map minimum even when cover image dimensions do not change
+ok 251 - wider viewport rechecks manual whole-map minimum even when cover image dimensions do not change
+  ---
+  duration_ms: 1.3554
+  type: 'test'
+  ...
+# Subtest: pinch inward reaches whole-map bound and single-finger drag moves horizontally in both directions after zoom
+ok 252 - pinch inward reaches whole-map bound and single-finger drag moves horizontally in both directions after zoom
+  ---
+  duration_ms: 1.465
+  type: 'test'
+  ...
+# Subtest: invalid touches and zero-distance pinch do not publish NaN
+ok 253 - invalid touches and zero-distance pinch do not publish NaN
+  ---
+  duration_ms: 2.2952
+  type: 'test'
+  ...
+# Subtest: reset stays full-bleed at1x and unchanged layout retains manual zoom
+ok 254 - reset stays full-bleed at1x and unchanged layout retains manual zoom
+  ---
+  duration_ms: 2.6241
+  type: 'test'
+  ...
+# Subtest: manual focal position survives viewport change and invalid viewport stops animation
+ok 255 - manual focal position survives viewport change and invalid viewport stops animation
+  ---
+  duration_ms: 5.9689
+  type: 'test'
+  ...
+# Subtest: latest query wins; stale image callback and retry do not resurrect old assets
+ok 256 - latest query wins; stale image callback and retry do not resurrect old assets
+  ---
+  duration_ms: 2.0341
+  type: 'test'
+  ...
+# Subtest: page hide suspends tour, show resumes only untouched auto, detach cancels timer and late writes
+ok 257 - page hide suspends tour, show resumes only untouched auto, detach cancels timer and late writes
+  ---
+  duration_ms: 2.814
+  type: 'test'
+  ...
+# Subtest: viewer keeps one uniformly-scaled image and shared coordinate scene without network sampling
+ok 258 - viewer keeps one uniformly-scaled image and shared coordinate scene without network sampling
+  ---
+  duration_ms: 2.6449
+  type: 'test'
+  ...
+# Subtest: public guide is registered and refreshes real layout without joining a game
+ok 259 - public guide is registered and refreshes real layout without joining a game
+  ---
+  duration_ms: 4.0938
+  type: 'test'
+  ...
+# Subtest: map display toggle changes only artMode and never restarts server or location work
+ok 260 - map display toggle changes only artMode and never restarts server or location work
+  ---
+  duration_ms: 6.4356
+  type: 'test'
+  ...
+# Subtest: map defaults to the approved image without inventing uncalibrated positions
+ok 261 - map defaults to the approved image without inventing uncalibrated positions
+  ---
+  duration_ms: 1.7277
+  type: 'test'
+  ...
+# Subtest: actual developer map cases use the approved illustration without timers, storage, network or GPS
+ok 262 - actual developer map cases use the approved illustration without timers, storage, network or GPS
+  ---
+  duration_ms: 29.3913
+  type: 'test'
+  ...
+# Subtest: art boundary follows the same image projection and is omitted entirely for a foreign registration
+ok 263 - art boundary follows the same image projection and is omitted entirely for a foreign registration
+  ---
+  duration_ms: 3.3755
+  type: 'test'
+  ...
+# Subtest: home, gallery and preview-map guide buttons navigate without authentication or room mutation
+ok 264 - home, gallery and preview-map guide buttons navigate without authentication or room mutation
+  ---
+  duration_ms: 4.5341
+  type: 'test'
+  ...
+# Subtest: production snapshot renders only server-visible positions and server intel on native map
+ok 265 - production snapshot renders only server-visible positions and server intel on native map
+  ---
+  duration_ms: 1.9828
+  type: 'test'
+  ...
+# Subtest: every presentation state points to the active uncalibrated venue artwork without changing action gates
+ok 266 - every presentation state points to the active uncalibrated venue artwork without changing action gates
+  ---
+  duration_ms: 0.2616
+  type: 'test'
+  ...
+# Subtest: packaged venue PNG and unchanged approved source match independently recorded hashes
+ok 267 - packaged venue PNG and unchanged approved source match independently recorded hashes
+  ---
+  duration_ms: 10.761
+  type: 'test'
+  ...
+# Subtest: venue runtime has explicit no-georeferencing metadata and no invented calibration
+ok 268 - venue runtime has explicit no-georeferencing metadata and no invented calibration
+  ---
+  duration_ms: 1.6518
+  type: 'test'
+  ...
+# Subtest: generated square map and packaged JPEG are independently locked without inventing calibration
+ok 269 - generated square map and packaged JPEG are independently locked without inventing calibration
+  ---
+  duration_ms: 8.779
+  type: 'test'
+  ...
+# Subtest: touch before the deferred first tour leg prevents that stale leg from starting
+ok 270 - touch before the deferred first tour leg prevents that stale leg from starting
+  ---
+  duration_ms: 2.2647
+  type: 'test'
+  ...
+# Subtest: geographic overlays share the image scene, clear on invalidation and keep normalized anchors during pan
+ok 271 - geographic overlays share the image scene, clear on invalidation and keep normalized anchors during pan
+  ---
+  duration_ms: 5.664
+  type: 'test'
+  ...
+# Subtest: calibration tap reports source image coordinates but pan and canceled touches do not create points
+ok 272 - calibration tap reports source image coordinates but pan and canceled touches do not create points
+  ---
+  duration_ms: 1.7957
+  type: 'test'
+  ...
+# Subtest: OSM authorized points share uniform art camera; disabled reference and foreign image clear overlays
+ok 273 - OSM authorized points share uniform art camera; disabled reference and foreign image clear overlays
+  ---
+  duration_ms: 2.722
+  type: 'test'
+  ...
+# Subtest: calibration coordinates account for document scroll without deforming the image
+ok 274 - calibration coordinates account for document scroll without deforming the image
+  ---
+  duration_ms: 2.2277
+  type: 'test'
+  ...
+# Subtest: art readiness supports either image/measurement order and never permits focusing an unloaded image
+ok 275 - art readiness supports either image/measurement order and never permits focusing an unloaded image
+  ---
+  duration_ms: 2.5032
+  type: 'test'
+  ...
+1..275
+# tests 275
+# suites 0
+# pass 275
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 65617.2695

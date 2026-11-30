@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer"><title>活动工作台 · 猫鼠行动</title>
+  <link rel="stylesheet" href="./style.css"><script src="./common.js" defer></script><script src="./desk.js" defer></script>
+</head>
+<body>
+  <main id="login" class="login">
+    <div class="login-card">
+      <div class="brand"><img src="./cat.png" alt="">猫鼠行动</div>
+      <h1>活动工作台</h1><p>在小程序房间的「配置」或对局的「规则」中取得工作台配对码。</p>
+      <form id="login-form"><label>一次性配对码<input id="pair" required minlength="12" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX XXXX XXXX"></label><button class="primary">进入工作台</button></form>
+      <p id="login-msg" class="notice" role="status"></p><a id="practice" href="../rehearsal/" hidden>打开本机演练房</a>
+    </div>
+  </main>
+  <div id="desk" class="shell" hidden>
+    <aside class="sidebar">
+      <div class="brand"><img src="./cat.png" alt="">猫鼠行动</div>
+      <nav aria-label="工作台导航">
+        <a href="./" data-host>返回实时地图</a>
+        <button data-tab="overview" aria-current="page">活动概览</button>
+        <button data-tab="judge">裁判与计分</button>
+        <button data-tab="reports" data-host>赛后复盘</button>
+      </nav>
+      <div class="sidebar-foot"><strong id="role"></strong><button id="logout" class="link">退出工作台</button></div>
+    </aside>
+    <main class="workspace">
+      <header class="topline"><div><span class="muted">活动房间</span> <b id="room-code" class="digits"></b></div><span id="sync" role="status" class="sync">连接中</span></header>
+      <div class="heading"><h1 id="page-title">主持人控制台</h1><button id="go-screen" data-host>投屏管理 ↗</button></div>
+      <div id="feedback" class="notice banner" role="status" hidden></div>
+      <section id="overview">
+        <div class="hero">
+          <div><div class="hero-label" id="stage-tag">当前阶段</div><h2 id="phase">等待同步</h2><p id="phase-hint"></p></div>
+          <div class="hero-clock"><span id="clock-label">阶段剩余</span><strong id="clock" class="digits">--:--</strong></div>
+        </div>
+        <div id="controls" data-host class="actions controls">
+          <button id="start" data-control="start" class="primary">开始活动</button><button id="pause" data-control="pause">暂停活动</button>
+          <button id="resume" data-control="resume" class="primary">恢复活动</button><button id="cancel" data-control="cancel" class="danger">取消本轮</button>
+        </div>
+        <div class="metrics">
+          <article><span>就绪 / 席位</span><strong id="ready" class="digits"></strong></article>
+          <article><span>已核验 / 捕鼠目标</span><strong id="progress" class="digits"></strong></article>
+          <article><span>每次有效抓捕</span><strong id="multiplier" class="digits"></strong></article>
+        </div>
+        <div class="columns">
+          <div class="stack">
+            <section class="card"><h2>成员签到</h2><div id="roster" class="roster"></div></section>
+            <section class="card" data-host><h2>场外裁判</h2><p>工作人员在小程序首页输入房间码，点「裁判报到」。审核通过即可配对电脑。</p><div id="officials"></div></section>
+          </div>
+          <div class="stack">
+            <section class="card"><h2>阵营积分</h2><div class="score-row"><div class="cat-side"><img src="./cat.png" alt=""><span>猫队</span><strong id="cat-score" class="digits">0</strong></div><div class="mouse-side"><img src="./mouse.png" alt=""><span>鼠队</span><strong id="mouse-score" class="digits">0</strong></div></div></section>
+            <section id="screen-card" class="card" data-host><h2>公开大屏</h2><p id="screen-info"></p><div class="actions"><button id="issue">生成投屏链接</button><button id="revoke" class="danger">关闭投屏</button></div><div id="screen-links" class="actions" hidden><a id="launch" class="button primary" target="_blank" rel="noopener noreferrer">打开大屏 ↗</a><button id="copy-screen">复制链接</button></div></section>
+          </div>
+        </div>
+        <section id="team-card" class="card" data-host><h2>开局配置</h2><form id="team-form" class="inline-form">
+          <label>猫队席位<input name="cats" type="number" required min="1" max="59"></label>
+          <label>鼠队席位<input name="mice" type="number" required min="1" max="59"></label>
+          <label>捕鼠目标<input name="target" type="number" required min="1" max="59"></label><button>保存配置</button>
+        </form></section>
+      </section>
+      <section id="judge" hidden>
+        <div id="judge-summary" class="strip"></div>
+        <div class="columns judge-cols">
+          <section class="card"><h2>登记裁决</h2><p>选择阵营及加减分。填 0 分可单独记录一次判定。</p>
+            <form id="ruling-form"><div class="field-row"><label>阵营<select name="team"><option value="cat">猫队</option><option value="mouse">鼠队</option></select></label><label>加减分（−20 至 20）<input type="number" name="delta" value="1" min="-20" max="20" required></label></div>
+              <label>裁决理由<textarea name="reason" maxlength="120" required placeholder="写明判定依据，留存于本轮记录"></textarea></label><button class="primary">记录裁决</button></form>
+          </section>
+          <section class="card" data-host><h2>切换本轮规则</h2><p>新规则从下一次核验起生效，已入账的积分保留。</p>
+            <form id="rule-form"><div class="field-row"><label>捕鼠目标<input name="target" type="number" min="1" max="59" required></label><label>每次抓捕得分<select name="capturePoints"><option value="1">1 分</option><option value="2">2 分</option><option value="3">3 分</option></select></label></div>
+              <label>变更理由<textarea name="reason" maxlength="120" required placeholder="说明本次现场调整的原因"></textarea></label><button>发布规则变更</button></form></section>
+        </div>
+        <section class="card"><h2>现场记录</h2><ol id="ledger" class="timeline"></ol></section>
+      </section>
+      <section id="reports" hidden>
+        <section class="card"><div class="report-tools"><label>选择已结算场次<select id="round"></select></label><div class="actions"><button id="download" disabled>导出 JSON</button><button id="print" disabled>打印报告</button></div></div><p id="report-status" role="status">等待本轮结算。</p></section>
+        <div id="report-content" hidden>
+          <section class="card"><h2 id="report-title"></h2><p id="report-dates"></p><div id="report-metrics" class="metrics"></div><p id="reconcile"></p></section>
+          <section class="card"><h2>参与成员</h2><div class="table-wrap"><table><thead><tr><th>成员</th><th>阵营</th><th>最终状态</th><th>有效抓捕</th><th>个人积分</th></tr></thead><tbody id="report-people"></tbody></table></div></section>
+          <section class="card"><h2>本轮事件与裁决</h2><ol id="report-ledger" class="timeline"></ol></section>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
