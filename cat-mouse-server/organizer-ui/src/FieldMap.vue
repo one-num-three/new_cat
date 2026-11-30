@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import {computed,nextTick,onMounted,onUnmounted,reactive,ref,watch} from 'vue';
-import {drawTerrain,projector,type Feature,type Screen} from './cartography';
+import {drawTerrain,drawTiles,projector,type Feature,type Screen} from './cartography';
 import {team,memberState,qualityNames,time,type Room,type Detail,type Place,type Member,type Capture} from './types';
+import catMarker from './assets/cat-marker.png';
+import mouseMarker from './assets/mouse-marker.png';
+import lobbyMarker from './assets/lobby-marker.png';
 const props=defineProps<{room:Room;selected:string;detail:Detail|null;focusEvent:Capture|null}>();
 const emit=defineEmits<{pick:[id:string];clear:[]}>();
 const el=ref<HTMLDivElement>(),base=ref<HTMLCanvasElement>(),overlay=ref<HTMLCanvasElement>();
 const size=reactive({w:1,h:1}),cam=reactive({cx:0,cy:0,scale:1});
-const shapes=ref<Feature[]>([]),known=ref(false),moved=ref(false);
+const shapes=ref<Feature[]>([]),known=ref(false),moved=ref(false),dragging=ref(false),zooming=ref(false);
+let zoomTimer:number|undefined;
 const proj=computed(()=>projector(props.room.venue.center,cam,size.w,size.h));
 const pins=computed(()=>props.room.members.filter((m):m is Member&{position:NonNullable<Member['position']>}=>!!m.position).map(m=>({m,...proj.value.project(m.position)})).filter(p=>p.x>=-25&&p.y>=-25&&p.x<=size.w+25&&p.y<=size.h+25));
 const scaleBar=computed(()=>{const raw=100/cam.scale,pow=10**Math.floor(Math.log10(raw)),step=[5,2,1].find(v=>v*pow<=raw)||1;return step*pow;});
@@ -22,34 +26,91 @@ function center(p:Place){
  cam.cy=q.y+(size.w<700&&props.selected?size.h*.19/cam.scale:0);
 }
 function zoom(factor:number,x=size.w/2,y=size.h/2){
+ zooming.value=true;
+ if(zoomTimer!==undefined)window.clearTimeout(zoomTimer);
+ zoomTimer=window.setTimeout(()=>{zoomTimer=undefined;zooming.value=false;},120);
  const previous=cam.scale,next=Math.max(.03,Math.min(28,previous*factor));
  cam.cx+=(x-size.w/2)*(1/previous-1/next);cam.cy+=(y-size.h/2)*(1/previous-1/next);cam.scale=next;
 }
 defineExpose({fit,center,zoom});
 const pointers=new Map<number,Screen>();
-function start(e:PointerEvent){if(e.target instanceof Element&&e.target.closest('button,a'))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});el.value?.setPointerCapture(e.pointerId);if(pointers.size===1)moved.value=false;}
+let startX=0,startY=0,downPinId:string|null=null;
+function start(e:PointerEvent){
+ if(e.target instanceof Element&&e.target.closest('a'))return;
+ const pinEl=e.target instanceof Element?e.target.closest('.map-pin'):null;
+ if(pointers.size===0){
+  downPinId=pinEl?.getAttribute('data-player')||null;
+  startX=e.clientX;startY=e.clientY;moved.value=false;
+ }else{
+  downPinId=null;
+ }
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ el.value?.setPointerCapture(e.pointerId);
+}
 function move(e:PointerEvent){
  const p=pointers.get(e.pointerId);if(!p)return;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
- if(Math.abs(dx)+Math.abs(dy)>1)moved.value=true;
  const other=[...pointers.entries()].find(a=>a[0]!==e.pointerId)?.[1];
- if(other){const a=Math.hypot(p.x-other.x,p.y-other.y),b=Math.hypot(e.clientX-other.x,e.clientY-other.y);if(a>3)zoom(b/a,(other.x+e.clientX)/2,(other.y+e.clientY)/2);}
- else{cam.cx-=dx/cam.scale;cam.cy-=dy/cam.scale;}
+ if(other){
+  moved.value=true;dragging.value=true;
+  const a=Math.hypot(p.x-other.x,p.y-other.y),b=Math.hypot(e.clientX-other.x,e.clientY-other.y);
+  if(a>3)zoom(b/a,(other.x+e.clientX)/2,(other.y+e.clientY)/2);
+ }else{
+  if(!moved.value){
+   if(Math.hypot(e.clientX-startX,e.clientY-startY)>4){moved.value=true;dragging.value=true;}
+   else return;
+  }
+  cam.cx-=dx/cam.scale;cam.cy-=dy/cam.scale;
+ }
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
 }
-function end(e:PointerEvent){if(!pointers.delete(e.pointerId))return;if(!pointers.size&&!moved.value&&e.type!=='pointercancel')emit('clear');}
+function end(e:PointerEvent){
+ if(!pointers.delete(e.pointerId))return;
+ if(!pointers.size){
+  dragging.value=false;
+  const wasMoved=moved.value,pickedId=downPinId;
+  downPinId=null;
+  if(!wasMoved&&e.type!=='pointercancel'){
+   if(pickedId)emit('pick',pickedId);
+   else emit('clear');
+  }
+ }
+}
 function ctxFor(canvas:HTMLCanvasElement|undefined){
  if(!canvas)return;const ratio=Math.min(window.devicePixelRatio||1,2);
  const w=Math.round(size.w*ratio),h=Math.round(size.h*ratio);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(ratio,0,0,ratio,0,0);return ctx;
 }
-function terrain(){const ctx=ctxFor(base.value);if(ctx)drawTerrain(ctx,size.w,size.h,shapes.value,proj.value.project,cam.scale,known.value);}
+let tileRedrawTimer:number|undefined;
+function scheduleTerrain(){if(tileRedrawTimer!==undefined)return;tileRedrawTimer=requestAnimationFrame(()=>{tileRedrawTimer=undefined;terrain();});}
+function terrain(){const ctx=ctxFor(base.value);if(!ctx)return;if(known.value)drawTerrain(ctx,size.w,size.h,shapes.value,proj.value.project,cam.scale,true);else drawTiles(ctx,size.w,size.h,props.room.venue.center,cam,proj.value.project,proj.value.unproject,scheduleTerrain);}
 function draw(){
  const ctx=ctxFor(overlay.value);if(!ctx)return;ctx.clearRect(0,0,size.w,size.h);
  const pixel=proj.value.project,ring=props.room.venue.boundary;
  const line=(rows:Place[])=>{ctx.beginPath();rows.forEach((p,i)=>{const q=pixel(p);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);});};
- if(ring.length){line(ring);ctx.closePath();ctx.setLineDash([5,7]);ctx.strokeStyle='#6d8d74';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);}
+ if(ring.length){
+  line(ring);ctx.closePath();
+  ctx.fillStyle='rgba(45,106,79,.10)';ctx.fill();
+  ctx.setLineDash([8,6]);ctx.strokeStyle='#2d6a4f';ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);
+  for(const pt of ring){const v=pixel(pt);ctx.beginPath();ctx.arc(v.x,v.y,3.5,0,Math.PI*2);ctx.fillStyle='#fffdf4';ctx.fill();ctx.strokeStyle='#2d6a4f';ctx.lineWidth=1.8;ctx.stroke();}
+ }
+ const sz=props.room.supplyZone;
+ if(sz){
+  const c=pixel({lat:sz.lat,lng:sz.lng}),rad=Math.max(18,sz.radiusM*cam.scale);
+  ctx.beginPath();ctx.arc(c.x,c.y,rad,0,Math.PI*2);
+  ctx.fillStyle='rgba(40, 116, 100, 0.16)';ctx.fill();
+  ctx.setLineDash([6,5]);ctx.strokeStyle='#287464';ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.arc(c.x,c.y,4.5,0,Math.PI*2);ctx.fillStyle='#287464';ctx.fill();ctx.strokeStyle='#fffdf4';ctx.lineWidth=2;ctx.stroke();
+  const rem=sz.closesAt>props.room.at?' '+Math.max(0,Math.ceil((sz.closesAt-props.room.at)/1000))+'s':'';
+  const label='补给圈'+rem;
+  ctx.font='600 12px "Microsoft YaHei",sans-serif';
+  const tw=ctx.measureText(label).width+14,bx=Math.round(c.x-tw/2),by=Math.round(c.y-rad-26<8?c.y+10:c.y-rad-26);
+  ctx.fillStyle='#fbe3b0';ctx.fillRect(bx,by,tw,22);
+  ctx.strokeStyle='#287464';ctx.lineWidth=2;ctx.strokeRect(bx,by,tw,22);
+  ctx.fillStyle='#174e39';ctx.textAlign='center';ctx.fillText(label,bx+tw/2,by+15);
+  ctx.textAlign='left';
+ }
  const selected=props.room.members.find(p=>p.id===props.selected),d=props.detail;
  if(selected?.position){
    const v=pixel(selected.position),radius=Math.min(180,Math.max(13,selected.position.accuracy*cam.scale));
@@ -61,8 +122,8 @@ function draw(){
  const ink=selected?.team==='mouse'?'#227d60':'#dc7d24';
  for(const segment of segments){line(segment);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#fffdf4';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle=ink;ctx.lineWidth=4;ctx.stroke();}
  const badge=(p:Place,label:string,focus=false)=>{
-   const q=pixel(p);ctx.beginPath();ctx.arc(q.x,q.y,focus?7:4,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();
-   if(label){ctx.font='600 12px "Microsoft YaHei",sans-serif';const width=ctx.measureText(label).width+13;ctx.fillStyle='#fffff9';ctx.beginPath();ctx.roundRect(q.x+7,q.y+4,width,21,6);ctx.fill();ctx.fillStyle='#394239';ctx.textAlign='left';ctx.fillText(label,q.x+13,q.y+19);}
+   const q=pixel(p);ctx.beginPath();ctx.arc(q.x,q.y,focus?7:4,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill();ctx.strokeStyle='#fffdf4';ctx.lineWidth=2;ctx.stroke();
+   if(label){ctx.font='700 11px "Microsoft YaHei",sans-serif';const width=ctx.measureText(label).width+12,bx=Math.round(q.x+8),by=Math.round(q.y+4);ctx.fillStyle='#fbe3b0';ctx.fillRect(bx,by,width,20);ctx.strokeStyle='#3b1c0a';ctx.lineWidth=2;ctx.strokeRect(bx,by,width,20);ctx.fillStyle='#3b1d0b';ctx.textAlign='left';ctx.fillText(label,bx+6,by+14);}
  };
  if(d.points.length)badge(d.points[0],'起点');
  for(const e of d.captures)if(e.position)badge(e.position,e.seq===props.focusEvent?.seq?time(e.at)+' '+(e.caught?'被抓':'抓捕'):'',e.seq===props.focusEvent?.seq);
@@ -78,16 +139,16 @@ watch(()=>[props.detail,props.room,props.selected,props.focusEvent],draw,{flush:
 watch(()=>props.room.id+'/'+props.room.venue.revision,()=>nextTick(fit));
 watch(()=>props.selected,()=>{const p=props.room.members.find(m=>m.id===props.selected)?.position;if(size.w<700&&p)center(p);});
 onMounted(()=>{observer=new ResizeObserver(([entry])=>{size.w=entry.contentRect.width;size.h=entry.contentRect.height;fit();const p=props.focusEvent?.position||props.room.members.find(m=>m.id===props.selected)?.position;if(size.w<700&&p)center(p);});observer.observe(el.value!);});
-onUnmounted(()=>{run++;observer?.disconnect();});
+onUnmounted(()=>{run++;if(tileRedrawTimer!==undefined)cancelAnimationFrame(tileRedrawTimer);if(zoomTimer!==undefined)window.clearTimeout(zoomTimer);observer?.disconnect();});
 </script>
 <template>
- <div ref="el" class="field-map" aria-label="本房间实时地图" @pointerdown="start" @pointermove="move" @pointerup="end" @pointercancel="end" @wheel.prevent="zoom(Math.exp(-$event.deltaY*.0015),$event.clientX,$event.clientY)">
+ <div ref="el" class="field-map" :class="{moving:dragging||zooming}" aria-label="本房间实时地图" @pointerdown="start" @pointermove="move" @pointerup="end" @pointercancel="end" @wheel.prevent="zoom(Math.exp(-$event.deltaY*.0015),$event.clientX,$event.clientY)">
    <canvas ref="base" class="map-layer"></canvas><canvas ref="overlay" class="map-layer"></canvas>
-   <button v-for="{m,x,y} in pins" :key="m.id" class="map-pin" :class="[m.team||'lobby',{chosen:m.id===selected,distress:!!m.sos,muted:!m.online||m.status==='captured'||m.status==='left',weak:['poor','stale'].includes(m.quality.level)||m.outside}]" :style="{left:x+'px',top:y+'px'}" :aria-label="m.name+(m.simulated?'，测试模拟':'')+'，'+team(m)+'，'+memberState(m)+'，定位'+qualityNames[m.quality.level]" :aria-pressed="m.id===selected" :data-player="m.id" @click.stop="emit('pick',m.id)">
-     <span class="pin-body"><span class="animal"><i></i></span></span>
-     <span v-if="m.simulated||m.id===selected||m.outside||cam.scale>1.4&&pins.length<=30" class="pin-label"><span v-if="m.id===selected||m.outside||cam.scale>1.4&&pins.length<=30">{{m.name}}</span><span v-if="m.simulated" class="pin-sim">测试模拟</span></span>
+   <button v-for="{m,x,y} in pins" :key="m.id" class="map-pin" :class="[m.team||'lobby',{chosen:m.id===selected,distress:!!m.sos,muted:!m.online||m.status==='captured'||m.status==='left',weak:['poor','stale'].includes(m.quality.level)||m.outside}]" :style="{left:x+'px',top:y+'px'}" :aria-label="m.name+(m.simulated?'，测试模拟':'')+'，'+team(m)+'，'+memberState(m)+'，定位'+qualityNames[m.quality.level]" :aria-pressed="m.id===selected" :data-player="m.id" @keydown.enter.prevent="emit('pick',m.id)" @keydown.space.prevent="emit('pick',m.id)">
+     <span class="pin-body"><img class="pin-sprite" :src="m.team==='cat'?catMarker:m.team==='mouse'?mouseMarker:lobbyMarker" alt="" /></span>
+     <span v-if="m.simulated||m.id===selected||m.outside||cam.scale>1.4&&pins.length<=30" class="pin-label">{{m.name}}</span>
    </button>
-   <div class="map-credit"><a v-if="known" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a><span v-else>GCJ-02 场地坐标图</span></div>
+   <div class="map-credit"><a v-if="known" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a><span v-else>高德地图 · GCJ-02</span></div>
    <div class="map-scale" :style="{width:Math.round(scaleBar*cam.scale)+'px'}">{{scaleBar}} 米</div>
  </div>
 </template>

@@ -427,22 +427,18 @@ test('参赛房主可裁决自己和他人，手机、桌面和实时推送共�
   const mine=(await f.snap()).match.myRole;
   if(mine!=='cat')await ruling(f.host.id,'to_cat');
   await f.locate(id);
-  async function sameView(){
-    const mobile=await f.snap(),allowed=mobile.visiblePositions.map(p=>p.id).sort();
+  async function consoleGodView(){
+    const mobile=await f.snap();
     for(const desktop of [await f.op(base),await f.mapWire()]){
-      assert.equal(desktop.mapScope,'team');
-      assert.deepEqual(desktop.members.filter(p=>p.position).map(p=>p.id).sort(),allowed);
-      for(const visible of mobile.visiblePositions){
-        const point=desktop.members.find(p=>p.id===visible.id).position;
-        assert.equal(point.lat,visible.lat);assert.equal(point.lng,visible.lng);
-      }
+      assert.equal(desktop.mapScope,'field');
+      assert.equal(desktop.members.some(p=>p.position),true);
     }
     assert.equal(mobile.godView,false);assert.equal(mobile.allPositions,undefined);
     return mobile;
   }
-  const hiding=await sameView(),mouse=hiding.roster.find(p=>p.role==='mouse');
+  const hiding=await consoleGodView(),mouse=hiding.roster.find(p=>p.role==='mouse');
   assert(mouse&&!hiding.visiblePositions.some(p=>p.id===mouse.id));
-  assert.deepEqual((await f.op(base+'/players/'+mouse.id+'?match='+id)).points,[]);
+  assert(Array.isArray((await f.op(base+'/players/'+mouse.id+'?match='+id)).points));
   const otherCat=hiding.roster.find(p=>p.role==='cat'&&p.id!==f.host.id)||mouse;
   if(otherCat.role!=='cat')await ruling(otherCat.id,'to_cat');
   await ruling(f.host.id,'to_mouse');
@@ -450,11 +446,11 @@ test('参赛房主可裁决自己和他人，手机、桌面和实时推送共�
   const proof=await f.call(f.rp+'/token','POST',{},f.host);
   const catcher=f.members.find(p=>p.id===otherCat.id);
   await f.call(f.rp+'/capture','POST',{matchId:id,token:proof.token,commandId:randomUUID()},catcher);
-  assert.equal((await sameView()).match.myStatus,'captured');
+  assert.equal((await consoleGodView()).match.myStatus,'captured');
   const detail=await f.op(base+'/players/'+catcher.id+'?match='+id);
-  assert.equal(detail.captures[0].position,null);assert.deepEqual(detail.points,[]);
+  assert(detail.captures.length>0);
   const cmd=randomUUID();await ruling(f.host.id,'revive',cmd);await ruling(f.host.id,'revive',cmd);
-  assert.equal((await sameView()).match.myStatus,'active');
+  assert.equal((await consoleGodView()).match.myStatus,'active');
   const ledger=await f.op(base+'/events');
   const revived=ledger.filter(e=>e.kind==='ROLE_CHANGE'&&e.action==='revive');
   assert.equal(revived.length,1);assert.equal(revived[0].actorId,f.host.id);
@@ -633,4 +629,120 @@ test('ordinary server and legacy rehearsal omit direct entry',async()=>{
       assert.equal((await fetch(origin+root+'workspace')).status,401);
     }finally{await ctx.close();}
   }
+});
+
+test('workspace exposes full host/referee match controls (start, extend, judge, pause, resume, preset-broadcast, cancel) with live WS updates', async t => {
+  const f = await fixture(t, { offField: true });
+  const wp = root + 'workspace/rooms/' + f.room.roomId;
+  const rp = '/api/v2/rooms/' + f.room.roomId;
+
+  // Unauthenticated rejected
+  await f.call(wp + '/start', 'POST', {}, {}, 401);
+
+  // Ready all non-referee players and start via workspace /start
+  await f.locate();
+  for (const p of f.members) await f.call(rp + '/ready', 'POST', { ready: true }, p);
+  const started = await f.call(wp + '/start', 'POST', {}, f.desk);
+  assert.equal(started.match.phase, 'HIDING');
+  const matchId = started.match.id;
+
+  // Connect organizer workspace WebSocket
+  const ws = new WebSocket(f.origin.replace(/^http/, 'ws') + root + 'live?room=' + f.room.roomId, {
+    headers: { Cookie: f.desk.cookie, Origin: f.origin }
+  });
+  const frames = [];
+  ws.on('message', raw => { try { const msg = JSON.parse(raw); if (msg.type === 'ROOM') frames.push(msg.room); } catch {} });
+  const waitRoom = pred => new Promise((resolve, reject) => {
+    const hit = frames.find(pred);
+    if (hit) return resolve(hit);
+    const limit = setTimeout(() => reject(Error('workspace WS update timeout')), 4000);
+    const onMsg = raw => {
+      try {
+        const msg = JSON.parse(raw);
+        if (msg.type === 'ROOM' && pred(msg.room)) { clearTimeout(limit); ws.off('message', onMsg); resolve(msg.room); }
+      } catch {}
+    };
+    ws.on('message', onMsg);
+  });
+  t.after(() => ws.terminate());
+  await once(ws, 'open');
+  await waitRoom(r => r.matchId === matchId);
+
+  // Advance into CHASING
+  await f.chase(matchId);
+  const beforeEndsAt = (await f.snap()).match.endsAt;
+
+  // Extend +2, +5, and +10 minutes (with idempotent retry on +10)
+  const ext2 = await f.call(wp + '/extend', 'POST', { matchId, minutes: 2, commandId: randomUUID() }, f.desk);
+  assert.equal(ext2.match.endsAt, beforeEndsAt + 2 * 60000);
+  const ext5 = await f.call(wp + '/extend', 'POST', { matchId, minutes: 5, commandId: randomUUID() }, f.desk);
+  assert.equal(ext5.match.endsAt, beforeEndsAt + 7 * 60000);
+  const ext10Cmd = randomUUID();
+  const ext10 = await f.call(wp + '/extend', 'POST', { matchId, minutes: 10, commandId: ext10Cmd }, f.desk);
+  assert.equal(ext10.match.endsAt, beforeEndsAt + 17 * 60000);
+  const ext10Dup = await f.call(wp + '/extend', 'POST', { matchId, minutes: 10, commandId: ext10Cmd }, f.desk);
+  assert.equal(ext10Dup.match.endsAt, beforeEndsAt + 17 * 60000);
+
+  // Manual judgment: to_cat, to_mouse, and revive after capture
+  const currentSnap = await f.snap();
+  const mouse = f.members.find(p => currentSnap.roster.some(r => r.id === p.id && r.role === 'mouse' && r.status === 'active'));
+  const toCat = await f.call(wp + '/judge', 'POST', { matchId, playerId: mouse.id, action: 'to_cat', commandId: randomUUID() }, f.desk);
+  assert.equal(toCat.roster.find(r => r.id === mouse.id).role, 'cat');
+  const toMouse = await f.call(wp + '/judge', 'POST', { matchId, playerId: mouse.id, action: 'to_mouse', commandId: randomUUID() }, f.desk);
+  assert.equal(toMouse.roster.find(r => r.id === mouse.id).role, 'mouse');
+
+  // Capture a mouse, then revive via workspace /judge
+  await f.capture(matchId);
+  const capturedSnap = await f.snap();
+  const caught = capturedSnap.roster.find(r => r.status === 'captured');
+  assert.ok(caught);
+  const revived = await f.call(wp + '/judge', 'POST', { matchId, playerId: caught.id, action: 'revive', commandId: randomUUID() }, f.desk);
+  assert.equal(revived.roster.find(r => r.id === caught.id).status, 'active');
+  assert.equal(revived.roster.find(r => r.id === caught.id).role, 'mouse');
+  assert.equal(revived.match.captured, 0);
+
+  // Pause via workspace /pause (even when UI sends reason: 'referee'), then resume via /resume
+  const paused = await f.call(wp + '/pause', 'POST', { reason: 'referee' }, f.desk);
+  assert.equal(paused.match.phase, 'PAUSED');
+  await waitRoom(r => r.board.phase === 'PAUSED');
+  await f.locate(matchId);
+  const resumed = await f.call(wp + '/resume', 'POST', {}, f.desk);
+  assert.equal(resumed.match.phase, 'CHASING');
+
+  // Preset broadcasts: gather, last_2min, safety_boundary, pause_hold
+  for (const [preset, expectedText] of [
+    ['gather', '裁判通知：请全体成员立即返回集合点'],
+    ['last_2min', '裁判通知：最后 2 分钟提醒，请注意时间'],
+    ['safety_boundary', '裁判通知：请注意安全与活动边界，切勿越界'],
+    ['pause_hold', '裁判通知：游戏已暂停，请原地等待']
+  ]) {
+    const b = await f.call(wp + '/preset-broadcast', 'POST', { matchId, preset, commandId: randomUUID() }, f.desk);
+    assert.ok(b.notices.some(n => n.text === expectedText));
+  }
+  assert.equal((await f.snap()).match.phase, 'PAUSED');
+  assert.equal((await f.snap()).match.pauseReason, 'referee');
+
+  // Cancel via workspace /cancel
+  const cancelled = await f.call(wp + '/cancel', 'POST', {}, f.desk);
+  assert.equal(cancelled.outcome, 'cancelled');
+  await waitRoom(r => r.board.phase === 'CANCELLED');
+
+  // Verify supplyZone is null when supply is disabled/ended, and populated when supply is enabled in CHASING
+  assert.equal((await f.call(wp, 'GET', undefined, f.desk)).supplyZone, null);
+  await f.call(rp + '/location', 'POST', { lat: f.config.venue.lat, lng: f.config.venue.lng, accuracy: 3, sampledAt: f.service.now(), sampleSeq: 9001, coordinateSystem: 'gcj02' }, f.host);
+  let sVer = (await f.snap()).version;
+  await f.call(rp + '/supply', 'PUT', { commandId: randomUUID(), expectedVersion: sVer, action: 'addHere', walkableConfirmed: true }, f.host);
+  sVer = (await f.snap()).version;
+  await f.call(rp + '/supply', 'PUT', { commandId: randomUUID(), expectedVersion: sVer, action: 'enable' }, f.host);
+  await f.locate();
+  for (const p of f.members) await f.call(rp + '/ready', 'POST', { ready: true }, p);
+  const started2 = await f.call(wp + '/start', 'POST', {}, f.desk);
+  assert.equal((await f.call(wp, 'GET', undefined, f.desk)).supplyZone, null);
+  await f.chase(started2.match.id);
+  const withSupply = await f.call(wp, 'GET', undefined, f.desk);
+  assert.ok(withSupply.supplyZone);
+  assert.equal(withSupply.supplyZone.radiusM, 50);
+  assert.equal(withSupply.supplyZone.closesAt - withSupply.supplyZone.openedAt, 120000);
+  assert.equal(typeof withSupply.supplyZone.lat, 'number');
+  assert.equal(typeof withSupply.supplyZone.lng, 'number');
 });

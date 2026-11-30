@@ -106,7 +106,7 @@
 .settingsCard{padding:8px 10px;gap:7px}
 .supplySettings{gap:9px}
 .supplySwitchRow,.siteDisclosure,.siteRow{display:flex;align-items:center;gap:10px}
-.supplyEmblem{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none;background:#d7ead4;border:2px solid #6b8b65}
+.supplyEmblem{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none;background:#d4ebba;border:2px solid #2c6122;box-shadow:inset 0 2px 0 #ecf7df,0 2px 0 #9bc97b}
 .supplySwitchLabel{flex:1;min-width:0}
 .supplyTitle,.supplyState{display:block;line-height:1.4}
 .supplyState{display:flex;flex-wrap:wrap;column-gap:.4em}
@@ -115,16 +115,16 @@
 .fontLarge .supplyModeLabel::before{content:none}
 .supplyTitle{font-size:calc(18px * var(--font-scale,1));font-weight:700}
 .supplyState,.supplyFeedback{color:#295e4e;font-size:calc(13px * var(--font-scale,1))}
-.supplyToggle{flex:none;min-height:44px;display:flex;align-items:center}
-.siteDisclosure{box-sizing:border-box;width:100%!important;min-height:44px;text-align:left;margin:0;padding:6px 0;color:inherit;background:transparent;border:0;border-top:1px solid #b7a47d;border-radius:0;font:inherit}
+.supplyToggleBtn{flex:none;min-height:36px!important;min-width:74px;padding:4px 10px;gap:4px}
+.siteDisclosure{box-sizing:border-box;width:100%!important;min-height:42px;text-align:left;margin:2px 0 0;padding:6px 10px;color:#3b1d0b;background:#fff3d6;border:2px solid #b58447;border-radius:0;box-shadow:inset 0 2px 0 #fff9e8,0 2px 0 #e2be7b;font:inherit}
 .siteDisclosure::after{border:0}
 .siteDisclosure text{flex:1;min-width:0;font-size:calc(14px * var(--font-scale,1));line-height:1.4}
 .sitePanel,.settingsErrorBox{display:flex;flex-direction:column;gap:6px}
 .siteRow{justify-content:space-between}
-.supplySettings button.sdvBtn{margin:0;min-height:44px;white-space:normal}
+.supplySettings button.sdvBtn{margin:0;min-height:36px;white-space:normal}
 .siteAdd{width:100%}
-.sdvNight .supplyEmblem{background:#283e3b;border-color:#678982}
-.sdvNight .siteDisclosure{border-top-color:#776e5c}
+.sdvNight .supplyEmblem{background:#283e3b;border-color:#678982;box-shadow:none}
+.sdvNight .siteDisclosure{background:#4d3826;border-color:#a36a35;box-shadow:none;color:#faecd0}
 .sdvNight .supplyState,.sdvNight .supplyFeedback{color:#b2d9c6}
 .settingsScreen.sdvNight .supplyTitle,.settingsScreen.sdvNight .sdvIconTitle{color:#ece0cb}
 .settingsScreen.sdvNight .settingsCopy,.settingsScreen.sdvNight .siteDisclosure{color:#d5c8b2}
@@ -132,7 +132,8 @@
 .settingsScreen.sdvNight.sdvDeepNight .settingsSwitch{background:#1b2c1a;border-color:#446e42;box-shadow:none}
 .settingsScreen.sdvNight.sdvDeepNight .switchMain{color:#9be889}
 .settingsScreen.sdvNight.sdvDeepNight .switchSub{color:#8f8474}
-.settingsScreen.sdvNight.sdvDeepNight .supplyEmblem{background:#192826;border-color:#476963}
+.settingsScreen.sdvNight.sdvDeepNight .supplyEmblem{background:#192826;border-color:#476963;box-shadow:none}
+.settingsScreen.sdvNight.sdvDeepNight .siteDisclosure{background:#1d1814;border-color:#4a392a;box-shadow:none;color:#cfc3af}
 .settingsScreen.sdvNight.sdvDeepNight .supplyTitle,.settingsScreen.sdvNight.sdvDeepNight .sdvIconTitle{color:#cfc3af}
 .settingsScreen.sdvNight.sdvDeepNight .settingsCopy,.settingsScreen.sdvNight.sdvDeepNight .siteDisclosure{color:#b0a491}
 .settingsScreen.sdvNight.sdvDeepNight .settingsNote{color:#8f8474}

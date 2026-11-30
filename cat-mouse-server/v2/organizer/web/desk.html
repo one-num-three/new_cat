@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer"><title>活动工作台 · 猫鼠行动</title>
-  <link rel="stylesheet" href="./style.css"><script src="./common.js" defer></script><script src="./desk.js" defer></script>
+  <link rel="stylesheet" href="./organizer.css"><script src="./common.js" defer></script><script src="./desk.js" defer></script>
 </head>
 <body>
   <main id="login" class="login">
@@ -15,16 +15,21 @@
     </div>
   </main>
   <div id="desk" class="shell" hidden>
-    <aside class="sidebar">
-      <div class="brand"><img src="./cat.png" alt="">猫鼠行动</div>
-      <nav aria-label="工作台导航">
-        <a href="./" data-host>返回实时地图</a>
-        <button data-tab="overview" aria-current="page">活动概览</button>
-        <button data-tab="judge">裁判与计分</button>
-        <button data-tab="reports" data-host>赛后复盘</button>
-      </nav>
-      <div class="sidebar-foot"><strong id="role"></strong><button id="logout" class="link">退出工作台</button></div>
-    </aside>
+    <header class="desk-header">
+      <div class="desk-header-left">
+        <div class="brand desk-brand"><img src="./cat.png" alt="">猫鼠行动</div>
+        <a class="sdv-btn sdv-btn-amber desk-back" href="./" data-host>← 返回实时地图</a>
+        <nav class="desk-tabs" aria-label="工作台导航">
+          <button data-tab="overview" aria-current="page">活动概览</button>
+          <button data-tab="judge">裁判与计分</button>
+          <button data-tab="reports" data-host>赛后复盘</button>
+        </nav>
+      </div>
+      <div class="desk-header-right">
+        <strong id="role" class="desk-role-badge"></strong>
+        <button id="logout" class="sdv-btn sdv-btn-red desk-logout">退出工作台</button>
+      </div>
+    </header>
     <main class="workspace">
       <header class="topline"><div><span class="muted">活动房间</span> <b id="room-code" class="digits"></b></div><span id="sync" role="status" class="sync">连接中</span></header>
       <div class="heading"><h1 id="page-title">主持人控制台</h1><button id="go-screen" data-host>投屏管理 ↗</button></div>
@@ -37,6 +42,7 @@
         <div id="controls" data-host class="actions controls">
           <button id="start" data-control="start" class="primary">开始活动</button><button id="pause" data-control="pause">暂停活动</button>
           <button id="resume" data-control="resume" class="primary">恢复活动</button><button id="cancel" data-control="cancel" class="danger">取消本轮</button>
+          <button id="add-simulated" hidden>添加模拟玩家</button>
         </div>
         <div class="metrics">
           <article><span>就绪 / 席位</span><strong id="ready" class="digits"></strong></article>

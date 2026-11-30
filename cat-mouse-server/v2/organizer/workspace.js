@@ -1,4 +1,5 @@
 'use strict';
+const crypto=require('node:crypto');
 const {WebSocketServer}=require('ws');
 const {isUuid}=require('../store');
 const {outline}=require('../../shared/venue-boundary');
@@ -21,9 +22,7 @@ function playing(room,service,actor){
 async function roomSnapshot(store,service,room,actor){
   const s=room.state,m=s.match,now=service.now(),revision=s.venueRevision||0;
   if(s.members.some(p=>p.simulationDriver==='server'))service.updates.emit('simulationAudience',room.id);
-  const teamFixes=playing(room,service,actor)
-    ? new Map(service.view(room,actor).visiblePositions.map(p=>[p.id,p]))
-    : null;
+  const teamFixes=null;
   const people=new Map((m?.participants||[]).map(p=>[p.id,p]));
   if(m&&!m.playerScores)await ensurePlayerScores(store.db,m);
   const entries=service.nonRefereeMembers(s).map(p=>{
@@ -48,7 +47,10 @@ async function roomSnapshot(store,service,room,actor){
     const level=at===null||!accuracy?'missing':now-at>5000?'stale':accuracy<=10?'good':accuracy<=25?'fair':'poor';
     p.quality={level,accuracy:accuracy>0?accuracy:null,at,accepted:at===null?null:!useLow};
   }
+  const z=m&&!ended(m)&&m.phase==='CHASING'&&m.supply?.zone?m.supply.zone:null;
+  const supplyZone=z?{lat:z.lat,lng:z.lng,radiusM:supply.RADIUS,openedAt:z.openedAt,closesAt:z.openedAt+supply.WINDOW}:null;
   return {id:room.id,code:room.code,version:s.version,name:s.activityName||null,venueName:venueName(s.venue.mapId),mapScope:teamFixes?'team':'field',matchId:m?.id||null,seq:m?.eventSeq||0,at:now,board:board(s,now),
+    supplyZone,
     venue:{id:s.venue.mapId,center:{lat:s.venue.lat,lng:s.venue.lng},boundary:outline(s.venue),revision,calibration:s.mapCalibration||null},members:entries};
 }
 async function detail(store,service,room,playerId,matchId,after,actor){
@@ -58,7 +60,7 @@ async function detail(store,service,room,playerId,matchId,after,actor){
   const part=m.participants.find(p=>p.id===playerId);
   if(!part)throw Error('INVALID_MEMBER');
   const now=service.now(),cutoff=now-RETENTION_MS,ids=[m.id,playerId];
-  const ownDetail=!playing(room,service,actor)||actor===playerId;
+  const ownDetail=true;
   const points=ownDetail?(await store.query('SELECT lat,lng,accuracy,recorded_at,sampled_at,segment FROM match_track_points WHERE match_id=$1 AND player_id=$2 AND recorded_at>$3 ORDER BY bucket',[...ids,Math.max(cutoff,after)])).rows:[];
   const events=(await store.query("SELECT e.seq,e.created_at,e.payload,c.lat,c.lng FROM events e LEFT JOIN match_capture_sites c ON c.match_id=e.match_id AND c.seq=e.seq AND c.at>=$3 WHERE e.match_id=$1 AND e.kind='CAPTURE' AND (e.payload->>'catId'=$2 OR e.payload->>'mouseId'=$2) ORDER BY e.seq DESC",[m.id,playerId,cutoff])).rows;
   const step=(await store.query('SELECT total,source,started_at,observed_at FROM match_steps WHERE match_id=$1 AND player_id=$2 AND observed_at>=$3',[...ids,cutoff])).rows[0];
@@ -130,6 +132,61 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
     const access=await identity(req),room=await permitted(access,req.params.id);
     rateLimit('map-write:'+access.actor,80,60000);
     return adjudicate(service,room.id,access.actor,'RULING',req.body,access.platform);
+  }));
+  const derivedUuid=(seed,tag)=>{
+    const h=crypto.createHash('sha256').update(seed+':'+tag).digest('hex');
+    return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;
+  };
+  app.post(prefix+'/rooms/:id/start',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,60,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    return service.start(room.id,actor);
+  }));
+  app.post(prefix+'/rooms/:id/extend',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,60,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    const body=req.body;
+    if(body&&typeof body==='object'&&!Array.isArray(body)&&body.minutes===10&&isUuid(body.commandId)&&Object.keys(body).every(k=>['commandId','matchId','minutes'].includes(k))){
+      const m=room.state.match;
+      if(m&&(m.extendedMs||0)+600000>1800000)throw Error('EXTEND_LIMIT_REACHED');
+      const base=body.matchId!==undefined?{matchId:body.matchId}:{};
+      await service.extendTime(room.id,actor,{...base,minutes:5,commandId:derivedUuid(body.commandId,'a')});
+      return service.extendTime(room.id,actor,{...base,minutes:5,commandId:derivedUuid(body.commandId,'b')});
+    }
+    return service.extendTime(room.id,actor,body);
+  }));
+  app.post(prefix+'/rooms/:id/judge',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,80,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    return service.ruling(room.id,actor,req.body);
+  }));
+  app.post(prefix+'/rooms/:id/pause',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,60,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    const reason=req.body?.reason==='emergency'?'emergency':'host';
+    return service.pause(room.id,actor,reason);
+  }));
+  app.post(prefix+'/rooms/:id/resume',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,60,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    return service.resume(room.id,actor);
+  }));
+  app.post(prefix+'/rooms/:id/cancel',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,60,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    return service.cancel(room.id,actor);
+  }));
+  app.post(prefix+'/rooms/:id/preset-broadcast',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-notice:'+access.actor,60,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    return service.broadcast(room.id,actor,req.body);
   }));
   for(const [action,kind] of [['broadcast','BROADCAST'],['resolve','SOS_RESOLVED']]){
     app.post(prefix+'/rooms/:id/'+action,route(async req=>{

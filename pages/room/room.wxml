@@ -83,13 +83,13 @@
           </view>
           <text class="sdvBadge {{venue?'sdvBadgeGreen':'sdvBadgeGray'}}">{{venue?'已定':'待设'}}</text>
         </view>
-        <picker class="venueDropdown" range="{{venueOptions}}" range-key="label" value="{{venueMapIndex}}" bindchange="selectVenueMap" disabled="{{loading}}">
+        <view class="venueDropdown" hover-class="sdvPressed" bindtap="openVenueMapSheet" aria-label="选择场地地图">
           <view class="venueDropInner">
             <map-icon kind="map" size="16" tone="ink" />
             <text class="venueDropValue">{{venueName}}</text>
             <text class="venueDropArrow" aria-hidden="true">▾</text>
           </view>
-        </picker>
+        </view>
         <view class="venuePreviewRow">
           <view class="venueState">
             <view class="locationPinBadge {{venue?'confirmed':''}}" aria-hidden="true"><map-icon kind="pin" size="15" tone="{{venue?'light':'ink'}}" /></view>
@@ -217,10 +217,10 @@
           </view>
         </view>
 
-        <view class="ruleMetricsGrid">
-          <view class="sdvPaperCard ruleMetricTile {{owner?'ruleMetricTileTap':''}}" hover-class="sdvPressed" bindtap="onTapTeamSummary" aria-label="{{owner?'调整人数与阵营配比':'查看阵营配比'}}">
+        <view class="ruleMetricsGrid {{supplySupported?'':'ruleMetricsTwo'}}">
+          <view class="sdvPaperCard ruleMetricTile {{owner?'ruleMetricTileTap':''}}" hover-class="sdvPressed" bindtap="onTapTeamSummary" aria-label="{{owner?'调整人数、阵营与捕鼠目标':'人数、阵营与捕鼠目标'}}">
             <view class="ruleMetricHead">
-              <text class="ruleMetricLabel">阵营配比</text>
+              <text class="ruleMetricLabel">人数与目标</text>
               <map-icon wx:if="{{owner}}" kind="edit" size="11" tone="amber" />
             </view>
             <view class="ruleMetricBody">
@@ -228,17 +228,8 @@
               <text class="ruleMetricNum">{{catsCount}}</text>
               <image class="metricSprite" src="/assets/sdv-v1/hud-mouse.svg" mode="aspectFit" aria-hidden="true" />
               <text class="ruleMetricNum">{{(rules?rules.total:total)-catsCount}}</text>
-            </view>
-          </view>
-
-          <view class="sdvPaperCard ruleMetricTile {{owner?'ruleMetricTileTap':''}}" hover-class="sdvPressed" bindtap="onTapTeamSummary" aria-label="{{owner?'修改捕鼠目标':'查看捕鼠目标'}}">
-            <view class="ruleMetricHead">
-              <text class="ruleMetricLabel">捕鼠目标</text>
-              <map-icon wx:if="{{owner}}" kind="edit" size="11" tone="amber" />
-            </view>
-            <view class="ruleMetricBody">
-              <map-icon kind="scan" size="13" tone="amber" />
-              <text class="ruleMetricVal">{{targetCount}} 人</text>
+              <text class="ruleMetricSep">·</text>
+              <text class="ruleMetricVal">捕{{targetCount}}</text>
             </view>
           </view>
 
@@ -251,8 +242,18 @@
               <text class="ruleMetricVal {{rules.vision.teamShare || mouseTeamVision?'metricHighlight':''}}">{{rules.vision.teamShare?'同队共享':rules.vision?'按距离':mouseTeamVision?'共享':'独立'}}</text>
             </view>
           </view>
+
+          <view wx:if="{{supplySupported}}" class="sdvPaperCard ruleMetricTile ruleMetricTileTap" hover-class="sdvPressed" bindtap="openSettings" aria-label="道具{{supplyEnabled?'已开启':'已关闭'}}，查看活动配置">
+            <view class="ruleMetricHead">
+              <text class="ruleMetricLabel">道具</text>
+              <map-icon kind="chevronRight" size="11" tone="muted" />
+            </view>
+            <view class="ruleMetricBody">
+              <map-icon kind="bag" size="13" tone="teal" />
+              <text class="ruleMetricVal {{supplyEnabled?'metricHighlight':''}}">{{supplyEnabled?'已开启':'已关闭'}}</text>
+            </view>
+          </view>
         </view>
-        <button wx:if="{{supplySupported}}" class="supplyRoomNote" hover-class="sdvPressed" bindtap="openSettings" aria-label="道具{{supplyEnabled?'已开启':'已关闭'}}，查看活动配置"><map-icon kind="bag" size="16" tone="teal" /><text>道具</text><text class="roomSupplyState">{{supplyEnabled?'已开启':'已关闭'}}</text><map-icon kind="chevronRight" size="14" tone="muted" /></button>
       </view>
 
       <view class="sdvWoodCard rosterCard">
@@ -323,15 +324,61 @@
   </view>
 
   <sdv-modal
-    visible="{{venueSheetOpen}}"
+    visible="{{venueMapSheetOpen}}"
     mode="sheet"
-    title="设定场地"
-    items="{{venueSheetItems}}"
+    title="选择场地地图"
+    items="{{venueMapSheetItems}}"
     cancelText="取消"
     fontScale="{{fontScale}}"
-    bindselect="onSelectVenueAction"
-    bindcancel="closeVenueActionSheet"
-    bindclose="closeVenueActionSheet"
+    bindselect="onSelectVenueMapItem"
+    bindcancel="closeVenueMapSheet"
+    bindclose="closeVenueMapSheet"
+  />
+
+  <sdv-modal
+    visible="{{inviteModalOpen}}"
+    mode="dialog"
+    title="邀请成员"
+    content=""
+    hideFooter="{{true}}"
+    fontScale="{{fontScale}}"
+    bindcancel="closeInviteModal"
+    bindclose="closeInviteModal"
+  >
+    <view class="inviteQrBody">
+      <view wx:if="{{inviteQrLoading}}" class="inviteQrBox"><text class="inviteQrLoading">正在生成二维码…</text></view>
+      <view wx:elif="{{inviteQrImage}}" class="inviteQrBox"><image class="inviteQrImg" src="{{inviteQrImage}}" mode="aspectFit" aria-label="房间邀请二维码" /></view>
+      <text wx:if="{{inviteQrError}}" class="sdvError roomInlineError">{{inviteQrError}}</text>
+      <view class="inviteQrCodeRow">
+        <text class="inviteQrCode">{{code}}</text>
+      </view>
+      <text class="inviteQrHint">{{inviteJoinHint || '扫码或输入房间码加入当前活动'}}</text>
+      <view class="inviteQrActions">
+        <button class="sdvBtn sdvBtnSm sdvBtnPaper" hover-class="sdvPressed" bindtap="copy" disabled="{{!code}}">
+          <map-icon kind="{{copyTip==='已复制'?'check':'copy'}}" size="15" tone="ink" />
+          <text>{{copyTip==='已复制'?'已复制':'复制房间码'}}</text>
+        </button>
+        <button class="sdvBtn sdvBtnSm sdvBtnGreen" hover-class="sdvPressed" open-type="share" disabled="{{!code || devPreview}}">
+          <map-icon kind="share" size="15" tone="light" />
+          <text>微信转发</text>
+        </button>
+      </view>
+    </view>
+  </sdv-modal>
+
+  <sdv-modal
+    visible="{{pairModalOpen}}"
+    mode="dialog"
+    title="{{pairModalTitle}}"
+    content="{{pairModalContent}}"
+    showCancel="{{true}}"
+    cancelText="{{pairModalCancelText}}"
+    confirmText="{{pairModalConfirmText}}"
+    confirmTone="green"
+    fontScale="{{fontScale}}"
+    bindconfirm="confirmPairModal"
+    bindcancel="closePairModal"
+    bindclose="closePairModal"
   />
 
   <sdv-modal
@@ -410,19 +457,6 @@
       <text wx:if="{{editTeamError}}" class="sdvError roomInlineError" role="alert">{{editTeamError}}</text>
     </view>
   </sdv-modal>
-
-  <sdv-modal
-    visible="{{rulesModalOpen}}"
-    mode="dialog"
-    title="活动规则"
-    content="• {{rules.hidingMs ? rules.hidingMs / 1000 : 60}}秒躲藏 · 6分钟追逐 · 捕鼠目标 {{targetCount}} 人。\n• 中途按比例补入，目标按设定比例同步更新。\n• 有效GPS保留7天。请当面停下再扫码核验。"
-    showCancel="{{false}}"
-    confirmText="知道了"
-    confirmTone="green"
-    fontScale="{{fontScale}}"
-    bindconfirm="closeRulesModal"
-    bindclose="closeRulesModal"
-  />
 
   <sdv-modal
     visible="{{visionModalOpen}}"

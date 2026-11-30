@@ -10,7 +10,12 @@ const eligible=m=>m&&['HIDING','CHASING','PAUSED'].includes(m.phase)&&['active',
 const status=()=>({running:!!activeRoom,mode,backgroundReady,notice,roomId:activeRoom,matchId:owner?.matchId||null,quality:sameIdentity(owner?.identity)&&quality?{...quality}:null});
 function publish(){owner?.options.onStatus?.(status());}
 const issueOf=e=>e?.code||e?.errMsg||e?.message||'LOCATION_UNAVAILABLE';
-const observation=(p,at=Date.now())=>({accuracy:Number.isFinite(p?.accuracy)?p.accuracy:null,at,sequence:++qualitySequence,issue:'',accepted:null});
+function isDevtools(){try{const p=typeof wx.getDeviceInfo==='function'?wx.getDeviceInfo()?.platform:(typeof wx.getSystemInfoSync==='function'?wx.getSystemInfoSync()?.platform:'');return p==='devtools';}catch{return false;}}
+let devtoolsAnchor=null;
+function setDevtoolsAnchor(v){if(!isDevtools())return;devtoolsAnchor=v&&Number.isFinite(v.lat)&&Number.isFinite(v.lng)?{lat:v.lat,lng:v.lng}:null;}
+function devtoolsPoint(p){if(!isDevtools()||!devtoolsAnchor)return p;return {...(p||{}),latitude:devtoolsAnchor.lat+(Math.random()-.5)*.00008,longitude:devtoolsAnchor.lng+(Math.random()-.5)*.00008,accuracy:12};}
+function effectiveAccuracy(a){return Number.isFinite(a)&&a>50&&isDevtools()?15:a;}
+const observation=(p,at=Date.now())=>{const acc=effectiveAccuracy(p?.accuracy);return {accuracy:Number.isFinite(acc)?acc:null,at,sequence:++qualitySequence,issue:'',accepted:null};};
 function observed(sample){if(quality&&sample.sequence<quality.sequence)return sample;quality=sample;publish();return sample;}
 function settled(sample,issue='',accepted=false){if(quality!==sample)return;sample.issue=issue;sample.accepted=accepted;publish();}
 function halt(reason){const callback=owner?.options.onStatus;if(owner&&['TRACKING_STOPPED','MATCH_CHANGED','CAPTURED','LEFT_MATCH'].includes(reason))blockedKey=owner.key;stop();callback?.({...status(),reason});}
@@ -33,18 +38,20 @@ function submit(roomId,p,matchId,receivedAt=Date.now()){
  seq++;
  if('setStorage' in wx && typeof wx.setStorage==='function')wx.setStorage({key:'v2SampleSeq',data:seq,fail:()=>{}});
  else if('setStorageSync' in wx)wx.setStorageSync('v2SampleSeq',seq);
- return api.location(roomId,{lat:p.latitude,lng:p.longitude,accuracy:p.accuracy,sampledAt:receivedAt,sampleSeq:seq,coordinateSystem:'gcj02',...(matchId?{matchId}:{})});
+ return api.location(roomId,{lat:p.latitude,lng:p.longitude,accuracy:effectiveAccuracy(p.accuracy),sampledAt:receivedAt,sampleSeq:seq,coordinateSystem:'gcj02',...(matchId?{matchId}:{})});
 }
 function once(roomId,isCurrent,onQuality){
  const actor=identity(),run=generation,matchId=activeRoom===roomId?owner?.matchId:null;
  const notify=sample=>{if(run!==generation||!sameIdentity(actor)||isCurrent&&!isCurrent())return;onQuality?.({...sample});if(activeRoom===roomId)observed(sample);};
  return new Promise((resolve,reject)=>wx.getLocation({type:'gcj02',isHighAccuracy:true,success:p=>{
   if(run!==generation||!sameIdentity(actor)||isCurrent&&!isCurrent()){reject(new Error('LOCATION_CANCELLED'));return;}
+  p=devtoolsPoint(p);
   const sample=observation(p);notify(sample);
   submit(roomId,p,matchId,sample.at).then(r=>{if(run===generation&&activeRoom===roomId&&r.tracking)syncTracking(r.tracking);if(!r.accepted){const e=new Error(r.warning||'LOCATION_REJECTED');e.code=r.warning;throw e;}notify({...sample,accepted:true});resolve(r);}).catch(e=>{notify({...sample,issue:issueOf(e),accepted:false});if(e.code==='STALE_LOCATION'){resolve({accepted:true});return;}reject(e);});
  },fail:e=>{notify({...observation(null),issue:issueOf(e)});reject(e);}}));
 }
 function sent(roomId,p,onError,run,receivedAt){
+ p=devtoolsPoint(p);
  const matchId=owner?.matchId,sample=observed(observation(p,receivedAt));
  return submit(roomId,p,matchId,receivedAt).then(r=>{
   if(!current(roomId,run))return;
@@ -116,4 +123,4 @@ function setForeground(value){
  else if(!wasForeground&&activeRoom)fallback(activeRoom,owner?.onError,generation);
 }
 function canBackground(roomId,matchId){return activeRoom===roomId&&owner?.matchId===matchId&&backgroundReady&&sameIdentity(owner.identity);}
-module.exports={once,start,stop,setForeground,setModalOpen,canBackground,syncMatch,status};
+module.exports={once,start,stop,setForeground,setModalOpen,canBackground,syncMatch,status,setDevtoolsAnchor};

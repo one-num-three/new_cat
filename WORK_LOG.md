@@ -2,6 +2,23 @@
 
 工程首次检出、调试入口和本轮规则见 [接手指南](cat-mouse-server/HANDOFF.md)。以下按时间保存实施和验证记录。
 
+## 2026-11-30 · 星露谷全端统一、小程序流程精简与一房一中控重构（分支 `feat/stardew-ui-and-console`）
+
+- **小程序全量星露谷木框/羊皮纸统一 & 交互去重**：
+  - `components/sdv-modal/sdv-modal.{js,wxml}` 新增 `hideFooter` 属性，支持自定义插槽按钮而不渲染重复底栏；`utils/organizer-pair.js` 与 `utils/organizer-player.js` 优先调用页面星露谷 `sdv-modal`（替换工作台配对码与 SOS 求助原生白框）。
+  - `pages/room/room.*`、`pages/venue/venue.*`、`field-editor/pages/edit/edit.*` 与 `room-tools/pages/settings/settings.*` 全面替换原生 `<picker>`、`<switch>` 与面向用户的 `wx.showModal` / `wx.showActionSheet`：改用星露谷 `sdv-modal` 列表/确认框与像素拨片开关。
+  - 精简操作链路：准备页「设定范围/调整范围」直达编辑器、取消二选一中间弹层；房间二维码改为本页 `sdv-modal` 弹出；合并重复规则卡为「人数与目标」并删除无入口 `rulesModalOpen` 孤儿弹窗；场地编辑器砍掉冗余计数/提示信息卡，保留纯工具栏。
+  - `pages/map/map.*`：将状态条（`.mapStatus`）、前台定位提示（`.fgLocationBanner`）、核验重试条、对手汇总卡、战况抽屉（`.drawer`）、核验码弹层（`.codeSheet`）及裁决弹窗全部升级为星露谷九宫格木框/羊皮纸风格；取消地图上方悬浮红按钮，将「控场」整合为战况抽屉首 Tab 并精简设置页（去手动微信步数按钮、合并定位权限按钮、压缩图例）。
+- **无上限测试范围 & 开发者工具定位适配**：
+  - `utils/venue-boundary.js` 与 `cat-mouse-server/shared/venue-boundary.js` 同步移除 `> 4 km²` 面积上限与 `> 3 km` 单边距离限制（保留最小 400㎡ 与防交叉自检）。
+  - `utils/location-v2.js`（联动 `pages/room/room.js` / `pages/map/map.js`）增加仅在微信开发者工具 `devtools` 下生效的集合点微幅锚定与 `12m` 精度适配，方便电脑模拟器直接在任意自定义区域测线上服务，真机行为不变。
+- **网页中控台重构（「一房一中控 + 左图右控 + 星露谷像素风 + 完整控场权限」）**：
+  - `cat-mouse-server/organizer-ui` 重构：`useDesk.ts` 优先切入配对码房间并在退出时清缓存；`App.vue` + `style.css` 默认配对码单房直入、顶栏常驻「退出中控台」、左侧全视野地图 + 右侧常驻三栏中控台（默认「控场」），直接复用小程序同源九宫格木框/像素按钮与 `hud-cat.svg` / `hud-mouse.svg` 像素头像及单层阵营铭牌。
+  - 地图渲染升级（`cartography.ts`、`FieldMap.vue`、`routes.js`）：放行高德瓦片 CSP、接入高德 `GCJ-02` 真实街道瓦片（带上一级缩放瓦片兜底防闪烁）并绘制 50 米青色补给圈与剩余关闭倒计时；拖拽/缩放期间 `0ms` 锁死玩家标位置并增加 `4px` 拖拽阈值防止拖图误点人头。
+  - 后端上帝视角与全套控场接口（`cat-mouse-server/v2/organizer/workspace.js`）：桌面中控台默认始终下发全场上帝视角（`mapScope: 'field'`）与活跃 `supplyZone`；新增 `/start`、`/extend`（支持 `+2/+5/+10` 分钟）、`/judge`（手动审判：`变成猫`/`变成鼠`/`撤销·复活`）、`/pause`、`/resume`、`/cancel` 及 `/preset-broadcast` 并补齐 `organizer.test.js` 端到端测试。
+  - `desk.html` / `screen.html` + 新增 `organizer.css` 统一改为星露谷像素木框/夜空投屏风（保留 `id="add-simulated"` 与全部 `desk.js`/`screen.js` DOM 钩子及 CSP 合规性）。
+  - 以上服务端与网页工作台改动已完成 `vite build`、27 项工作台测试并同步部署上线至 `https://seu-link.fit/catmouse/organizer/`。
+
 ## 2026-11-30 · 三版合入 main
 
 - 在独立工作区合入同事的原生地图客户端、团队视野与像素迷雾，以及主线最新的校园步行演练、临场添加测试模拟成员、演练直达和运营密码登录。维护入口已更新为 `main`。
