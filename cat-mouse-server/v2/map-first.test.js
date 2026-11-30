@@ -5,7 +5,7 @@ function fixture(){
  let p,id=0;const timeouts=new Map(),timers=new Map(),files=new Map(),calls=[],api={config:{},token:async()=>({expiresAt:Date.now()+15000,qrPngBase64:'server-png'})};
  const wx={getStorageSync:()=> 'me',env:{USER_DATA_PATH:'/local'},getFileSystemManager:()=>({writeFileSync:(p,b)=>files.set(p,b),unlinkSync:p=>files.delete(p)})};
  const loc={start:()=>calls.push('start'),stop:()=>calls.push('stop')};
- vm.runInNewContext(fs.readFileSync(path.join(root,'pages/map/map.js'),'utf8'),{Page:d=>p=d,require:n=>n.includes('room-live')?require('../../utils/room-live'):n.includes('venue-boundary')?require('../../utils/venue-boundary'):n.includes('venue-catalog')?require('../../utils/venue-catalog'):n.includes('venue-resources')?require('../../utils/venue-resources'):n.includes('map-markers')?require('../../utils/map-markers'):n.includes('capture-flow')?require('../../utils/capture-flow'):n.includes('qr-protocol')?require('../../utils/qr-protocol'):n.includes('capture-proof')?require('../../utils/capture-proof'):n.includes('presentation')?require('../../utils/presentation'):n.includes('snapshot-v2')?require('../../utils/snapshot-v2'):n.includes('location-v2')?loc:api,wx,Date,Math,Number,Error,Promise,JSON,encodeURIComponent,setInterval:fn=>{timers.set(++id,fn);return id;},clearInterval:id=>timers.delete(id),setTimeout:fn=>{timeouts.set(++id,fn);return id;},clearTimeout:id=>timeouts.delete(id)});
+ vm.runInNewContext(fs.readFileSync(path.join(root,'pages/map/map.js'),'utf8'),{Page:d=>p=d,require:n=>n.endsWith('/native-map-camera')?require('../../utils/native-map-camera'):n.endsWith('/vision-fog')?require('../../utils/vision-fog'):n.includes('room-live')?require('../../utils/room-live'):n.includes('venue-boundary')?require('../../utils/venue-boundary'):n.includes('venue-catalog')?require('../../utils/venue-catalog'):n.includes('venue-resources')?require('../../utils/venue-resources'):n.includes('map-markers')?require('../../utils/map-markers'):n.includes('capture-flow')?require('../../utils/capture-flow'):n.includes('qr-protocol')?require('../../utils/qr-protocol'):n.includes('capture-proof')?require('../../utils/capture-proof'):n.includes('presentation')?require('../../utils/presentation'):n.includes('snapshot-v2')?require('../../utils/snapshot-v2'):n.includes('location-v2')?loc:api,wx,Date,Math,Number,Error,Promise,JSON,encodeURIComponent,setInterval:fn=>{timers.set(++id,fn);return id;},clearInterval:id=>timers.delete(id),setTimeout:fn=>{timeouts.set(++id,fn);return id;},clearTimeout:id=>timeouts.delete(id)});
  p.selectComponent=()=>null;p.setData=x=>Object.assign(p.data,x);p.active=true;p.data.roomId='r';p.realPoll=p.poll;p.poll=async()=>{};
  return {p,api,timers,timeouts,files,calls};
 }
@@ -51,11 +51,35 @@ test('late code responses cannot restore hidden, disconnected, captured or chang
   resolve({expiresAt:Date.now()+15000,qrPngBase64:'late-png'});await settle();assert.equal(p.data.codeOpen,false,stop);assert.equal(f.files.size,0,stop);assert.equal(f.timers.size,0,stop);
  }
 });
-test('manual map gestures survive snapshots; explicit self action resumes following',()=>{
- const {p}=fixture();p.data.artMode=false;p.apply(snap());p.onMapRegion({type:'end',causedBy:'gesture',detail:{scale:15}});p.setData({latitude:31.9,longitude:117.9});p.apply(snap(2));assert.equal(p.data.latitude,31.9);assert.equal(p.data.longitude,117.9);assert.equal(p.data.mapScale,15);p.locateSelf();assert.equal(p.data.latitude,32.001);assert.equal(p.data.followSelf,true);assert.equal(p.data.mapScale,17);
+test('manual camera survives snapshots and explicit locate returns only once at the chosen zoom',()=>{
+ const {p}=fixture();p.data.artMode=false;p.apply(snap());p.onMapRegion({type:'end',causedBy:'gesture',detail:{scale:15}});p.setData({latitude:31.9,longitude:117.9});p.apply(snap(2));assert.equal(p.data.latitude,31.9);assert.equal(p.data.longitude,117.9);assert.equal(p.data.mapScale,15);p.locateSelf();assert.equal(p.data.latitude,32.001);assert.equal(p.data.mapScale,15);const moved=snap(3);moved.visiblePositions[0].lat+=.001;p.apply(moved);assert.equal(p.data.latitude,32.001);
+});
+
+test('dragging before the first fix wins and a snapshot for a different room never seeds this map',()=>{
+ const {p}=fixture();p.data.artMode=false;
+ p.onMapRegion({type:'end',detail:{causedBy:'drag',scale:16,centerLocation:{latitude:31.9,longitude:117.9}}});
+ const elsewhere=snap(7);elsewhere.roomId='other-room';p.apply(elsewhere);assert.equal(p.data.match,null);
+ const first=snap(1);first.roomId='r';p.apply(first);
+ assert.ok(p.data.match);assert.equal(p.data.latitude,31.9);assert.equal(p.data.longitude,117.9);assert.equal(p.data.mapScale,16);
 });
 test('polygon venue displays the public boundary on both maps and clears it on disconnect',()=>{
  const {p}=fixture(),s=snap();s.venue={lat:32,lng:118,confirmed:true,boundary:[{lat:31.999,lng:117.999},{lat:31.999,lng:118.001},{lat:32.001,lng:118.001},{lat:32.001,lng:117.999}]};p.apply(s);assert.equal(p.data.venuePolygons.length,1);assert.equal(p.data.circles.length,0);assert.deepEqual(JSON.parse(JSON.stringify(p.data.geoData.boundary)),s.venue.boundary);assert.equal(p.data.markers.length,2);p.setOffline('lost');assert.deepEqual(JSON.parse(JSON.stringify(p.data.venuePolygons)),[]);assert.equal(p.data.geoData.boundary,undefined);
+});
+
+test('fresh team GPS updates move the fog without camera writes, and a newer lobby snapshot withdraws it',()=>{
+ const {p}=fixture(),s=snap();p.data.artMode=false;
+ s.roomId='r';s.match.vision={catM:300,mouseM:200,teamShare:true};
+ s.roster.push({id:'ally',role:'mouse',status:'active'});
+ s.visiblePositions.push({id:'ally',lat:32.003,lng:118.004});
+ const writes=[];p.setData=patch=>{writes.push(patch);Object.assign(p.data,patch);};
+ p.apply(s);assert.equal(p.data.geoData.vision.centers.length,2);assert.ok(p.data.nativePolygons.length>4);
+ p.onMapRegion({type:'end',detail:{causedBy:'drag',centerLocation:{latitude:31.99,longitude:117.99},scale:16}});
+ writes.length=0;
+ p.apply({...s,version:2,visiblePositions:[s.visiblePositions[0]]});
+ assert.equal(p.data.geoData.vision.centers.length,1);
+ assert.ok(writes.every(patch=>!('latitude' in patch)&&!('longitude' in patch)&&!('mapScale' in patch)));
+ p.apply({...s,version:3,match:null});assert.equal(p.data.match,null);assert.equal(p.data.nativePolygons.length,0);
+ p.apply(s);assert.equal(p.data.match,null);assert.equal(p.data.geoData.vision,undefined);
 });
 test('offline and invalid models cannot invent self position or expose hidden roster coordinates',()=>{
  const {p}=fixture();p.apply(snap());assert.equal(p.data.markers.length,2);assert.equal(p.data.geoData.points.length,2);assert.ok([...p.data.geoData.points,...p.data.geoData.regions,...(p.data.geoData.boundary||[])].every(q=>q.lat!==99&&q.lng!==99));assert.equal(p.data.artMode,true);p.locateSelf();assert.match(p.data.error,/超出此图参考/);p.toggleMapMode();assert.equal(p.data.artMode,false);p.setOffline('lost');assert.equal(p.data.hasSelf,false);assert.equal(p.data.markers.length,0);assert.equal(p.data.geoData.points.length,0);const before=p.data.latitude;p.locateSelf();assert.equal(p.data.latitude,before);assert.match(p.data.error,/连接恢复/);

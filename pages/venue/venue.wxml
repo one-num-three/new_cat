@@ -25,9 +25,9 @@
   </view>
 
   <view class="venueFrame">
-    <campus-model wx:if="{{modelMode}}" class="campusModel" image-id="{{mapId}}" geo-data="{{geoData}}" layout-key="{{layoutKey}}" bindfallback="useArtMap" />
-    <venue-art wx:elif="{{artMode}}" class="venueArt" style="--venue-dock-display:none" image-id="{{mapId}}" src="{{venueSource}}" geo-data="{{geoData}}" osm-reference="{{locationOn}}" auto-tour="{{!locationOn}}" layout-key="{{layoutKey+'-'+locationOn+'-'+hasPosition+'-'+locationError}}" bind:ready="onArtReady" />
-    <map wx:else class="guideNativeMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="17" markers="{{markers}}" show-location="{{false}}" enable-rotate="{{false}}" bindregionchange="onNativeRegion" />
+    <campus-model wx:if="{{modelMode}}" class="campusModel" image-id="{{mapId}}" geo-data="{{geoData}}" layout-key="{{layoutKey}}" bindready="onArtReady" bindmanualcamera="markManualCamera" bindfallback="useArtMap" />
+    <venue-art wx:elif="{{artMode}}" class="venueArt" style="--venue-dock-display:none" image-id="{{mapId}}" src="{{venueSource}}" geo-data="{{geoData}}" osm-reference="{{locationOn}}" auto-tour="{{!locationOn}}" layout-key="{{layoutKey+'-'+locationOn+'-'+hasPosition+'-'+locationError}}" bind:ready="onArtReady" bindmanualcamera="markManualCamera" />
+    <map wx:else id="guideMap" class="guideNativeMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{mapScale}}" markers="{{markers}}" show-location="{{false}}" enable-rotate="{{false}}" bindregionchange="onNativeRegion" />
 
     <view class="guideTools">
       <button wx:if="{{locationOn}}" class="guideIcon guideStop" bindtap="stopGps" aria-label="停止本人定位">
