@@ -1,5 +1,5 @@
 <view class="sdvScreen codeScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="现场核验码" back="{{true}}" preview="{{devPreview}}" />
+  <nav-bar pinned="{{true}}" title="现场核验码" back="{{true}}" preview="{{devPreview}}" appearance="{{themeMode}}" />
   <view class="navSpace" style="height:{{navHeight}}px"></view>
 
   <view class="codeBody">
@@ -7,7 +7,7 @@
       <view class="sdvWoodCard codeCard">
         <view class="codePlank">
           <view class="sdvIconTitle">
-            <map-icon kind="code" size="18" color="#5e3616" />
+            <map-icon kind="code" size="18" tone="muted" />
             <text class="codePlankTitle">动态核验</text>
           </view>
           <text class="sdvBadge sdvBadgeAmber">{{devPreview?'15s 示例':seconds>0?seconds+'s':'同步中'}}</text>
@@ -23,7 +23,7 @@
           </view>
           <image wx:elif="{{image}}" src="{{image}}" mode="aspectFit" class="qr" aria-label="本场现场动态核验码" />
           <view wx:elif="{{error}}" class="qrState">
-            <text class="qrStateMark">!</text>
+            <view class="qrStateMark"><map-icon kind="warning" size="22" tone="ink" /></view>
             <text class="qrLoading">无法展示核验码</text>
           </view>
           <view wx:else class="qrState">
@@ -35,7 +35,7 @@
         <text wx:if="{{error}}" class="sdvError codeError">{{error}}</text>
 
         <view class="safetyNote">
-          <view class="safetyMark" aria-hidden="true"><text>!</text></view>
+          <view class="safetyMark" aria-hidden="true"><view><map-icon kind="warning" size="22" tone="ink" /></view></view>
           <text class="safetyCopy">停下当面扫码 · GPS辅助</text>
         </view>
 

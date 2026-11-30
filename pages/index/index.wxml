@@ -1,16 +1,16 @@
 <view class="sdvScreen homeScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="猫鼠行动" preview="{{devPreview}}" />
+  <nav-bar pinned="{{true}}" title="猫鼠行动" preview="{{devPreview}}" appearance="{{themeMode}}" />
   <view class="homeMain">
     <view class="homeContent">
       <view wx:if="{{resumeKind}}" class="resumeBandRow">
         <button class="sdvPlank resumeBand" hover-class="sdvPressed" disabled="{{resumeKind==='checking'}}" bindtap="restore">
           <view class="resumeLeft">
-            <map-icon kind="{{resumeKind==='match'?'flag':'door'}}" size="15" color="#6e3608" />
+            <map-icon kind="{{resumeKind==='match'?'flag':'door'}}" size="15" tone="amber" />
             <text class="resumeText">{{resumeKind==='room'?'等待中房间 · 点击返回':resumeKind==='match'?'活动进行中 · 一键回到':resumeKind==='result'?'上一场记录 · 查看汇总':resumeKind==='unavailable'?'房间暂不可用':'检查进行中活动…'}}</text>
           </view>
-          <text class="resumeAction">{{resumeKind==='unavailable'?'重试':resumeKind==='checking'?'稍候':'继续 ›'}}</text>
+          <view class="resumeAction"><text>{{resumeKind==='unavailable'?'重试':resumeKind==='checking'?'稍候':'继续'}}</text><map-icon wx:if="{{resumeKind!=='unavailable' && resumeKind!=='checking'}}" kind="chevronRight" size="14" tone="muted" /></view>
         </button>
-        <button wx:if="{{resumeKind==='unavailable' || resumeKind==='result'}}" class="sdvIconBtn sdvIconBtnSm sdvBtnPaper resumeDismiss" hover-class="sdvPressed" bindtap="dismissResume" aria-label="清除失效房间记录">×</button>
+        <button wx:if="{{resumeKind==='unavailable' || resumeKind==='result'}}" class="sdvIconBtn sdvIconBtnSm sdvBtnPaper resumeDismiss" hover-class="sdvPressed" bindtap="dismissResume" aria-label="清除失效房间记录"><map-icon kind="close" size="18" tone="ink" /></button>
       </view>
 
       <view class="sdvWoodCard bulletinBoard">
@@ -25,23 +25,23 @@
         <view class="boardBody">
           <view wx:if="{{nickname && !editingName}}" class="identityCompact">
             <view class="identityCompactBtn" hover-class="sdvPressed" bindtap="startEditName" aria-label="修改称呼">
-              <map-icon kind="user" size="15" color="#5e3616" />
+              <map-icon kind="user" size="15" tone="muted" />
               <text class="identityCompactLabel">称呼</text>
               <text class="identityCompactName">{{nickname}}</text>
-              <map-icon kind="edit" size="13" color="#7c522b" />
+              <map-icon kind="edit" size="13" tone="muted" />
             </view>
             <button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper randNameBtn" hover-class="sdvPressed" bindtap="randomNickname" aria-label="随机称呼">
-              <map-icon kind="dice" size="18" color="#5e3616" />
+              <map-icon kind="dice" size="18" tone="muted" />
             </button>
           </view>
           <view wx:else class="identityBar">
             <view class="identityLabelWrap">
-              <map-icon kind="user" size="16" color="#5e3616" />
+              <map-icon kind="user" size="16" tone="muted" />
               <text class="identityLabel">称呼</text>
             </view>
             <input class="sdvInput identityInput" value="{{nickname}}" maxlength="20" placeholder="输入你的称呼" placeholder-class="fieldPlaceholder" focus="{{editingName}}" bindinput="nameInput" bindblur="finishEditName" bindconfirm="finishEditName" aria-label="我的称呼" />
             <button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper randNameBtn" hover-class="sdvPressed" bindtap="randomNickname" aria-label="随机称呼">
-              <map-icon kind="dice" size="18" color="#5e3616" />
+              <map-icon kind="dice" size="18" tone="muted" />
             </button>
           </view>
 
@@ -51,19 +51,19 @@
             <view class="codeEntryRow">
               <view class="codeInputWrap">
                 <input class="sdvInput codeInput {{code?'hasClear':''}}" value="{{code}}" maxlength="10" placeholder="输入10位房间码" placeholder-class="fieldPlaceholder" bindinput="codeInput" aria-label="10 位房间码" />
-                <button wx:if="{{code}}" class="clearCodeBtn" hover-class="sdvPressed" bindtap="clearCode" aria-label="清空房间码">×</button>
+                <button wx:if="{{code}}" class="clearCodeBtn" hover-class="sdvPressed" bindtap="clearCode" aria-label="清空房间码"><map-icon kind="close" size="18" tone="ink" /></button>
               </view>
               <button class="sdvIconBtn sdvBtnWood scanIconBtn" hover-class="sdvPressed" bindtap="scanInvite" disabled="{{loading}}" aria-label="扫码获取房间码">
-                <map-icon kind="scan" size="22" color="#3b1d0b" />
+                <map-icon kind="scan" size="22" tone="ink" />
               </button>
             </view>
             <button wx:if="{{clipCode && !code}}" class="clipSuggestChip" hover-class="sdvPressed" bindtap="pasteClipCode" aria-label="填入剪贴板房间码">
-              <map-icon kind="paste" size="14" color="#2c6122" />
+              <map-icon kind="paste" size="14" tone="leaf" />
               <text class="clipSuggestText">粘贴房间码 {{clipCode}}</text>
               <text class="clipSuggestAction">填入</text>
             </button>
             <button wx:elif="{{!code}}" class="clipSuggestChip clipManualChip" hover-class="sdvPressed" bindtap="readClipboardCode" aria-label="从剪贴板读取房间码">
-              <map-icon kind="paste" size="14" color="#5e3616" />
+              <map-icon kind="paste" size="14" tone="muted" />
               <text class="clipSuggestText">从剪贴板识别房间码</text>
               <text class="clipSuggestAction clipManualAction">粘贴</text>
             </button>
@@ -84,22 +84,22 @@
       <view class="sdvPaperCard signpostBar">
         <view class="signpostRow">
           <button class="signpostLink" hover-class="sdvPressed" bindtap="openVenue">
-            <map-icon kind="map" size="14" color="#5e3616" />
+            <map-icon kind="map" size="14" tone="muted" />
             <text>场地地图</text>
           </button>
           <text class="signpostDivider" aria-hidden="true">|</text>
           <button class="signpostLink" hover-class="sdvPressed" bindtap="openHistory">
-            <map-icon kind="clock" size="14" color="#5e3616" />
+            <map-icon kind="clock" size="14" tone="muted" />
             <text>战绩</text>
           </button>
           <text class="signpostDivider" aria-hidden="true">|</text>
           <button class="signpostLink" hover-class="sdvPressed" bindtap="openGuide">
-            <map-icon kind="info" size="14" color="#5e3616" />
+            <map-icon kind="info" size="14" tone="muted" />
             <text>说明</text>
           </button>
           <text class="signpostDivider" aria-hidden="true">|</text>
           <button class="signpostLink" hover-class="sdvPressed" bindtap="toggleNightMode" aria-label="{{themeMode==='night'?'切换白天模式':themeMode==='dusk'?'切换夜晚模式':'切换傍晚模式'}}">
-            <map-icon kind="{{themeMode==='night'?'moon':themeMode==='dusk'?'dusk':'sun'}}" size="15" color="{{themeMode==='night'?'#b9d0ff':themeMode==='dusk'?'#ffb86c':'#5e3616'}}" />
+            <map-icon kind="{{themeMode==='night'?'moon':themeMode==='dusk'?'dusk':'sun'}}" size="15" tone="{{themeMode==='night'?'sky':themeMode==='dusk'?'amber':'muted'}}" />
             <text>{{themeMode==='night'?'夜晚':themeMode==='dusk'?'傍晚':'白天'}}</text>
           </button>
         </view>
@@ -132,7 +132,7 @@
       </view>
       <view class="guideStepCard">
         <text class="guideStepTitle">2. 鼠队躲藏</text>
-        <text class="guideStepDesc">利用 30 秒准备时间分散躲藏，留意近距预警或 120m 共享视野。</text>
+        <text class="guideStepDesc">利用开局躲藏时间分散，留意地图中的附近猫队成员。具体视野以房间规则为准。</text>
       </view>
       <view class="guideStepCard">
         <text class="guideStepTitle">3. 安全与核验</text>
@@ -164,7 +164,7 @@
       <view class="consentCard">
         <text class="consentTitle">位置与隐私说明</text>
         <text class="consentCopy">本活动仅在对局选点、准备与进行期间按房间授权收集位置；轨迹仅保留 7 天，可随时在微信设置中管理位置授权。</text>
-        <button class="consentLinkBtn" hover-class="sdvPressed" bindtap="openWxPrivacy">查看 {{privacyContractName}} ›</button>
+        <button class="consentLinkBtn" hover-class="sdvPressed" bindtap="openWxPrivacy"><text>查看 {{privacyContractName}}</text><map-icon kind="chevronRight" size="14" tone="ink" /></button>
       </view>
     </view>
   </sdv-modal>

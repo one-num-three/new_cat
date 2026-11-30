@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
 const { Store, isUuid } = require('./store');
 const { Service } = require('./service');
+const { RANGE_RULE_VERSION, TEAM_VISION_RULE_VERSION, TEAM_RANGE_VISION } = require('./rules');
 const maps=require('./map-catalog'),qr=require('../shared/qr-protocol');
 const tracks=require('./tracks');
 async function createServer(options = {}) {
@@ -20,7 +21,7 @@ async function createServer(options = {}) {
   const rateLimit=(key,limit,windowMs)=>{const now=service.now(),b=buckets.get(key);if(!b||now>=b.resetAt){if(!b&&buckets.size>=MAX_BUCKETS){for(const [k,v] of buckets)if(now>=v.resetAt)buckets.delete(k);while(buckets.size>=MAX_BUCKETS)buckets.delete(buckets.keys().next().value);}buckets.set(key,{count:1,resetAt:now+windowMs});return;}if(++b.count>limit){const e=new Error('RATE_LIMITED');e.code='RATE_LIMITED';throw e;}};
   app.get('/health', (_, res) => res.json({ ok: true }));
   app.get('/ready', async (_, res) => { try { await store.query('SELECT 1'); res.json({ ready: true }); } catch { res.status(503).json({ ready: false }); } });
-  app.get('/api/version', (_, res) => res.json({ version:'0.6.1',rulesVersion:'pilot-0.3',supportedRuleVersions:['pilot-0.2','pilot-0.3'],capabilities:{nativeMapVenues:true,mapCalibration:true,customTeams:true,lobbyTeamEdit:true,deleteRoom:true,customTarget:true,multiVenueMaps:true,polygonVenues:true,mapCatalog:true,roomInvites:true,createCommands:true,captureProtocol:'capture-v1',lateJoin:'reinforce-v2',dynamicCaptureTarget:'joined-mice-60-v1',roundReadiness:'fresh-v1',snapshotViewer:true,matchBoundLocation:true,mouseTeamVision:'vision-share-v1',trackExport:'tracks-v1',trackHighlights:'track-highlights-v1'} }));
+  app.get('/api/version', (_, res) => res.json({ version:'0.6.1',rulesVersion:TEAM_VISION_RULE_VERSION,supportedRuleVersions:['pilot-0.2','pilot-0.3',RANGE_RULE_VERSION,TEAM_VISION_RULE_VERSION],capabilities:{supplyZones:require('./supply-zones').VERSION,nativeMapVenues:true,mapCalibration:true,customTeams:true,lobbyTeamEdit:true,deleteRoom:true,customTarget:true,multiVenueMaps:true,polygonVenues:true,mapCatalog:true,roomInvites:true,createCommands:true,captureProtocol:'capture-v1',lateJoin:'reinforce-v2',dynamicCaptureTarget:'joined-mice-60-v1',roundReadiness:'fresh-v1',snapshotViewer:true,matchBoundLocation:true,rangeVision:TEAM_RANGE_VISION.version,trackExport:'tracks-v1',trackHighlights:'track-highlights-v1',refereeConsole:true} }));
   app.get('/api/v2/maps',(_,res)=>res.json(maps.list()));
   const route = fn => async (req, res) => { try { res.json(await fn(req)); } catch (e) { const raw = e.code || e.message || 'INTERNAL',code=/^[A-Z0-9_]+$/.test(raw)?raw:'INTERNAL'; if(code==='INTERNAL'&&env.NODE_ENV!=='test')console.error(JSON.stringify({requestId:req.requestId,error:e?.code||e?.name||'Error',message:String(e?.message||'').slice(0,160)})); res.status(code === 'UNAUTHENTICATED' ? 401 : code === 'FORBIDDEN' || code === 'NOT_MEMBER' ? 403 : code === 'RATE_LIMITED' ? 429 : code === 'INTERNAL' ? 500 : 400).json({ error: code }); } };
   const auth = async req => { const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1]; const id = await store.session(token); if (!id) { const e = new Error('UNAUTHENTICATED'); e.code = 'UNAUTHENTICATED'; throw e; } service.touch(id); return id; };
@@ -50,17 +51,29 @@ async function createServer(options = {}) {
     const s=await service.read(req.params.id,actor);
     let b64=inviteQrCache.get(s.code);
     if(!b64){const png=await require('qrcode').toBuffer(JSON.stringify(qr.invite(s.code)),{type:'png',margin:3,width:360});b64=png.toString('base64');if(inviteQrCache.size>=128)inviteQrCache.delete(inviteQrCache.keys().next().value);inviteQrCache.set(s.code,b64);}
-    const live=s.match&&!['FINISHED','CANCELLED'].includes(s.match.phase),availableSlots=Math.max(0,(live?60:s.rules.total)-s.roster.length);
+    const live=s.match&&!['FINISHED','CANCELLED'].includes(s.match.phase),participantCount=s.roster.filter(p=>!p.isReferee).length,availableSlots=Math.max(0,(live?60:s.rules.total)-participantCount);
     return {roomId:s.roomId,code:s.code,path:'/pages/index/index?roomCode='+s.code,qrPngBase64:b64,scanInsideApp:true,availableSlots,canNewPlayerJoin:availableSlots>0,lateJoin:!!live,joinPolicy:s.match?.joinPolicy||'reinforce-v2'};
   }));
   app.put('/api/v2/rooms/:id/calibration',route(async req=>service.calibrate(req.params.id,await auth(req),req.body)));
   app.put('/api/v2/rooms/:id/venue',route(async req=>service.setVenue(req.params.id,await auth(req),req.body)));
   app.put('/api/v2/rooms/:id/settings',route(async req=>service.setSettings(req.params.id,await auth(req),req.body)));
   app.put('/api/v2/rooms/:id/teams',route(async req=>{const actor=await auth(req);rateLimit('teams:'+actor,30,60000);return service.setTeams(req.params.id,actor,req.body);}));
+  app.put('/api/v2/rooms/:id/supply',route(async req=>{
+    const actor=await auth(req);rateLimit('supply-setup:'+actor,30,60000);
+    const res=await service.setSupply(req.params.id,actor,req.body);broadcastRoom(req.params.id);return res;
+  }));
+  app.post('/api/v2/rooms/:id/items/use',route(async req=>{
+    const actor=await auth(req);rateLimit('supply-use:'+actor,30,60000);
+    const res=await service.useSupply(req.params.id,actor,req.body);broadcastRoom(req.params.id);return res;
+  }));
   app.get('/api/v2/matches/:id/tracks',route(async req=>{const actor=await auth(req);rateLimit('tracks:'+actor,30,60000);return service.exportTracks(req.params.id,actor,req.query.scope||'self');}));
   app.post('/api/v2/rooms/:id/location', route(async req => { const actor = await auth(req); rateLimit('loc:' + actor, 180, 60000); return service.location(req.params.id, actor, req.body); }));
   app.post('/api/v2/rooms/:id/ready', route(async req => service.ready(req.params.id, await auth(req), req.body?.ready)));
-  app.post('/api/v2/rooms/:id/start', route(async req => service.start(req.params.id, await auth(req))));
+  app.post('/api/v2/rooms/:id/start', route(async req => { const res = await service.start(req.params.id, await auth(req)); broadcastRoom(req.params.id); return res; }));
+  app.post('/api/v2/rooms/:id/lobby-swap', route(async req => { const actor = await auth(req); rateLimit('swap:' + actor, 60, 60000); const res = await service.lobbySwap(req.params.id, actor, req.body); broadcastRoom(req.params.id); return res; }));
+  app.post('/api/v2/rooms/:id/become-referee', route(async req => { const actor = await auth(req); rateLimit('ref:' + actor, 15, 60000); const res = await service.becomeReferee(req.params.id, actor); broadcastRoom(req.params.id); return res; }));
+  app.post('/api/v2/rooms/:id/ruling', route(async req => { const actor = await auth(req); rateLimit('ruling:' + actor, 60, 60000); const res = await service.ruling(req.params.id, actor, req.body); broadcastRoom(req.params.id); return res; }));
+  app.post('/api/v2/rooms/:id/broadcast', route(async req => { const actor = await auth(req); rateLimit('broadcast:' + actor, 60, 60000); const res = await service.broadcast(req.params.id, actor, req.body); broadcastRoom(req.params.id); return res; }));
   app.post('/api/v2/rooms/:id/token', route(async req => {
     const actor = await auth(req); rateLimit('token:' + actor, 30, 60000);
     const data = await service.token(req.params.id, actor);
@@ -84,11 +97,25 @@ async function createServer(options = {}) {
     if(!isUuid(req.params.id))throw Error('RESULT_NOT_FOUND');
     const r=await store.query('SELECT room_id,result FROM match_results WHERE match_id=$1',[req.params.id]);
     if(!r.rows[0]) throw Error('RESULT_NOT_FOUND');
-    if(!r.rows[0].result?.participants?.some(p=>p.id===actor)) throw Error('FORBIDDEN');
-    return r.rows[0].result;
+    const resultData = r.rows[0].result;
+    if(!resultData?.participants?.some(p=>p.id===actor) && resultData?.ownerId !== actor && resultData?.refereeId !== actor) throw Error('FORBIDDEN');
+    return resultData;
   }));
   app.use((req,res)=>res.status(404).json({error:'NOT_FOUND'}));
   const server = http.createServer(app), wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  async function broadcastRoom(roomId) {
+    try {
+      const clients = [...wss.clients].filter(ws => ws.readyState === 1 && ws.roomId === roomId);
+      if (!clients.length) return;
+      const room = await store.room(roomId, store.db, false);
+      if (!room) return;
+      for (const ws of clients) {
+        if (ws.bufferedAmount > 65536) continue;
+        if (!room.state.members.some(p => p.id === ws.actor)) continue;
+        try { ws.send(JSON.stringify({ type: 'SNAPSHOT', payload: service.view(room, ws.actor) })); } catch {}
+      }
+    } catch {}
+  }
   server.headersTimeout = 15000; server.requestTimeout = 15000; server.keepAliveTimeout = 5000;
   server.on('upgrade', async (req, socket, head) => {
     socket.on('error', () => { try { socket.destroy(); } catch {} });

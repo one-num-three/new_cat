@@ -1,6 +1,8 @@
 @import "../../../utils/pixel-theme.wxss";
 
 .settingsScreen{
+  width:var(--vw,100vw);
+  max-width:100%;
   min-height:var(--vh,100vh);
   box-sizing:border-box;
   display:flex;
@@ -20,7 +22,7 @@
   flex:1;
   display:flex;
   flex-direction:column;
-  justify-content:center;
+  justify-content:flex-start;
   gap:10px;
   padding:6px 0 8px;
 }
@@ -99,3 +101,39 @@
 }
 
 .settingsBanner,.settingsError{margin:0}
+.sdvNight .supplySettings .settingsNote{color:#e2d3b8}
+.supplySurveyMap{width:100%;height:160px}
+.settingsCard{padding:8px 10px;gap:7px}
+.supplySettings{gap:9px}
+.supplySwitchRow,.siteDisclosure,.siteRow{display:flex;align-items:center;gap:10px}
+.supplyEmblem{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none;background:#d7ead4;border:2px solid #6b8b65}
+.supplySwitchLabel{flex:1;min-width:0}
+.supplyTitle,.supplyState{display:block;line-height:1.4}
+.supplyState{display:flex;flex-wrap:wrap;column-gap:.4em}
+.supplyModeLabel{white-space:nowrap}
+.supplyModeLabel::before{content:"·";margin-right:.4em}
+.fontLarge .supplyModeLabel::before{content:none}
+.supplyTitle{font-size:calc(18px * var(--font-scale,1));font-weight:700}
+.supplyState,.supplyFeedback{color:#295e4e;font-size:calc(13px * var(--font-scale,1))}
+.supplyToggle{flex:none;min-height:44px;display:flex;align-items:center}
+.siteDisclosure{box-sizing:border-box;width:100%!important;min-height:44px;text-align:left;margin:0;padding:6px 0;color:inherit;background:transparent;border:0;border-top:1px solid #b7a47d;border-radius:0;font:inherit}
+.siteDisclosure::after{border:0}
+.siteDisclosure text{flex:1;min-width:0;font-size:calc(14px * var(--font-scale,1));line-height:1.4}
+.sitePanel,.settingsErrorBox{display:flex;flex-direction:column;gap:6px}
+.siteRow{justify-content:space-between}
+.supplySettings button.sdvBtn{margin:0;min-height:44px;white-space:normal}
+.siteAdd{width:100%}
+.sdvNight .supplyEmblem{background:#283e3b;border-color:#678982}
+.sdvNight .siteDisclosure{border-top-color:#776e5c}
+.sdvNight .supplyState,.sdvNight .supplyFeedback{color:#b2d9c6}
+.settingsScreen.sdvNight .supplyTitle,.settingsScreen.sdvNight .sdvIconTitle{color:#ece0cb}
+.settingsScreen.sdvNight .settingsCopy,.settingsScreen.sdvNight .siteDisclosure{color:#d5c8b2}
+.settingsScreen.sdvNight .settingsNote{color:#bcb09a}
+.settingsScreen.sdvNight.sdvDeepNight .settingsSwitch{background:#1b2c1a;border-color:#446e42;box-shadow:none}
+.settingsScreen.sdvNight.sdvDeepNight .switchMain{color:#9be889}
+.settingsScreen.sdvNight.sdvDeepNight .switchSub{color:#8f8474}
+.settingsScreen.sdvNight.sdvDeepNight .supplyEmblem{background:#192826;border-color:#476963}
+.settingsScreen.sdvNight.sdvDeepNight .supplyTitle,.settingsScreen.sdvNight.sdvDeepNight .sdvIconTitle{color:#cfc3af}
+.settingsScreen.sdvNight.sdvDeepNight .settingsCopy,.settingsScreen.sdvNight.sdvDeepNight .siteDisclosure{color:#b0a491}
+.settingsScreen.sdvNight.sdvDeepNight .settingsNote{color:#8f8474}
+.settingsScreen.sdvNight.sdvDeepNight .supplyState,.settingsScreen.sdvNight.sdvDeepNight .supplyFeedback{color:#84b89f}

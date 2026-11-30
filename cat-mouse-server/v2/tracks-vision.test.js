@@ -2,32 +2,48 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),crypto=re
 const {Store}=require('./store'),{Service}=require('./service'),tracks=require('./tracks');
 const root=path.resolve(__dirname,'../..'),plain=x=>JSON.parse(JSON.stringify(x)),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const origin={lat:32.0719,lng:118.7933},point=x=>({lat:origin.lat,lng:origin.lng+x/(111320*Math.cos(origin.lat*Math.PI/180))});
-async function fixture(shared=false){
+async function fixture(){
  const temp=fs.realpathSync(os.tmpdir()),dir=fs.mkdtempSync(path.join(temp,'catmouse-tracks-'));const store=new Store({dataDir:dir});await store.init();let now=Date.now(),seq=0;
  const service=new Service(store,{localTest:true,now:()=>now}),ids=Array.from({length:4},()=>crypto.randomUUID()),host=ids[0];
  const r=await service.create(host,{total:4,cats:1,mice:3,nickname:'房主',venue:{...origin,radiusM:500,confirmed:true}}),id=r.roomId;
  for(const p of ids.slice(1))await service.join(id,p,p.slice(0,4));
  const sample=x=>({...point(x),accuracy:5,sampleSeq:++seq,sampledAt:now,coordinateSystem:'gcj02'}),loc=(p,x=0,extra={})=>service.location(id,p,{...sample(x),...extra});
- if(shared)await service.setSettings(id,host,{commandId:crypto.randomUUID(),expectedVersion:(await service.read(id,host)).version,mouseTeamVision:true});
  const prepare=async()=>{for(const p of ids){await loc(p);await service.ready(id,p,true);}};
  await prepare();
  return {store,service,ids,host,id,loc,sample,prepare,now:()=>now,advance:ms=>now+=ms,close:async()=>{await store.close();const resolved=fs.realpathSync(dir);assert.ok(resolved.startsWith(temp+path.sep));fs.rmSync(resolved,{recursive:true,force:true});}};
 }
-async function chase(h){const started=await h.service.start(h.id,h.host),m=(await h.store.room(h.id)).state.match,cat=m.participants.find(p=>p.role==='cat').id,mice=m.participants.filter(p=>p.role==='mouse').map(p=>p.id);h.advance(30000);await h.loc(cat,40);for(let i=0;i<mice.length;i++)await h.loc(mice[i],[0,300,400][i]);return {started,cat,mice,matchId:m.id};}
+async function chase(h,legacyShare){
+ const started=await h.service.start(h.id,h.host),room=await h.store.room(h.id),m=room.state.match;
+ if(legacyShare!==undefined){
+  const {RULES}=require('./rules');
+  room.state.rules={...room.state.baseRules,hidingMs:RULES.hidingMs};
+  delete m.rulesVersion;
+  m.endsAt=h.now()+RULES.hidingMs;
+  room.state.settings=m.settings={mouseTeamVision:legacyShare};
+  await h.store.save(h.store.db,room);
+ }else{
+  h.advance(30000);
+  for(const id of h.ids)await h.loc(id);
+ }
+ const cat=m.participants.find(p=>p.role==='cat').id,mice=m.participants.filter(p=>p.role==='mouse').map(p=>p.id);
+ h.advance(30000);await h.loc(cat,40);for(let i=0;i<mice.length;i++)await h.loc(mice[i],[0,300,400][i]);
+ return {started,cat,mice,matchId:m.id};
+}
 
 test('settings are host-only, typed, versioned and atomic, retrying once does not clear a later ready state',async()=>{
- const h=await fixture();try{const {service:s,id,host,ids,store}=h;const before=await s.read(id,host),body={commandId:crypto.randomUUID(),expectedVersion:before.version,mouseTeamVision:true};
+ const h=await fixture();try{const {service:s,id,host,ids,store}=h;const before=await s.read(id,host),body={commandId:crypto.randomUUID(),expectedVersion:before.version,mouseTeamVision:false};
   await assert.rejects(s.setSettings(id,ids[1],body),/FORBIDDEN/);await assert.rejects(s.setSettings(id,host,{...body,owner:true}),/INVALID_CONFIG/);await assert.rejects(s.setSettings(id,host,{...body,mouseTeamVision:'true'}),/INVALID_CONFIG/);
+  await assert.rejects(s.setSettings(id,host,{...body,mouseTeamVision:true}),/VISION_POLICY_FIXED/);
   const save=store.save;store.save=()=>{throw Error('WRITE_FAIL');};await assert.rejects(s.setSettings(id,host,body),/WRITE_FAIL/);store.save=save;assert.equal((await s.read(id,host)).settings.mouseTeamVision,false);assert.ok((await s.read(id,host)).roster.every(p=>p.ready));
-  const changed=await s.setSettings(id,host,body);assert.equal(changed.settings.mouseTeamVision,true);assert.ok((await s.read(id,host)).roster.every(p=>!p.ready));await s.ready(id,ids[1],true);assert.deepEqual(await s.setSettings(id,host,body),changed);assert.equal((await s.read(id,ids[1])).roster.find(p=>p.id===ids[1]).ready,true);
-  await assert.rejects(s.setSettings(id,host,{...body,mouseTeamVision:false}),/COMMAND_CONFLICT/);
-  const version=(await s.read(id,host)).version,out=await Promise.allSettled([true,false].map(value=>s.setSettings(id,host,{commandId:crypto.randomUUID(),expectedVersion:version,mouseTeamVision:value})));assert.equal(out.filter(x=>x.status==='fulfilled').length,1);assert.match(out.find(x=>x.status==='rejected').reason.message,/VERSION_CONFLICT/);
+  const changed=await s.setSettings(id,host,body);assert.equal(changed.settings.mouseTeamVision,false);assert.ok((await s.read(id,host)).roster.every(p=>!p.ready));await s.ready(id,ids[1],true);assert.deepEqual(await s.setSettings(id,host,body),changed);assert.equal((await s.read(id,ids[1])).roster.find(p=>p.id===ids[1]).ready,true);
+  await assert.rejects(s.setSettings(id,host,{...body,mouseTeamVision:true}),/COMMAND_CONFLICT/);
+  const version=(await s.read(id,host)).version,out=await Promise.allSettled([1,2].map(()=>s.setSettings(id,host,{commandId:crypto.randomUUID(),expectedVersion:version,mouseTeamVision:false})));assert.equal(out.filter(x=>x.status==='fulfilled').length,1);assert.match(out.find(x=>x.status==='rejected').reason.message,/VERSION_CONFLICT/);
   await h.prepare();const started=await s.start(id,host);await assert.rejects(s.setSettings(id,host,{commandId:crypto.randomUUID(),expectedVersion:started.version,mouseTeamVision:true}),/IN_PROGRESS/);
  }finally{await h.close();}
 });
 
-test('shared mouse vision unions fresh active observers, disappears on capture/expiry/pause, and never upgrades cat intel',async()=>{
- const h=await fixture(true);try{const {service:s,id}=h,{cat,mice}=await chase(h),far=mice[1],near=mice[0];
+test('legacy shared mouse vision unions fresh active observers, disappears on capture/expiry/pause, and never upgrades cat intel',async()=>{
+ const h=await fixture();try{const {service:s,id}=h,{cat,mice}=await chase(h,true),far=mice[1],near=mice[0];
   const a=await s.read(id,far);assert.equal(a.nearbyCat,false);assert.equal(a.match.settings.mouseTeamVision,true);assert.equal(a.visiblePositions.filter(p=>p.relation==='enemy').length,1);assert.equal(a.visiblePositions.find(p=>p.relation==='enemy').id,cat);assert.equal(a.visiblePositions.find(p=>p.relation==='enemy').lat,point(40).lat);assert.equal((await s.read(id,near)).nearbyCat,true);
   const catView=await s.read(id,cat);assert.equal(catView.visiblePositions.some(p=>mice.includes(p.id)),false);assert.equal(catView.intel.length,3);assert.equal(JSON.stringify(catView.intel).includes('accuracy'),false);
   h.advance(5001);await h.loc(cat,40);await h.loc(far,300);await h.loc(mice[2],400);assert.equal((await s.read(id,far)).visiblePositions.some(p=>p.relation==='enemy'),false,'expired observer cannot reveal cats');
@@ -36,11 +52,11 @@ test('shared mouse vision unions fresh active observers, disappears on capture/e
   await s.pause(id,h.host,'host');for(const p of [cat,far])assert.deepEqual((await s.read(id,p)).visiblePositions,[]);
   const recovered=new Service(h.store,{localTest:true,now:h.now});await recovered.recover();assert.deepEqual((await recovered.read(id,far)).visiblePositions,[]);
  }finally{await h.close();}
- const legacy=await fixture();try{const {cat,mice}=await chase(legacy);assert.equal((await legacy.service.read(legacy.id,mice[0])).nearbyCat,true);assert.equal((await legacy.service.read(legacy.id,mice[0])).visiblePositions.some(p=>p.id===cat),false);assert.equal((await legacy.service.read(legacy.id,mice[1])).nearbyCat,false);}finally{await legacy.close();}
+ const legacy=await fixture();try{const {cat,mice}=await chase(legacy,false);assert.equal((await legacy.service.read(legacy.id,mice[0])).nearbyCat,true);assert.equal((await legacy.service.read(legacy.id,mice[0])).visiblePositions.some(p=>p.id===cat),false);assert.equal((await legacy.service.read(legacy.id,mice[1])).nearbyCat,false);}finally{await legacy.close();}
 });
 
 test('tracks are match-bound, downsampled, transactional, segmented and persist after replay and process restart',async()=>{
- const h=await fixture(true);try{const {service:s,id,host,ids,store}=h,started=await s.start(id,host),matchId=started.match.id;
+ const h=await fixture();try{const {service:s,id,host,ids,store}=h,started=await s.start(id,host),matchId=started.match.id;
   const count=async()=>Number((await store.query('SELECT count(*) AS n FROM match_track_points WHERE match_id=$1',[matchId])).rows[0].n);assert.equal(await count(),0,'ready GPS is not a match trail');
   await h.loc(host,0,{matchId});await h.loc(host,1,{matchId});assert.equal(await count(),1);
   h.advance(2000);await h.loc(host,1);assert.equal(await count(),1,'an unbound ready-page/old-client upload cannot become a new-match trail');
@@ -60,7 +76,7 @@ test('HTTP rejects unauthenticated/settings escalation/live trail access; histor
  const {createServer}=require('./server'),temp=fs.realpathSync(os.tmpdir()),dir=fs.mkdtempSync(path.join(temp,'catmouse-track-http-'));let ctx,now=Date.now();
  try{ctx=await createServer({env:{NODE_ENV:'test',ENABLE_LOCAL_TEST_IDENTITIES:'true',DATA_DIR:dir},now:()=>now});ctx.server.listen(0,'127.0.0.1');await new Promise(r=>ctx.server.once('listening',r));const call=async(method,url,body,token)=>{const r=await fetch('http://127.0.0.1:'+ctx.server.address().port+url,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,data:await r.json()};};
   const a=(await call('POST','/api/v2/session/test',{})).data,b=(await call('POST','/api/v2/session/test',{})).data,c=(await call('POST','/api/v2/session/test',{})).data,r=await ctx.service.create(a.id,{total:2,nickname:'主办',venue:{...origin,radiusM:200,confirmed:true}}),id=r.roomId;await ctx.service.join(id,b.id,'玩家');const body={commandId:crypto.randomUUID(),expectedVersion:(await ctx.service.read(id,a.id)).version,mouseTeamVision:true},url='/api/v2/rooms/'+id+'/settings';
-  assert.equal((await call('PUT',url,body)).status,401);assert.equal((await call('PUT',url,body,b.token)).status,403);assert.equal((await call('PUT',url,{...body,actorId:a.id},c.token)).status,403);assert.equal((await call('PUT',url,body,a.token)).status,200);
+  assert.equal((await call('PUT',url,body)).status,401);assert.equal((await call('PUT',url,body,b.token)).status,403);assert.equal((await call('PUT',url,{...body,actorId:a.id},c.token)).status,403);assert.equal((await call('PUT',url,body,a.token)).data.error,'VISION_POLICY_FIXED');
   for(const p of [a,b]){await ctx.service.location(id,p.id,{...origin,accuracy:5,sampledAt:now,sampleSeq:1,coordinateSystem:'gcj02'});await ctx.service.ready(id,p.id,true);}const m=await ctx.service.start(id,a.id),path='/api/v2/matches/'+m.match.id+'/tracks';assert.equal((await call('GET',path)).status,401);assert.equal((await call('GET',path,undefined,b.token)).data.error,'MATCH_NOT_FINISHED');
   for(const p of [a,b])await ctx.service.location(id,p.id,{...origin,accuracy:5,sampledAt:now,sampleSeq:2,coordinateSystem:'gcj02',matchId:m.match.id});await ctx.service.cancel(id,a.id);assert.equal((await call('GET',path+'?scope=all',undefined,a.token)).data.players.length,2);assert.equal((await call('GET',path+'?scope=all',undefined,b.token)).status,403);await ctx.service.leave(id,b.id);assert.equal((await call('GET',path,undefined,b.token)).data.players.length,1);await ctx.service.join(id,c.id,'下一轮');assert.equal((await call('GET',path,undefined,c.token)).status,403);
  }finally{if(ctx)await ctx.close();const resolved=fs.realpathSync(dir);assert.ok(resolved.startsWith(temp+path.sep));fs.rmSync(resolved,{recursive:true,force:true});}
@@ -71,19 +87,31 @@ test('CSV escapes formulas, GeoJSON uses WGS84 and gaps/pauses never form a cont
  assert.equal(exporter.segments(data.players[0].points).length,4);const csv=exporter.file(data,'csv');assert.ok(csv.content.startsWith('\ufeff'));assert.match(csv.content,/'=SUM/);const json=JSON.parse(exporter.file(data,'geojson').content);assert.equal(json.features.length,4);assert.equal(json.features[0].geometry.type,'LineString');assert.ok(Math.abs(json.features[0].geometry.coordinates[0][0]-origin.lng)>.001);assert.equal(json.features[1].geometry.type,'Point');assert.throws(()=>exporter.file(data,'html'),/格式无效/);
 });
 
-test('late mouse joins as an observer only after locating; finished settings and original export roster stay frozen',async()=>{
- const h=await fixture(true);try{const {service:s,id,host,store}=h,{cat,mice,matchId}=await chase(h);h.advance(14000);await h.loc(cat,40);for(const mouse of mice)await h.loc(mouse,300);const late=crypto.randomUUID();await s.join(id,late,'补入鼠');assert.equal((await s.read(id,late)).match.myStatus,'joining');assert.deepEqual((await s.read(id,late)).visiblePositions,[]);assert.equal((await s.read(id,mice[1])).visiblePositions.some(p=>p.id===cat),false);await h.loc(late,0,{matchId});assert.equal((await s.read(id,mice[1])).visiblePositions.some(p=>p.id===cat),true);
-  await s.cancel(id,host);const result=(await store.query('SELECT result FROM match_results WHERE match_id=$1',[matchId])).rows[0].result;assert.equal(result.settings.mouseTeamVision,true);await s.setSettings(id,host,{commandId:crypto.randomUUID(),expectedVersion:(await s.read(id,host)).version,mouseTeamVision:false});assert.deepEqual((await store.query('SELECT result FROM match_results WHERE match_id=$1',[matchId])).rows[0].result,result);assert.equal((await s.read(id,host)).match.settings.mouseTeamVision,true);assert.equal((await s.read(id,host)).settings.mouseTeamVision,false);
+test('late mouse contributes to team vision only after locating; finished settings and original export roster stay frozen',async()=>{
+ const h=await fixture();try{const {service:s,id,host,store}=h,{cat,mice,matchId}=await chase(h);h.advance(14000);await h.loc(cat,40);for(const mouse of mice)await h.loc(mouse,300);const late=crypto.randomUUID();await s.join(id,late,'补入鼠');assert.equal((await s.read(id,late)).match.myStatus,'joining');assert.deepEqual((await s.read(id,late)).visiblePositions,[]);assert.equal((await s.read(id,mice[1])).visiblePositions.some(p=>p.id===cat),false);await h.loc(late,0,{matchId});assert.equal((await s.read(id,late)).visiblePositions.some(p=>p.id===cat),true);const teammate=await s.read(id,mice[1]);assert.equal(teammate.nearbyCat,false);assert.ok(teammate.visiblePositions.some(p=>p.id===cat&&p.visibility==='team'));
+  await s.cancel(id,host);const result=(await store.query('SELECT result FROM match_results WHERE match_id=$1',[matchId])).rows[0].result;assert.equal(result.settings.mouseTeamVision,false);await s.setSettings(id,host,{commandId:crypto.randomUUID(),expectedVersion:(await s.read(id,host)).version,mouseTeamVision:false});assert.deepEqual((await store.query('SELECT result FROM match_results WHERE match_id=$1',[matchId])).rows[0].result,result);assert.equal((await s.read(id,host)).match.settings.mouseTeamVision,false);assert.equal((await s.read(id,host)).settings.mouseTeamVision,false);
  }finally{await h.close();}
 });
 
-test('authorized cat points use enemy artwork in all map layers, never become allies or survive disconnect/old snapshots',()=>{
+test('authorized cat and mouse points use their own art and disappear after disconnect or newer snapshots',()=>{
  let def;const loc={start:()=>false,stop(){},syncMatch(){}};vm.runInNewContext(read('pages/map/map.js'),{Page:p=>def=p,require:n=>n.endsWith('/v2')?{config:{}}:n.includes('location-v2')?loc:require(path.resolve(root,'pages/map',n)),wx:{getStorageSync:()=> 'me'},Date,Math,Number,setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){}});
  const p={...def,data:plain(def.data),active:true,selectComponent:()=>null,setData(v,cb){Object.assign(this.data,plain(v));cb?.();}};
- const snapshot={viewerId:'me',roomId:'room',version:4,serverTime:100,owner:false,venue:{...origin,radiusM:200},rules:{mice:3},roster:[{id:'me',role:'mouse'},{id:'cat',role:'cat'}],visiblePositions:[{id:'me',...origin},{id:'cat',...point(40),relation:'enemy'}],intel:[],match:{id:'match',myRole:'mouse',myStatus:'active',phase:'CHASING',remainingMs:30000,captured:0,target:2,settings:{mouseTeamVision:true}}};p.apply(snapshot);assert.equal(p.data.geoData.points[1].tone,'enemy');assert.match(p.data.markers[1].iconPath,/role-cat/);assert.equal(p.data.sharedCatCount,1);p.setOffline('offline');assert.deepEqual(p.data.geoData.points,[]);assert.equal(p.data.sharedCatCount,0);p.apply({...snapshot,version:5,serverTime:101,visiblePositions:[{id:'me',...origin}]});p.apply(snapshot);assert.equal(p.data.geoData.points.some(p=>p.tone==='enemy'),false);
+ const snapshot={viewerId:'me',roomId:'room',version:4,serverTime:100,owner:false,venue:{...origin,radiusM:200},rules:{mice:3},roster:[{id:'me',role:'mouse'},{id:'cat',role:'cat'}],visiblePositions:[{id:'me',...origin},{id:'cat',...point(40),relation:'enemy',visibility:'team'}],intel:[],match:{id:'match',myRole:'mouse',myStatus:'active',phase:'CHASING',remainingMs:30000,captured:0,target:2,settings:{mouseTeamVision:true}}};p.apply(snapshot);assert.equal(p.data.geoData.points[1].tone,'enemy');assert.match(p.data.markers[1].iconPath,/role-cat/);assert.equal(p.data.sharedEnemyCount,1);p.setOffline('offline');assert.deepEqual(p.data.geoData.points,[]);assert.equal(p.data.sharedEnemyCount,0);p.apply({...snapshot,version:5,serverTime:101,visiblePositions:[{id:'me',...origin}]});p.apply(snapshot);assert.equal(p.data.geoData.points.some(p=>p.tone==='enemy'),false);
+ const near={id:'mouse',role:'mouse',relation:'enemy',visibility:'team',...point(60)},clue={cellLat:point(360).lat,cellLng:point(360).lng,radiusM:80};
+ p.apply({...snapshot,version:6,serverTime:102,roster:[{id:'me',role:'cat'},{id:'mouse',role:'mouse'}],visiblePositions:[{id:'me',...origin},near],intel:[clue],match:{...snapshot.match,id:'new',myRole:'cat',vision:{version:'range-team-v1',teamShare:true},hidingMs:60000}});
+ assert.equal(p.data.geoData.points[1].tone,'enemyMouse');assert.equal(p.data.geoData.points[1].label,'鼠 · 共享');
+ assert.equal(p.data.sharedEnemyCount,1);assert.match(p.data.markers[1].iconPath,/track-mouse/);
+ assert.deepEqual(p.data.geoData.regions,[{lat:clue.cellLat,lng:clue.cellLng,radiusM:80}]);
+ assert.equal(p.data.markers.length,3,'an intel circle does not create a centered pin');
 });
 
 function settingsPage(api,wx={}){let def;vm.runInNewContext(read('room-tools/pages/settings/settings.js'),{Page:p=>def=p,require:n=>n.endsWith('/v2')?api:require(path.resolve(root,'room-tools/pages/settings',n)),wx,Math,Number,JSON,Promise,Error});const p={...def,data:plain(def.data),active:true,serial:1,setData(v){Object.assign(this.data,plain(v));}};p.data.roomId='room';return p;}
+test('distance vision is shown as a server rule even for the room owner',async()=>{
+ const vision={version:'range-team-v1',teamShare:true,catM:300,mouseM:200,clueBufferM:200};
+ const p=settingsPage({session:async()=>{},room:async()=>({owner:true,version:1,match:null,rules:{vision,hidingMs:60000},settings:{mouseTeamVision:false}}),settings:async()=>assert.fail('range rules cannot toggle legacy sharing')});
+ await p.load();p.toggle({detail:{value:true}});await p.save();
+ assert.deepEqual(p.data.vision,vision);assert.equal(p.data.hidingSeconds,60);assert.equal(p.data.editable,false);
+});
 test('settings UI retries the identical command, refreshes conflicts and ignores replies after leaving',async()=>{
  let reads=0,resolve;const calls=[],api={session:async()=>{},room:async()=>({owner:true,version:++reads,match:null,settings:{mouseTeamVision:false}}),settings:async(id,body)=>{calls.push(plain(body));throw Error('timeout');}};const p=settingsPage(api);await p.load();p.toggle({detail:{value:true}});await p.save();await p.save();assert.deepEqual(calls[0],calls[1]);api.settings=async()=>{const e=Error('conflict');e.code='VERSION_CONFLICT';throw e;};await p.save();assert.equal(p.data.mouseTeamVision,false);assert.match(p.data.error,/再次保存/);api.settings=()=>new Promise(r=>resolve=r);p.toggle({detail:{value:true}});const task=p.save();p.onHide();const before=plain(p.data);resolve({version:9,settings:{mouseTeamVision:true}});await task;assert.deepEqual(plain(p.data),before);
 });

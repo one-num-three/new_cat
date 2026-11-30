@@ -1,1 +1,3 @@
-<view class="glyph" style="width:{{size}}px;height:{{size}}px;color:{{color}}" aria-hidden="true"><view wx:for="{{runs}}" wx:key="id" class="pixelRun {{item.t==='2'?'t2':item.t==='3'?'t3':''}}" style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%"/></view>
+<view class="glyph glyph--{{kind}} glyph--{{tone}}" style="width:{{size}}px;height:{{size}}px" aria-hidden="true">
+  <image class="glyphArt" src="{{asset}}" mode="aspectFit" aria-hidden="true" />
+</view>

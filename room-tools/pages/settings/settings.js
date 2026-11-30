@@ -1,10 +1,83 @@
 const api=require('../../../utils/v2'),presentation=require('../../../utils/presentation');
 const uuid=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.floor(Math.random()*16);return(c==='x'?r:r&3|8).toString(16);});
 Page({
- data:{roomId:'',fontScale:1,navHeight:64,themeMode:'day',nightMode:false,mouseTeamVision:false,editable:false,loading:false,saving:false,loaded:false,error:'',notice:''},
+ data:{roomId:'',fontScale:1,navHeight:64,themeMode:'day',nightMode:false,mouseTeamVision:false,editable:false,loading:false,saving:false,loaded:false,error:'',notice:'',
+  supplySetup:null,supplyChecked:false,canManageSupply:false,sitesOpen:false,supplyMessage:''},
  onLoad(o){this.setData({...presentation.metrics(),roomId:o.roomId||''});this.serial=0;},
- onShow(){this.active=true;this.serial++;this.body=null;try{if(typeof wx!=='undefined'&&'getStorageSync' in wx){const raw=wx.getStorageSync('sdvTheme'),mode=raw==='night'||raw==='dusk'?raw:'day',n=mode!=='day';if(mode!==this.data.themeMode||n!==!!this.data.nightMode)this.setData({themeMode:mode,nightMode:n});}}catch{}this.load();},onHide(){this.active=false;this.serial++;this.setData({loading:false,saving:false});},onUnload(){this.onHide();},onResize(e){this.setData(presentation.resize(e));},
- async load(){if(!this.active||this.data.loading)return;if(!this.data.roomId){this.setData({error:'缺少房间参数，请返回重进',editable:false});return;}const run=this.serial;this.setData({loading:true,error:''});try{await api.session();const s=await api.room(this.data.roomId);if(!this.active||run!==this.serial)return;this.version=s.version;const supported=typeof s.settings?.mouseTeamVision==='boolean',live=s.match&&!['FINISHED','CANCELLED'].includes(s.match.phase);this.setData({mouseTeamVision:!!s.settings?.mouseTeamVision,loaded:supported,editable:supported&&!!s.owner&&!live,notice:!supported?'服务端需要更新到0.6.0':live?'活动进行中已锁定，结束后准备阶段可修改':s.owner?'保存后全员需要重新准备':'仅组织者可修改',error:''});}catch(e){if(this.active&&run===this.serial)this.setData({error:e.message,editable:false});}finally{if(this.active&&run===this.serial)this.setData({loading:false});}},
+ onShow(){this.active=true;this.serial++;this.body=null;try{if(typeof wx!=='undefined'&&'getStorageSync' in wx){const raw=wx.getStorageSync('sdvTheme'),mode=raw==='night'||raw==='dusk'?raw:'day',n=mode!=='day';if(mode!==this.data.themeMode||n!==!!this.data.nightMode)this.setData({themeMode:mode,nightMode:n});}}catch{}this.load();},
+ onHide(){this.active=false;this.serial++;this.setData({loading:false,saving:false,supplySetup:null,supplyChecked:false,sitesOpen:false,supplyMessage:'',supplyCircles:[],canManageSupply:false});},onUnload(){this.onHide();},onResize(e){this.setData(presentation.resize(e));},
+ async load(){
+  if(!this.active||this.data.loading)return;
+  if(!this.data.roomId){this.setData({error:'缺少房间参数，请返回重进',editable:false});return;}
+  const run=this.serial;
+  this.setData({loading:true,error:''});
+  try{
+   await api.session();
+   const s=await api.room(this.data.roomId);
+   if(!this.active||run!==this.serial)return;
+   this.version=s.version;
+   const vision=s.rules?.vision||null;
+   const live=s.match&&!['FINISHED','CANCELLED'].includes(s.match.phase);
+   const supported=typeof s.settings?.mouseTeamVision==='boolean';
+   this.setData({
+    supplySetup:s.supplySetup||null,supplyChecked:!!s.supplySetup?.enabled,canManageSupply:!!s.supplySetup&&!!s.owner&&!live,
+    sitesOpen:!!s.owner&&!live&&!!this.data.sitesOpen, supplyLocked:!!live,
+    supplyCircles:(s.supplySetup?.sites||[]).map(site=>({latitude:site.lat,longitude:site.lng,radius:50,color:'#16756EFF',fillColor:'#22A39738',strokeWidth:2})),
+    supplyCenter:s.venue,vision,hidingSeconds:s.rules?.hidingMs/1000||30,
+    mouseTeamVision:!!s.settings?.mouseTeamVision,loaded:supported,
+    editable:!vision&&supported&&!!s.owner&&!live,
+    notice:vision?'':!supported?'服务端需要更新到0.6.0':live?'活动进行中已锁定':s.owner?'保存后全员需要重新准备':'仅组织者可修改',error:''
+   });
+   return s;
+  }catch(e){if(this.active&&run===this.serial)this.setData({error:e.message||e.errMsg||'无法读取房间配置',editable:false,canManageSupply:false,supplySetup:null,supplyChecked:false,supplyCircles:[]});}
+  finally{if(this.active&&run===this.serial)this.setData({loading:false});}
+ },
+ toggleSites(){if(this.data.canManageSupply)this.setData({sitesOpen:!this.data.sitesOpen});},
+ toggleSupply(e){
+  const wanted=!!e.detail.value,setup=this.data.supplySetup;
+  if(!this.active||!setup||!this.data.canManageSupply||this.data.saving||this.data.loading||wanted===setup.enabled)return;
+  if(wanted&&!setup.siteCount)return;
+  this.setData({supplyChecked:wanted});
+  return this.writeSupply(wanted?'enable':'disable');
+ },
+ changeSupply(e){
+  const {action,siteId}=e.currentTarget.dataset;
+  return this.writeSupply(action,siteId);
+ },
+ async writeSupply(action,siteId){
+  if(!this.active||!this.data.canManageSupply||this.data.saving||this.data.loading)return;
+  const run=this.serial,room=this.data.roomId;
+  const current=()=>this.active&&run===this.serial;
+  const key=[wx.getStorageSync('v2UserId'),room,action,siteId||'',this.version].join('/');
+  this.setData({saving:true,error:'',supplyMessage:''});
+  try{
+   if(this.supplyRetry?.key!==key){
+    this.supplyRetry=null;
+    if(action==='addHere'){
+     const confirmed=await new Promise(resolve=>wx.showModal({title:'现场确认步行点',content:'我已从集合点步行到这里。通路开放，这里可安全停留，周围没有水面、车道、围栏或施工风险。',confirmText:'确认到场',success:r=>resolve(r.confirm),fail:()=>resolve(false)}));
+     if(!confirmed||!current())return;
+     await require('../../../utils/location-v2').once(room,current);
+     if(!current())return;
+    }
+    this.supplyRetry={key,body:{action,expectedVersion:this.version,commandId:uuid(),...(siteId?{siteId}:{}),...(action==='addHere'?{walkableConfirmed:true}:{})}};
+   }
+   await api.supplySettings(room,this.supplyRetry.body);
+   if(!current())return;
+   this.supplyRetry=null;await this.load();
+   if(current()&&!this.data.error)this.setData({supplyMessage:'已保存，请全员重新准备'});
+  }catch(e){
+   if(!current())return;
+   if(e.code)this.supplyRetry=null;
+   if(!e.code||['VERSION_CONFLICT','IN_PROGRESS','FORBIDDEN'].includes(e.code)){
+    const fresh=await this.load();
+    if(!current())return;
+    if(!e.code&&['enable','disable'].includes(action)&&fresh?.supplySetup?.enabled===(action==='enable')){
+     this.supplyRetry=null;this.setData({supplyMessage:'已与房间同步'});return;
+    }
+   }
+   if(current())this.setData({error:e.message||e.errMsg||'网络中断，请重试同一操作'});
+  }finally{if(current())this.setData({saving:false,supplyChecked:!!this.data.supplySetup?.enabled});}
+ },
  toggle(e){if(!this.data.editable||this.data.saving)return;this.body=null;this.setData({mouseTeamVision:!!e.detail.value,error:''});},
  async save(){if(!this.active||!this.data.editable||this.data.saving)return;const run=this.serial;if(!this.body)this.body={commandId:uuid(),expectedVersion:this.version,mouseTeamVision:this.data.mouseTeamVision};this.setData({saving:true,error:''});try{const r=await api.settings(this.data.roomId,this.body);if(!this.active||run!==this.serial)return;this.version=r.version;this.body=null;this.setData({mouseTeamVision:r.settings.mouseTeamVision,notice:'已保存，请返回房间全员重新准备'});}catch(e){if(!this.active||run!==this.serial)return;if(e.code==='VERSION_CONFLICT'){this.body=null;await this.load();if(this.active&&run===this.serial)this.setData({error:'房间状态已变化，已重新读取配置；请确认后再次保存'});}else this.setData({error:e.code==='HTTP_404'?'服务端需要更新到0.6.0':e.message});}finally{if(this.active&&run===this.serial)this.setData({saving:false});}}
 });

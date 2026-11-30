@@ -68,15 +68,16 @@ function metrics() {
 }
 function project(s,offline=false) {
   const m=s.match || {}, terminal=['FINISHED','CANCELLED'].includes(m.phase);
-  const live=!offline && !terminal && m.myStatus==='active' && m.phase==='CHASING';
+  const isReferee=!!s.isReferee;
+  const live=!offline && !terminal && !isReferee && m.myStatus==='active' && m.phase==='CHASING';
   const roster=s.roster || [];
   const mice=s.rules?.mice ?? roster.filter(p=>p.role==='mouse').length;
-  const state=terminal?(m.outcome==='cat_win'?'catWin':m.outcome==='mouse_win'?'mouseWin':'cancelled'):offline?'offline':m.myStatus==='joining'?'joining':m.myStatus==='left'?'left':m.phase==='PAUSED'?'paused':m.myStatus==='captured'?'captured':m.phase==='HIDING'?'hiding':m.myRole==='cat'?'cat':'mouse';
+  const state=terminal?(m.outcome==='cat_win'?'catWin':m.outcome==='mouse_win'?'mouseWin':'cancelled'):offline?'offline':isReferee?(m.phase==='PAUSED'?'paused':m.phase==='HIDING'?'hiding':'referee'):m.myStatus==='joining'?'joining':m.myStatus==='left'?'left':m.phase==='PAUSED'?'paused':m.myStatus==='captured'?'captured':m.phase==='HIDING'?'hiding':m.myRole==='cat'?'cat':'mouse';
   const scenes={hiding:'hiding-scene',paused:'paused-scene',offline:'offline-hero',catWin:'catwin-hero',mouseWin:'mousewin-hero',cancelled:'cancelled-hero'};
   const venueMapId=s.venue?.mapId||venueCatalog.DEFAULT_ID,image=venueCatalog.get(venueMapId);
   const art=scenes[state]?'/assets/pixel-v1/'+scenes[state]+'.png':'';
   // The uncalibrated v3 artwork is a public guide, never a geographic overlay.
-  return {uiState:state,venueMapId,venueName:image?.label||'场地地图',parkArt:image?.src||'',stateArt:art,roleArt:'/assets/pixel-v1/role-'+(m.myRole==='cat'?'cat':'mouse')+'.png',terminal,canScan:live&&m.myRole==='cat',canShowCode:live&&m.myRole==='mouse',canResume:!offline&&m.phase==='PAUSED'&&!!s.owner,canReplay:!offline&&terminal,initialMice:mice,resultSummary:terminal&&m.phase!=='CANCELLED'?'捕获 '+m.captured+' / '+mice+' 人'+(m.outcome==='mouse_win'?'，未达目标':''):'这局记录保留，下一轮使用新的对局',cats:roster.filter(p=>p.role==='cat'),mice:roster.filter(p=>p.role==='mouse')};
+  return {uiState:state,isReferee,venueMapId,venueName:image?.label||'场地地图',parkArt:image?.src||'',stateArt:art,roleArt:'/assets/pixel-v1/role-'+(m.myRole==='cat'?'cat':'mouse')+'.png',terminal,canScan:live&&m.myRole==='cat',canShowCode:live&&m.myRole==='mouse',canResume:!offline&&m.phase==='PAUSED'&&(!!s.owner||isReferee),canReplay:!offline&&terminal,canEmergencyControl:!offline&&!terminal&&!!s.owner&&!isReferee&&['HIDING','CHASING','PAUSED'].includes(m.phase),initialMice:mice,resultSummary:terminal&&m.phase!=='CANCELLED'?'捕获 '+m.captured+' / '+mice+' 人'+(m.outcome==='mouse_win'?'，未达目标':''):'这局记录保留，下一轮使用新的对局',cats:roster.filter(p=>p.role==='cat'),mice:roster.filter(p=>p.role==='mouse')};
 }
 function eventTime(at) {
   if(!Number.isFinite(at))return '—';

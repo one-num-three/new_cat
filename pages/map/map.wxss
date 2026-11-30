@@ -392,7 +392,76 @@ campus-model{display:block;width:100%;height:100%}
 .roleName,.phaseName{white-space:nowrap}
 .role-cat .roleName{color:#c95810}
 .role-mouse .roleName{color:#2c6122}
+.role-referee .roleName{color:#a64d0b}
 .phaseName{color:#2c6122}
+
+.mapTopNotice{
+  animation:noticeDrop 200ms ease-out both;
+}
+
+.refHudBar{
+  display:grid;
+  grid-template-columns:1fr 1.15fr 1fr;
+  align-items:center;
+  gap:4px;
+  padding:3px 6px;
+}
+
+.refMetricCell{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:1px;
+  min-width:0;
+}
+
+.refMetricDiv{
+  border-left:2px solid #c99b5b;
+  padding-left:4px;
+}
+
+.refMetricLabel{
+  font-size:10px;
+  line-height:1.15;
+  color:#6b4e35;
+  white-space:nowrap;
+}
+
+.refHudBar .refProgress{
+  border-left:0;
+  padding-left:0;
+  font-size:16px;
+}
+
+.refOnlineVal{
+  display:inline-flex;
+  align-items:baseline;
+  white-space:nowrap;
+  font-size:16px;
+  font-variant-numeric:tabular-nums;
+}
+
+.refOnlineNow{
+  color:#2c6122;
+}
+
+.hostEmergencyRow{
+  width:100%;
+  display:flex;
+  justify-content:flex-end;
+  pointer-events:none;
+}
+
+.emergencyControlBtn{
+  pointer-events:auto;
+  width:auto!important;
+  min-height:36px;
+  padding:3px 10px;
+  gap:5px;
+  filter:drop-shadow(0 3px 0 rgba(27,16,8,.42));
+  font-size:calc(13px * var(--font-scale));
+}
 
 .compactClock{
   flex:none;
@@ -729,8 +798,125 @@ campus-model{display:block;width:100%;height:100%}
 }
 
 .dockPrimary{flex:1.85;min-width:0}
-.dockSecondary{flex:1;min-width:0}
+.dockHeroBtn{
+  flex:2.35;
+  min-height:58px;
+  padding:6px 12px!important;
+  border-width:10px;
+  border-image-width:10px;
+  gap:8px;
+  filter:drop-shadow(0 4px 0 rgba(27,16,8,.5));
+}
+
+.dockHeroCopy{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:1px;
+  min-width:0;
+  text-align:left;
+}
+
+.dockHeroTitle{
+  display:block;
+  font-size:calc(17px * var(--font-scale));
+  line-height:1.18;
+  color:#fffdf6;
+  white-space:nowrap;
+}
+
+.dockHeroSub{
+  display:block;
+  font-size:calc(11px * var(--font-scale));
+  line-height:1.15;
+  color:#fff4d6;
+  opacity:.92;
+  white-space:nowrap;
+}
+
+.dockSecondary{flex:.95;min-width:0}
+.dockBag{flex:.9;min-width:0}
+.mapBottomDock.dockWithBag{gap:8px}
+.mapBottomDock.dockWithBag .dockHeroBtn{flex:2.0;padding:6px 8px!important}
+.mapBottomDock.dockWithBag .dockSecondary{flex:.9}
+.bagReady{position:absolute;right:2px;top:2px;width:8px;height:8px;background:#429b76;border:1.5px solid #174e39;box-shadow:0 0 0 1px #fff4d2}
 .dockBtn[disabled]{opacity:.52}
+
+.supplyInventory{display:flex;flex-direction:column;gap:8px;line-height:1.45;padding:10px 12px;color:var(--sdv-ink,#332012)}
+.supplyHeading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.supplyItemName{display:flex;align-items:center;gap:8px;min-width:0;font-size:calc(16px * var(--font-scale,1))}
+.supplyInventory button{margin:0;width:100%;white-space:normal;height:auto;min-height:38px}
+.supplyHint{font-size:calc(13px * var(--font-scale,1));color:#5e4c3c}
+
+.refConsoleDock{
+  position:absolute;
+  z-index:4;
+  left:10px;
+  right:10px;
+  bottom:calc(10px + max(var(--safe-bottom),env(safe-area-inset-bottom)));
+  padding:4px 6px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  filter:drop-shadow(0 3px 0 rgba(27,16,8,.44));
+  box-sizing:border-box;
+}
+
+.refConsoleHead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+
+.refConsoleTitle{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:calc(12px * var(--font-scale));
+  color:#5e3616;
+  white-space:nowrap;
+}
+
+.refConsoleHeadBtns{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+
+.refMiniBtn{
+  position:relative;
+  overflow:visible;
+  width:auto!important;
+  min-height:32px;
+  padding:2px 8px;
+  font-size:calc(12px * var(--font-scale));
+  gap:4px;
+  white-space:nowrap;
+}
+
+.refPresetGrid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+}
+
+.refPresetBtn{
+  min-height:40px;
+  padding:4px 6px;
+  font-size:calc(13px * var(--font-scale));
+  gap:5px;
+  white-space:nowrap;
+}
+
+.refereePage .mapTools{
+  bottom:calc(174px + max(var(--safe-bottom),env(safe-area-inset-bottom)));
+}
+
+.refereePage .mapStatusRegion{
+  bottom:calc(164px + max(var(--safe-bottom),env(safe-area-inset-bottom)));
+}
 
 .dockBadge{
   position:absolute;
@@ -894,7 +1080,28 @@ campus-model{display:block;width:100%;height:100%}
 .teamGrid{padding:6px}
 .mouseGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 
+.refRulingTip{
+  margin-bottom:8px;
+}
+
 .teamMember{display:flex;gap:5px;align-items:center;padding:5px 0;min-width:0}
+.teamMemberActionable{
+  padding:5px 6px;
+  margin-bottom:4px;
+  background:#fff8e6;
+  border:2px solid #cfa96c;
+  box-shadow:inset 0 1px 0 #fffdf6;
+}
+.teamMemberActionable:active{transform:translateY(1px);opacity:.9}
+.rulingTag{
+  flex:none;
+  padding:2px 5px;
+  background:#ffdba3;
+  border:1.5px solid #a64d0b;
+  color:#7a3303;
+  font-size:10px;
+  line-height:1.2;
+}
 .teamMember image{width:30px;height:34px;flex:none;image-rendering:pixelated}
 .teamMember>view{min-width:0;flex:1}
 .rosterName{display:block;font-size:calc(12px * var(--font-scale));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#332012}
@@ -1001,6 +1208,9 @@ campus-model{display:block;width:100%;height:100%}
 .swatchAlly{background:#3f8f34}
 .swatchFlag{background:#f09c1a}
 .swatchCat{background:#d92626}
+.swatchRefCat{background:#c95810}
+.swatchRefCaught{background:#731d0f}
+.swatchRefStale{background:#5e4c3c}
 
 .legendFoot{
   font-size:12px;
@@ -1076,20 +1286,135 @@ campus-model{display:block;width:100%;height:100%}
 .codePlaceholder{display:flex;align-items:center;justify-content:center;flex-direction:column;height:100%;font-size:14px;color:#5e4c3c;gap:8px}
 .codePlaceholder image{width:70%;height:70%;flex:none}
 
+.mapDialogMask{
+  position:absolute;
+  inset:0;
+  z-index:30;
+  background:rgba(20,30,18,.58);
+  animation:maskEnter 180ms ease-out both;
+}
+
+.mapDialogPanel{
+  position:absolute;
+  z-index:31;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:min(calc(var(--vw) - 36px),340px);
+  padding:6px 8px 8px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  filter:drop-shadow(0 5px 0 rgba(16,10,5,.52));
+}
+
+.mapDialogHeader{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding-bottom:6px;
+  border-bottom:2px solid #b58447;
+}
+
+.mapDialogBody{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.mapDialogCopy{
+  display:block;
+  font-size:calc(13px * var(--font-scale));
+  line-height:1.5;
+  color:#3b1d0b;
+}
+
+.mapDialogWarn{
+  display:block;
+  padding:7px 9px;
+  background:#f8d4c8;
+  border:2px solid #8c2c1b;
+  color:#731d0f;
+  font-size:calc(12px * var(--font-scale));
+  line-height:1.45;
+}
+
+.mapDialogActions{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.rulingTargetBar{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  padding:6px 8px;
+  background:#fff2d4;
+  border:2px solid #b58447;
+}
+
+.rulingTargetName{
+  font-size:calc(15px * var(--font-scale));
+  color:#3b1d0b;
+  margin-right:auto;
+}
+
+.sdvNight .role-referee .roleName{color:#ffd678}
+.sdvNight .refMetricDiv{border-left-color:#8a5d32}
+.sdvNight .refMetricLabel{color:#d8c29e}
+.sdvNight .refOnlineNow{color:#9be889}
+.sdvNight .refConsoleTitle{color:#faecd0}
+.sdvNight .teamMemberActionable{
+  background:#4d3826;
+  border-color:#9c6430;
+  box-shadow:inset 0 1px 0 #6b4d34;
+}
+.sdvNight .rulingTag{
+  background:#664018;
+  border-color:#f2b64e;
+  color:#ffe69e;
+}
+.sdvNight .mapDialogHeader{border-bottom-color:#8a5d32}
+.sdvNight .mapDialogCopy{color:#faecd0}
+.sdvNight .mapDialogWarn{
+  background:#5c231a;
+  border-color:#d1503a;
+  color:#fceae4;
+}
+.sdvNight .rulingTargetBar{
+  background:#4d3826;
+  border-color:#9c6430;
+}
+.sdvNight .rulingTargetName{color:#faecd0}
+.sdvNight .supplyInventory{color:#faecd0}
+.sdvNight .supplyHint{color:#d8c29e}
+.mapPage.sdvNight .drawerTabs>button{color:#c7bba7}
+.mapPage.sdvNight .drawerTabs>.selected,.mapPage.sdvNight .supplyInventory button:not([disabled]){color:#efe2ca}
+@media (max-width:360px){.mapBottomDock.dockWithBag{left:8px;right:8px;gap:6px}.dockBtn.dockBag{padding:4px!important;gap:4px}}
+
+@keyframes noticeDrop{from{transform:translateY(-16px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes sheetEnter{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @keyframes sheetExit{from{transform:translateY(0)}to{transform:translateY(100%)}}
 @keyframes maskEnter{from{opacity:0}to{opacity:1}}
 @keyframes maskExit{from{opacity:1}to{opacity:0}}
 
 @media(prefers-reduced-motion:reduce){
-  .drawer,.drawerMask,.codeSheet,.codeMask{animation-duration:1ms}
+  .drawer,.drawerMask,.codeSheet,.codeMask,.mapTopNotice{animation-duration:1ms}
 }
 
-.fontLarge .squadColumns,.fontLarge .mouseGrid,.fontLarge .resultGrid,.fontLarge .trackResultActions,.fontLarge .resultSubActions,.fontLarge .drawerToolRow{grid-template-columns:1fr}
+.fontLarge .squadColumns,.fontLarge .mouseGrid,.fontLarge .resultGrid,.fontLarge .trackResultActions,.fontLarge .resultSubActions,.fontLarge .drawerToolRow,.fontLarge .refPresetGrid{grid-template-columns:1fr}
 .narrowCanvas .playHud{left:6px;right:6px;gap:4px}
 .narrowCanvas .hudMainBar{padding:2px 5px;gap:4px}
 .narrowCanvas .navRolePlaque{padding:0 4px;gap:3px}
 .narrowCanvas .compactClock{font-size:17px;min-width:50px}
 .narrowCanvas .compactProgress{font-size:15px;padding-left:4px}
+.narrowCanvas .refHudBar .refProgress{padding-left:0}
 .narrowCanvas .hudGuideInline{display:none}
 .narrowCanvas .dockBtn{font-size:calc(13px * var(--font-scale));padding:6px 4px!important}
+.narrowCanvas .dockHeroBtn{min-height:54px;padding:5px 8px!important}
+.narrowCanvas .dockHeroTitle{font-size:calc(15px * var(--font-scale))}
+.narrowCanvas .dockHeroSub{display:none}
+.narrowCanvas .refPresetBtn{font-size:calc(12px * var(--font-scale));padding:3px 4px}

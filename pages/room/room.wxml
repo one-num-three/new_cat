@@ -1,5 +1,5 @@
 <view class="sdvScreen roomScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px;--vw:{{viewportWidth}}px">
-  <nav-bar pinned="{{true}}" title="{{roomId?'活动准备':'创建活动'}}" back="{{true}}" preview="{{devPreview}}" />
+  <nav-bar pinned="{{true}}" title="{{roomId?'活动准备':'创建活动'}}" back="{{true}}" preview="{{devPreview}}" appearance="{{themeMode}}" />
 
   <view wx:if="{{!roomId}}" class="createContent">
     <view class="createBody">
@@ -12,7 +12,7 @@
       <view class="sdvWoodCard stepCard">
         <view class="stepHeader">
           <view class="sdvIconTitle">
-            <map-icon kind="team" size="18" color="#2c6122" />
+            <map-icon kind="team" size="18" tone="leaf" />
             <text>人数与阵营</text>
           </view>
           <text class="sdvBadge {{targetCount?'sdvBadgeAmber':'sdvBadgeGray'}}">{{targetCount?'捕鼠目标 '+targetCount+'人':'自填 2–60 人'}}</text>
@@ -31,7 +31,7 @@
           </view>
           <view class="teamField">
             <view class="teamFieldHead">
-              <image class="teamFieldIcon" src="/assets/sdv-v1/hud-cat.png" mode="aspectFit" aria-hidden="true" />
+              <image class="teamFieldIcon" src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" aria-hidden="true" />
               <text class="teamFieldTitle">猫队</text>
             </view>
             <view class="teamInputBox">
@@ -41,7 +41,7 @@
           </view>
           <view class="teamField">
             <view class="teamFieldHead">
-              <image class="teamFieldIcon" src="/assets/sdv-v1/hud-mouse.png" mode="aspectFit" aria-hidden="true" />
+              <image class="teamFieldIcon" src="/assets/sdv-v1/hud-mouse.svg" mode="aspectFit" aria-hidden="true" />
               <text class="teamFieldTitle">鼠队</text>
             </view>
             <view class="teamInputBox">
@@ -68,12 +68,12 @@
             <text class="targetControlHint">{{targetCustom?'自定目标':'标准约60%'}} · 可设 1–{{miceCount>0?miceCount:1}}人</text>
           </view>
           <view class="targetStepper">
-            <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="-1" bindtap="stepTarget" disabled="{{!(miceCount>0) || targetCount<=1}}" aria-label="减少捕鼠目标人数">-</button>
+            <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="-1" bindtap="stepTarget" disabled="{{!(miceCount>0) || targetCount<=1}}" aria-label="减少捕鼠目标人数"><map-icon kind="minus" size="18" tone="ink" /></button>
             <view class="teamInputBox targetInputBox">
               <input type="number" value="{{targetCount}}" maxlength="2" data-field="targetCount" placeholder="目标" bindinput="targetInput" bindfocus="teamFocus" bindblur="teamBlur" class="{{editingField==='targetCount'?'editing':''}}" aria-label="捕鼠目标人数" />
               <text wx:if="{{editingField!=='targetCount'}}" class="teamValue {{targetCount===''?'teamPlaceholder':''}}" aria-hidden="true">{{targetCount===''?'目标':targetCount}}</text>
             </view>
-            <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="1" bindtap="stepTarget" disabled="{{!(miceCount>0) || targetCount>=miceCount}}" aria-label="增加捕鼠目标人数">+</button>
+            <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="1" bindtap="stepTarget" disabled="{{!(miceCount>0) || targetCount>=miceCount}}" aria-label="增加捕鼠目标人数"><map-icon kind="plus" size="18" tone="ink" /></button>
             <button wx:if="{{targetCustom}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnWood targetResetBtn" hover-class="sdvPressed" bindtap="resetTargetDefault" aria-label="恢复标准60%捕鼠目标">恢复60%</button>
           </view>
         </view>
@@ -84,14 +84,14 @@
       <view class="sdvWoodCard stepCard venueStepCard">
         <view class="stepHeader">
           <view class="sdvIconTitle">
-            <map-icon kind="pin" size="18" color="#2c6122" />
+            <map-icon kind="pin" size="18" tone="leaf" />
             <text>场地</text>
           </view>
           <text class="sdvBadge {{venue?'sdvBadgeGreen':'sdvBadgeGray'}}">{{venue?'已定':'待设'}}</text>
         </view>
         <picker class="venueDropdown" range="{{venueOptions}}" range-key="label" value="{{venueMapIndex}}" bindchange="selectVenueMap" disabled="{{loading}}">
           <view class="venueDropInner">
-            <map-icon kind="map" size="16" color="#5e3616" />
+            <map-icon kind="map" size="16" tone="ink" />
             <text class="venueDropValue">{{venueName}}</text>
             <text class="venueDropArrow" aria-hidden="true">▾</text>
           </view>
@@ -99,19 +99,19 @@
         <view class="venuePreviewRow">
           <view class="venuePreviewCopy">
             <view class="venueState">
-              <view class="locationPinBadge {{venue?'confirmed':''}}" aria-hidden="true"><map-icon kind="pin" size="15" color="{{venue?'#fffdf6':'#5e3616'}}" /></view>
+              <view class="locationPinBadge {{venue?'confirmed':''}}" aria-hidden="true"><map-icon kind="pin" size="15" tone="{{venue?'light':'ink'}}" /></view>
               <view class="venueStateCopy">
                 <text class="venueTitle">{{venue?'集合点就绪':'未设集合点'}}</text>
                 <text class="venueHint">{{venue?venueSummaryText:(nativeOnly?'点按钮在地图框选范围':'点右侧地图框选或定位')}}</text>
               </view>
             </view>
             <button class="sdvBtn sdvBtnSm sdvBtnInline {{venue?'sdvBtnPaper':'sdvBtnAmber'}} venueRangeBtn" hover-class="sdvPressed" bindtap="openVenueActionSheet">
-              <map-icon kind="edit" size="14" color="{{venue?'#3b1d0b':'#fffdf6'}}" />
+              <map-icon kind="edit" size="14" tone="{{venue?'ink':'light'}}" />
               <text>{{venue?'调整范围':'设定范围'}}</text>
             </button>
           </view>
           <view class="venueGuide" hover-class="sdvPressed" bindtap="openVenueActionSheet" aria-label="调整场地范围">
-            <view wx:if="{{nativeOnly}}" class="venueGuideLoading"><map-icon kind="map" size="22" color="#2c6122" /><text>实时地图</text></view>
+            <view wx:if="{{nativeOnly}}" class="venueGuideLoading"><map-icon kind="map" size="22" tone="leaf" /><text>实时地图</text></view>
             <image wx:elif="{{venueThumb}}" class="venueGuideImage" src="{{venueThumb}}" mode="aspectFit" aria-label="{{venueName}}场地导览" />
             <image wx:elif="{{venueResource==='ready'}}" class="venueGuideImage" src="{{venueSource}}" mode="aspectFit" aria-label="{{venueName}}场地导览" />
             <view wx:else class="venueGuideLoading"><text>{{venueResource==='error'?'加载失败':'加载中…'}}</text><button wx:if="{{venueResource==='error'}}" class="sdvBtn sdvBtnPaper sdvBtnSm" catchtap="loadVenueArt">重试</button></view>
@@ -119,13 +119,43 @@
         </view>
       </view>
 
-      <button class="sdvPaperCard createParamBar createParamBtn" hover-class="sdvPressed" bindtap="toggleCreateVision" aria-label="切换鼠队视野模式">
-        <text>30s准备</text><view class="sdvDot" aria-hidden="true"></view><text>6分钟</text><view class="sdvDot" aria-hidden="true"></view><text>鼠视野:{{mouseTeamVision?'120m共享':'独立预警'}}</text><text class="paramToggleTag">切换</text>
-      </button>
+      <view class="sdvPaperCard createParamBar">
+        <text>60s躲藏</text><view class="sdvDot" aria-hidden="true"></view><text>6分钟追逐</text><view class="sdvDot" aria-hidden="true"></view><text>猫300m/鼠200m共享视野</text>
+      </view>
+
+      <view class="sdvWoodCard stepCard hostModeCard">
+        <view class="stepHeader">
+          <view class="sdvIconTitle">
+            <map-icon kind="crown" size="17" tone="amber" />
+            <text>房主身份</text>
+          </view>
+          <text class="sdvBadge {{hostMode==='referee'?'sdvBadgeAmber':'sdvBadgeGreen'}}">{{hostMode==='referee'?'纯裁判 · 不占名额':'参战 · 占1名额'}}</text>
+        </view>
+        <view class="hostModeGrid">
+          <view class="sdvPaperCard hostModeOption {{hostMode==='referee'?'hostModeActive hostModeRefActive':''}}" hover-class="sdvPressed" data-mode="referee" bindtap="selectHostMode" aria-label="纯裁判模式，上帝视角中控，不占名额">
+            <view class="hostModeHead">
+              <text class="hostModeTitle">纯裁判模式</text>
+              <view class="hostModeCheck {{hostMode==='referee'?'isChecked':''}}">
+                <map-icon wx:if="{{hostMode==='referee'}}" kind="check" size="11" tone="light" />
+              </view>
+            </view>
+            <text class="hostModeDesc">上帝视角中控 · 不占名额</text>
+          </view>
+          <view class="sdvPaperCard hostModeOption {{hostMode==='player'?'hostModeActive hostModePlayerActive':''}}" hover-class="sdvPressed" data-mode="player" bindtap="selectHostMode" aria-label="房主参战模式，剥夺上帝视角">
+            <view class="hostModeHead">
+              <text class="hostModeTitle">房主参战模式</text>
+              <view class="hostModeCheck {{hostMode==='player'?'isChecked':''}}">
+                <map-icon wx:if="{{hostMode==='player'}}" kind="check" size="11" tone="light" />
+              </view>
+            </view>
+            <text class="hostModeDesc">剥夺上帝视角 · 参与对局</text>
+          </view>
+        </view>
+      </view>
 
       <view wx:if="{{error}}" class="sdvError sdvErrorRow roomError" bindtap="clearError" role="alert">
         <text class="errorText">{{error}}</text>
-        <text class="errorClose" aria-hidden="true">×</text>
+        <view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view>
       </view>
       <button wx:if="{{needSetting}}" class="sdvBtn sdvBtnBlue sdvBtnSm permLinkBtn" hover-class="sdvPressed" bindtap="openPermSettings">去开启定位权限</button>
     </view>
@@ -137,31 +167,48 @@
 
   <view wx:else class="readyContent">
     <view class="readyBody">
-      <view class="sdvWoodCard readyHeroCard">
-        <view class="readyHeroMedia">
-          <image class="readyHeroImg" src="/assets/sdv-v1/ready-banner.png" mode="widthFix" aria-label="猫鼠行动集合营地像素横幅" />
+      <view class="sdvWoodCard readyMapCard">
+        <view class="readyMapHeader" hover-class="sdvPressed" bindtap="openVenueView" aria-label="{{owner?'查看或修改场地范围':'查看场地范围'}}">
+          <view class="readyMapTitleWrap">
+            <map-icon kind="map" size="15" tone="leaf" />
+            <text class="readyMapName">{{venueName}}</text>
+          </view>
+          <view class="readyMapMetaWrap">
+            <text class="readyMapSummary">{{venueSummaryText || '待设范围'}}</text>
+            <text class="readyMapAction">{{owner?'调整 ›':'查看 ›'}}</text>
+          </view>
+        </view>
+        <view class="readyMapFrame" bindtap="openVenueView">
+          <map wx:if="{{venue && mapPreviewLat}}" id="readyVenueMap" class="readyVenueMap" latitude="{{mapPreviewLat}}" longitude="{{mapPreviewLng}}" scale="{{mapPreviewScale}}" polygons="{{mapPreviewPolygons}}" circles="{{mapPreviewCircles}}" markers="{{mapPreviewMarkers}}" enable-scroll="{{false}}" enable-zoom="{{false}}" enable-rotate="{{false}}" show-location="{{!devPreview}}" bindtap="openVenueView" />
+          <view wx:else class="readyMapPlaceholder">
+            <map-icon kind="pin" size="18" tone="ink" />
+            <text>点此查看场地范围与集合点</text>
+          </view>
         </view>
       </view>
 
       <view class="sdvWoodCard inviteCard">
         <view class="inviteTopRow">
           <view class="sdvIconTitle">
-            <map-icon kind="code" size="18" color="#a64d0b" />
+            <map-icon kind="code" size="17" tone="amber" />
             <text>房间码</text>
           </view>
-          <text class="sdvBadge {{connection==='实时连接'?'sdvBadgeGreen':'sdvBadgeBlue'}}">{{devPreview?'预览':connection==='实时连接'?'在线':connection || '同步中'}}</text>
+          <view class="inviteBadgeGroup">
+            <text wx:if="{{hostMode==='referee'}}" class="sdvBadge sdvBadgeAmber">{{isReferee?'纯裁判中控':'裁判局'}}</text>
+            <text class="sdvBadge {{connection==='实时连接'?'sdvBadgeGreen':'sdvBadgeBlue'}}">{{devPreview?'预览':connection==='实时连接'?'在线':connection || '同步中'}}</text>
+          </view>
         </view>
         <view class="codeRow">
           <text class="roomCode" selectable bindtap="copy">{{code || '同步中'}}</text>
           <view class="codeIconGroup">
             <button class="sdvIconBtn sdvIconBtnSm {{copyTip==='已复制'?'sdvBtnGreen':'sdvBtnPaper'}}" hover-class="sdvPressed" bindtap="copy" disabled="{{!code}}" aria-label="复制房间码">
-              <map-icon kind="{{copyTip==='已复制'?'check':'copy'}}" size="17" color="{{copyTip==='已复制'?'#fffdf6':'#3b1d0b'}}" />
+              <map-icon kind="{{copyTip==='已复制'?'check':'copy'}}" size="17" tone="{{copyTip==='已复制'?'light':'ink'}}" />
             </button>
             <button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper" hover-class="sdvPressed" bindtap="invite" disabled="{{!code}}" aria-label="邀请二维码">
-              <map-icon kind="code" size="17" color="#3b1d0b" />
+              <map-icon kind="code" size="17" tone="ink" />
             </button>
             <button class="sdvBtn sdvBtnSm sdvBtnGreen codeShareBtn" hover-class="sdvPressed" open-type="share" disabled="{{!code || devPreview}}" aria-label="微信转发邀请">
-              <map-icon kind="share" size="15" color="#fffdf6" />
+              <map-icon kind="share" size="15" tone="light" />
               <text>邀请</text>
             </button>
           </view>
@@ -171,36 +218,25 @@
       <view class="sdvWoodCard ruleSummaryCard">
         <view class="summaryHead">
           <view class="sdvIconTitle">
-            <map-icon kind="pin" size="18" color="#2c6122" />
-            <text>场地与规则</text>
+            <map-icon kind="pin" size="17" tone="leaf" />
+            <text>对局规则</text>
           </view>
           <button class="sdvBadge sdvBadgeAmber sdvBadgeAction" hover-class="sdvPressed" bindtap="openConfigSheet" aria-label="{{owner?'配置活动规则':'查看活动规则'}}">
-            <map-icon kind="{{owner?'settings':'rules'}}" size="13" color="#7a3303" />
+            <map-icon kind="{{owner?'settings':'rules'}}" size="13" tone="amber" />
             <text>{{owner?'配置':'规则'}}</text>
           </button>
-        </view>
-
-        <view class="venueInfoPlate venueInfoPlateTap" hover-class="sdvPressed" bindtap="openVenueView" aria-label="{{owner?'查看或修改场地范围':'查看场地范围'}}">
-          <view class="venueInfoNameWrap">
-            <map-icon kind="map" size="15" color="#5e3616" />
-            <text class="venueInfoName">{{venueName}}</text>
-          </view>
-          <view class="venueInfoRight">
-            <text class="venueInfoMeta">{{venueSummaryText || '待设范围'}}</text>
-            <text class="venueInfoArrow" aria-hidden="true">›</text>
-          </view>
         </view>
 
         <view class="ruleMetricsGrid">
           <view class="sdvPaperCard ruleMetricTile {{owner?'ruleMetricTileTap':''}}" hover-class="sdvPressed" bindtap="onTapTeamSummary" aria-label="{{owner?'调整人数与阵营配比':'查看阵营配比'}}">
             <view class="ruleMetricHead">
               <text class="ruleMetricLabel">阵营配比</text>
-              <map-icon wx:if="{{owner}}" kind="edit" size="11" color="#a64d0b" />
+              <map-icon wx:if="{{owner}}" kind="edit" size="11" tone="amber" />
             </view>
             <view class="ruleMetricBody">
-              <image class="metricSprite" src="/assets/sdv-v1/hud-cat.png" mode="aspectFit" aria-hidden="true" />
+              <image class="metricSprite" src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" aria-hidden="true" />
               <text class="ruleMetricNum">{{catsCount}}</text>
-              <image class="metricSprite" src="/assets/sdv-v1/hud-mouse.png" mode="aspectFit" aria-hidden="true" />
+              <image class="metricSprite" src="/assets/sdv-v1/hud-mouse.svg" mode="aspectFit" aria-hidden="true" />
               <text class="ruleMetricNum">{{(rules?rules.total:total)-catsCount}}</text>
             </view>
           </view>
@@ -208,57 +244,73 @@
           <view class="sdvPaperCard ruleMetricTile {{owner?'ruleMetricTileTap':''}}" hover-class="sdvPressed" bindtap="onTapTeamSummary" aria-label="{{owner?'修改捕鼠目标':'查看捕鼠目标'}}">
             <view class="ruleMetricHead">
               <text class="ruleMetricLabel">捕鼠目标</text>
-              <map-icon wx:if="{{owner}}" kind="edit" size="11" color="#a64d0b" />
+              <map-icon wx:if="{{owner}}" kind="edit" size="11" tone="amber" />
             </view>
             <view class="ruleMetricBody">
-              <map-icon kind="scan" size="13" color="#a64d0b" />
+              <map-icon kind="scan" size="13" tone="amber" />
               <text class="ruleMetricVal">{{targetCount}} 人</text>
             </view>
           </view>
 
-          <view class="sdvPaperCard ruleMetricTile ruleMetricTileTap" hover-class="sdvPressed" bindtap="openVisionInfo" aria-label="查看鼠队视野说明">
+          <view class="sdvPaperCard ruleMetricTile ruleMetricTileTap" hover-class="sdvPressed" bindtap="openVisionInfo" aria-label="查看视野规则说明">
             <view class="ruleMetricHead">
-              <text class="ruleMetricLabel">鼠队视野</text>
+              <text class="ruleMetricLabel">视野规则</text>
             </view>
             <view class="ruleMetricBody">
-              <map-icon kind="eye" size="13" color="#2c6122" />
-              <text class="ruleMetricVal {{mouseTeamVision?'metricHighlight':''}}">{{mouseTeamVision?'共享':'独立'}}</text>
+              <map-icon kind="eye" size="13" tone="leaf" />
+              <text class="ruleMetricVal {{rules.vision.teamShare || mouseTeamVision?'metricHighlight':''}}">{{rules.vision.teamShare?'同队共享':rules.vision?'按距离':mouseTeamVision?'共享':'独立'}}</text>
             </view>
           </view>
         </view>
+        <button wx:if="{{supplySupported}}" class="supplyRoomNote" hover-class="sdvPressed" bindtap="openSettings" aria-label="道具{{supplyEnabled?'已开启':'已关闭'}}，查看活动配置"><map-icon kind="bag" size="16" tone="teal" /><text>道具</text><text class="roomSupplyState">{{supplyEnabled?'已开启':'已关闭'}}</text><map-icon kind="chevronRight" size="14" tone="muted" /></button>
       </view>
 
       <view class="sdvWoodCard rosterCard">
         <view class="rosterHeading">
           <view class="sdvIconTitle">
-            <map-icon kind="team" size="18" color="#2c6122" />
-            <text>成员 {{roster.length}}/{{rules?rules.total:total}}</text>
+            <map-icon kind="team" size="17" tone="leaf" />
+            <text wx:if="{{hostMode==='referee'}}">参赛 {{participantCount}}/{{rules?rules.total:total}} · 1裁判</text>
+            <text wx:else>成员 {{roster.length}}/{{rules?rules.total:total}}</text>
           </view>
           <view class="rosterHeadRight">
             <location-signal wx:if="{{!devPreview}}" class="roomLocationSignal" signal="{{locationSignal}}" font-scale="{{fontScale}}" bindtap="openSignalModal" />
-            <text class="sdvBadge {{canStart?'sdvBadgeGreen':'sdvBadgeAmber'}}">{{canStart?'全员就绪':readyCount+'就绪'}}</text>
+            <text class="sdvBadge {{canStart?'sdvBadgeGreen':'sdvBadgeAmber'}}">{{canStart?'全员定位就绪':readyCount+'/'+(rules?rules.total:total)+'就绪'}}</text>
           </view>
         </view>
         <scroll-view scroll-y class="rosterScroll">
           <view class="rosterGrid">
-            <view wx:for="{{roster}}" wx:key="id" class="sdvPaperCard playerCard {{item.presence==='reconnecting'?'isOffline':''}}" bindtap="promptKickMember" data-id="{{item.id}}" data-name="{{item.nickname}}" data-owner="{{item.isOwner || (item.isOwner===undefined && index===0)}}">
+            <view wx:for="{{roster}}" wx:key="id" class="sdvPaperCard playerCard {{item.presence==='reconnecting'?'isOffline':''}} {{item.isReferee?'isRefereeCard':''}}" bindtap="onTapMemberCard" data-id="{{item.id}}" data-name="{{item.nickname}}" data-owner="{{item.isOwner || (item.isOwner===undefined && index===0)}}" data-referee="{{!!item.isReferee}}" data-role="{{lobbyRoles[item.id]||''}}">
               <image class="playerAvatar" src="/assets/sdv-v1/ready-avatar-{{index%8}}.png" mode="aspectFit" aria-hidden="true" />
-              <text class="playerName" aria-label="{{item.nickname}}">{{item.nickname}}</text>
-              <view wx:if="{{item.isOwner || (item.isOwner===undefined && index===0)}}" class="hostMark" aria-label="组织者">
-                <map-icon kind="crown" size="11" color="#a64d0b" />
+              <view class="playerInfo">
+                <view class="playerNameRow">
+                  <text class="playerName" aria-label="{{item.nickname}}">{{item.nickname}}</text>
+                  <view wx:if="{{item.isOwner || (item.isOwner===undefined && index===0)}}" class="hostMark" aria-label="组织者">
+                    <map-icon kind="crown" size="10" tone="amber" />
+                  </view>
+                </view>
+                <text wx:if="{{item.isReferee}}" class="playerLocStatus locReferee">中控裁判 · 不占名额</text>
+                <text wx:else class="playerLocStatus {{item.ready?'locReady':item.presence==='reconnecting'?'locOffline':'locWait'}}">{{item.ready?'已定位就绪':item.presence==='reconnecting'?'已离线':'待定位准备'}}</text>
               </view>
-              <view class="readyMark {{item.ready?'isReady':'isWaiting'}}" aria-label="{{item.ready?'已准备':item.presence==='reconnecting'?'已离线':'未准备'}}">
-                <map-icon wx:if="{{item.ready}}" kind="check" size="13" color="#2c6122" />
+              <view wx:if="{{item.isReferee}}" class="teamRoleBadge roleBadgeRef" aria-label="裁判">
+                <text>裁判</text>
+              </view>
+              <view wx:elif="{{hostMode==='referee' && isReferee && lobbyRoles[item.id]}}" class="teamRoleBadge {{lobbyRoles[item.id]==='cat'?'roleBadgeCat':'roleBadgeMouse'}}" aria-label="{{lobbyRoles[item.id]==='cat'?'猫队':'鼠队'}}">
+                <image class="roleBadgeIcon" src="{{lobbyRoles[item.id]==='cat'?'/assets/sdv-v1/hud-cat.svg':'/assets/sdv-v1/hud-mouse.svg'}}" mode="aspectFit" aria-hidden="true" />
+                <text>{{lobbyRoles[item.id]==='cat'?'猫':'鼠'}}</text>
+              </view>
+              <view wx:if="{{!item.isReferee}}" class="readyMark {{item.ready?'isReady':'isWaiting'}}" aria-label="{{item.ready?'已定位就绪':item.presence==='reconnecting'?'已离线':'未定位准备'}}">
+                <map-icon wx:if="{{item.ready}}" kind="check" size="13" tone="leaf" />
                 <text wx:else class="readyDot">{{item.presence==='reconnecting'?'离':'·'}}</text>
               </view>
             </view>
           </view>
           <view wx:if="{{!roster.length}}" class="emptyRoster">点上方按钮邀请成员</view>
         </scroll-view>
-        <text wx:if="{{owner && roster.length>1}}" class="kickTip">点成员名片可移出离线或误入成员</text>
-        <view wx:if="{{owner && roster.length>=2 && roster.length!==(rules?rules.total:total) && (!match || match.phase==='FINISHED' || match.phase==='CANCELLED')}}" class="rosterFlexBar">
-          <text class="rosterFlexCopy">已进房 {{roster.length}} 人，不必等满</text>
-          <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnAmber rosterFlexBtn" hover-class="sdvPressed" bindtap="openTeamModalForRoster" aria-label="按当前人数调整配比">按 {{roster.length}} 人配比</button>
+        <text wx:if="{{owner && hostMode==='referee' && isReferee && participantCount>0}}" class="kickTip">点成员名片可切换阵营（猫↔鼠）或移出成员</text>
+        <text wx:elif="{{owner && roster.length>1}}" class="kickTip">点成员名片可移出离线或误入成员</text>
+        <view wx:if="{{owner && participantCount>=2 && participantCount!==(rules?rules.total:total) && (!match || match.phase==='FINISHED' || match.phase==='CANCELLED')}}" class="rosterFlexBar">
+          <text class="rosterFlexCopy">已进房 {{participantCount}} 人，不必等满</text>
+          <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnAmber rosterFlexBtn" hover-class="sdvPressed" bindtap="openTeamModalForRoster" aria-label="按当前人数调整配比">按 {{participantCount}} 人配比</button>
         </view>
       </view>
 
@@ -269,16 +321,17 @@
 
       <view wx:if="{{error}}" class="sdvError sdvErrorRow roomError" bindtap="clearError" role="alert">
         <text class="errorText">{{error}}</text>
-        <text class="errorClose" aria-hidden="true">×</text>
+        <view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view>
       </view>
       <button wx:if="{{needSetting}}" class="sdvBtn sdvBtnBlue sdvBtnSm permLinkBtn" hover-class="sdvPressed" bindtap="openPermSettings">去开启定位权限</button>
     </view>
 
     <view class="sdvStickyBar roomFooterBar">
       <text wx:if="{{!canStart}}" class="stickyHint">{{startHint}}</text>
-      <view class="roomActions {{owner && ready?'roomActionsHostReady':''}}">
-        <pixel-action class="pixelControl" wx:if="{{owner}}" skin="/assets/pixel-v1/button-ready-start.png" label="{{canStart?'开始活动':'等待就绪'}}" tone="orange" dynamic="{{!canStart}}" disabled="{{!canStart || loading}}" loading="{{loading}}" font-scale="{{fontScale}}" bindaction="start" />
-        <pixel-action class="pixelControl" skin="/assets/pixel-v1/button-ready-cancel.png" label="{{ready?'取消准备':'定位准备'}}" tone="{{ready?'plain':'green'}}" dynamic="{{!ready}}" loading="{{readyBusy}}" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" />
+      <view class="roomActions {{owner && isReferee?'roomActionsReferee':(owner && ready?'roomActionsHostReady':'')}}">
+        <pixel-action class="pixelControl" wx:if="{{owner && !isReferee}}" skin="/assets/pixel-v1/button-ready-start.png" label="{{canStart?'开始活动':'等待就绪'}}" tone="orange" dynamic="{{!canStart}}" disabled="{{!canStart || loading}}" loading="{{loading}}" font-scale="{{fontScale}}" bindaction="start" />
+        <pixel-action class="pixelControl" wx:if="{{owner && isReferee}}" skin="/assets/pixel-v1/button-ready-start.png" label="{{canStart?'进入中控开局':'等待全员就绪'}}" tone="orange" dynamic="{{!canStart}}" disabled="{{!canStart || loading}}" loading="{{loading}}" font-scale="{{fontScale}}" bindaction="start" />
+        <pixel-action class="pixelControl" wx:if="{{!isReferee}}" skin="/assets/pixel-v1/button-ready-cancel.png" label="{{ready?'取消准备':'定位准备'}}" tone="{{ready?'plain':'green'}}" dynamic="{{!ready}}" loading="{{readyBusy}}" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" />
       </view>
     </view>
   </view>
@@ -351,7 +404,7 @@
         </view>
         <view class="teamField">
           <view class="teamFieldHead">
-            <image class="teamFieldIcon" src="/assets/sdv-v1/hud-cat.png" mode="aspectFit" aria-hidden="true" />
+            <image class="teamFieldIcon" src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" aria-hidden="true" />
             <text class="teamFieldTitle">猫队</text>
           </view>
           <view class="teamInputBox">
@@ -361,7 +414,7 @@
         </view>
         <view class="teamField">
           <view class="teamFieldHead">
-            <image class="teamFieldIcon" src="/assets/sdv-v1/hud-mouse.png" mode="aspectFit" aria-hidden="true" />
+            <image class="teamFieldIcon" src="/assets/sdv-v1/hud-mouse.svg" mode="aspectFit" aria-hidden="true" />
             <text class="teamFieldTitle">鼠队</text>
           </view>
           <view class="teamInputBox">
@@ -387,12 +440,12 @@
           <text class="targetControlHint">{{editTargetCustom?'自定目标':'标准约60%'}} · 可设 1–{{editMice>0?editMice:1}}人</text>
         </view>
         <view class="targetStepper">
-          <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="-1" bindtap="stepEditTarget" disabled="{{!(editMice>0) || editTarget<=1}}" aria-label="减少捕鼠目标人数">-</button>
+          <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="-1" bindtap="stepEditTarget" disabled="{{!(editMice>0) || editTarget<=1}}" aria-label="减少捕鼠目标人数"><map-icon kind="minus" size="18" tone="ink" /></button>
           <view class="teamInputBox targetInputBox">
             <input type="number" value="{{editTarget}}" maxlength="2" data-field="editTarget" placeholder="目标" bindinput="editTargetInput" bindfocus="editTeamFocus" bindblur="editTeamBlur" class="{{editField==='editTarget'?'editing':''}}" aria-label="调整捕鼠目标人数" />
             <text wx:if="{{editField!=='editTarget'}}" class="teamValue {{editTarget===''?'teamPlaceholder':''}}" aria-hidden="true">{{editTarget===''?'目标':editTarget}}</text>
           </view>
-          <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="1" bindtap="stepEditTarget" disabled="{{!(editMice>0) || editTarget>=editMice}}" aria-label="增加捕鼠目标人数">+</button>
+          <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="1" bindtap="stepEditTarget" disabled="{{!(editMice>0) || editTarget>=editMice}}" aria-label="增加捕鼠目标人数"><map-icon kind="plus" size="18" tone="ink" /></button>
           <button wx:if="{{editTargetCustom}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnWood targetResetBtn" hover-class="sdvPressed" bindtap="resetEditTargetDefault" aria-label="恢复标准60%捕鼠目标">恢复60%</button>
         </view>
       </view>
@@ -404,7 +457,7 @@
     visible="{{rulesModalOpen}}"
     mode="dialog"
     title="活动规则"
-    content="• 30秒准备 · 6分钟活动 · 捕鼠目标 {{targetCount}} 人。\n• 中途按比例补入，目标按设定比例同步更新。\n• 有效GPS保留7天；当面停下再扫码核验。"
+    content="• {{rules.hidingMs ? rules.hidingMs / 1000 : 60}}秒躲藏 · 6分钟追逐 · 捕鼠目标 {{targetCount}} 人。\n• 中途按比例补入，目标按设定比例同步更新。\n• 有效GPS保留7天。请当面停下再扫码核验。"
     showCancel="{{false}}"
     confirmText="知道了"
     confirmTone="green"
@@ -416,8 +469,8 @@
   <sdv-modal
     visible="{{visionModalOpen}}"
     mode="dialog"
-    title="鼠队视野模式"
-    content="{{mouseTeamVision?'当前为「120m 共享视野」：鼠队成员周围 120 米内有猫时，位置将共享给其他鼠队友（离开 5 秒后移除）。':'当前为「独立近距预警」：鼠队成员各自接收近距预警提示，不在地图显示精确猫坐标。'}}"
+    title="视野规则"
+    content="{{rules.vision ? (rules.vision.teamShare ? '任一队友看到的对手位置会共享给全队。' : '') + '躲藏期间猫看不到鼠。追逐时猫的可见半径是 ' + rules.vision.catM + ' 米，鼠全程是 ' + rules.vision.mouseM + ' 米。' + (rules.vision.teamShare ? '全队都看不到精准点时，' : '') + '鼠离每只在场猫都超过 ' + rules.vision.clueBufferM + ' 米才会有圆形线索。' : mouseTeamVision ? '任一鼠队成员周围 120 米内的猫位置会共享给队友。' : '鼠队成员各自收到近距预警。'}}"
     showCancel="{{false}}"
     confirmText="知道了"
     confirmTone="green"
@@ -482,6 +535,18 @@
     fontScale="{{fontScale}}"
     bindconfirm="confirmRoomClosed"
     bindclose="confirmRoomClosed"
+  />
+
+  <sdv-modal
+    visible="{{memberSheetOpen}}"
+    mode="sheet"
+    title="{{memberSheetTitle}}"
+    items="{{memberSheetItems}}"
+    cancelText="取消"
+    fontScale="{{fontScale}}"
+    bindselect="onSelectMemberAction"
+    bindcancel="closeMemberSheet"
+    bindclose="closeMemberSheet"
   />
 
   <sdv-modal

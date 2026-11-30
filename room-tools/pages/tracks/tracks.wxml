@@ -1,11 +1,11 @@
 <view class="screen tracksScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="活动轨迹记录" back="{{true}}" />
+  <nav-bar pinned="{{true}}" title="活动轨迹记录" back="{{true}}" appearance="{{themeMode}}" />
 
   <view class="tracksWrap">
     <view class="sdvPaperCard tracksHeader">
       <view class="tracksTitleRow">
         <view class="sdvIconTitle">
-          <map-icon kind="route" size="18" color="#24451c" />
+          <map-icon kind="route" size="18" tone="leaf" />
           <text class="tracksTitle">{{scope==='all'?'全员轨迹':'我的轨迹'}}</text>
         </view>
         <text class="sdvBadge {{settlementLabel && settlementLabel.indexOf('取消')>=0?'sdvBadgeGray':'sdvBadgeGreen'}}">{{settlementLabel || '读取中'}}</text>
@@ -28,14 +28,14 @@
     <view class="sdvPaperCard trackSummary">
       <view class="trackSummaryHead">
         <view class="sdvIconTitle">
-          <map-icon kind="team" size="16" color="#2c6122" />
+          <map-icon kind="team" size="16" tone="leaf" />
           <text>成员轨迹</text>
         </view>
         <text class="sdvBadge sdvBadgeAmber">{{players.length}} 人</text>
       </view>
       <view wx:for="{{players}}" wx:key="id" class="trackPlayer">
         <view class="trackIdentity">
-          <image class="trackRoleIcon" src="{{item.role==='cat'?'/assets/sdv-v1/hud-cat.png':'/assets/sdv-v1/hud-mouse.png'}}" mode="aspectFit" aria-hidden="true" />
+          <image class="trackRoleIcon" src="{{item.role==='cat'?'/assets/sdv-v1/hud-cat.svg':'/assets/sdv-v1/hud-mouse.svg'}}" mode="aspectFit" aria-hidden="true" />
           <text class="trackNickname">{{item.nickname}}</text>
         </view>
         <text class="trackPointCount">{{item.metricText || (item.points+' 点')}}</text>
@@ -46,21 +46,21 @@
 
     <view class="sdvWoodCard trackExportCard">
       <view class="sdvIconTitle">
-        <map-icon kind="download" size="16" color="#2c6122" />
+        <map-icon kind="download" size="16" tone="leaf" />
         <text>海报与导出</text>
       </view>
       <view class="trackActions">
         <button wx:if="{{loaded && canPoster}}" class="sdvBtn sdvBtnAmber sdvBtnSm" hover-class="sdvPressed" bindtap="openPoster">
-          <map-icon kind="image" size="15" color="#fffdf6" />
+          <map-icon kind="image" size="15" tone="light" />
           <text>轨迹海报</text>
         </button>
         <button class="sdvBtn sdvBtnGreen sdvBtnSm" hover-class="sdvPressed" bindtap="openExportSheet" disabled="{{!loaded || !pointCount || exporting}}">
-          <map-icon kind="download" size="15" color="#fffdf6" />
-          <text>导出文件 ▾</text>
+          <map-icon kind="download" size="15" tone="light" />
+          <text>导出文件</text><map-icon kind="chevronDown" size="14" tone="ink" />
         </button>
       </view>
       <button wx:if="{{fileName}}" class="sdvBtn sdvBtnWood" hover-class="sdvPressed" bindtap="sendFile" disabled="{{exporting}}">
-        <map-icon kind="share" size="16" color="#3b1d0b" />
+        <map-icon kind="share" size="16" tone="ink" />
         <text>发送导出文件</text>
       </button>
       <text wx:if="{{fileName}}" class="trackFileBadge">{{fileName}}</text>

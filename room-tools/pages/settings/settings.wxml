@@ -1,12 +1,54 @@
 <view class="screen settingsScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="活动配置" back="{{true}}" />
+  <nav-bar pinned="{{true}}" title="活动配置" back="{{true}}" appearance="{{themeMode}}" />
 
   <view class="settingsWrap">
     <view class="settingsCenter">
-      <view class="sdvWoodCard settingsCard">
+      <view wx:if="{{supplySetup}}" class="sdvPaperCard settingsCard supplySettings">
+        <view class="supplySwitchRow">
+          <view class="supplyEmblem"><map-icon kind="bag" size="26" tone="teal" /></view>
+          <view class="supplySwitchLabel">
+            <text class="supplyTitle">使用道具</text>
+            <view class="supplyState"><text>{{saving?'保存中…':supplySetup.enabled?'已开启':'已关闭'}}</text><text wx:if="{{!saving}}" class="supplyModeLabel">{{supplySetup.enabled?'步行补给':'常规追逐'}}</text></view>
+          </view>
+          <switch class="supplyToggle" checked="{{supplyChecked}}" disabled="{{!canManageSupply || saving || loading || !supplySetup.siteCount}}" color="{{nightMode?'#397c70':'#287464'}}" bindchange="toggleSupply" aria-label="使用道具" />
+        </view>
+        <text class="settingsCopy">追逐时在直径 100 米的补给圈内停稳 10 秒，可领取本阵营道具。</text>
+        <block wx:if="{{canManageSupply}}">
+          <text wx:if="{{!supplySetup.siteCount}}" class="settingsNote">先步行到安全地点，登记第一处补给点，即可开启。</text>
+          <button wx:if="{{supplySetup.siteCount}}" class="siteDisclosure" bindtap="toggleSites" aria-expanded="{{sitesOpen}}">
+            <map-icon kind="pin" size="16" tone="teal" /><text>管理补给点（{{supplySetup.siteCount}}）</text>
+            <map-icon kind="{{sitesOpen?'chevronUp':'chevronDown'}}" size="14" tone="muted" />
+          </button>
+          <view wx:if="{{!supplySetup.siteCount || sitesOpen}}" class="sitePanel">
+            <map wx:if="{{supplyCircles.length}}" class="supplySurveyMap" latitude="{{supplyCenter.lat}}" longitude="{{supplyCenter.lng}}" include-points="{{supplyCircles}}" circles="{{supplyCircles}}" scale="16" />
+            <view wx:for="{{supplySetup.sites}}" wx:key="id" class="siteRow">
+              <text class="settingsCopy">步行点 {{index+1}}</text>
+              <button class="sdvBtn sdvBtnPaper sdvBtnSm" data-action="remove" data-site-id="{{item.id}}" bindtap="changeSupply" disabled="{{saving||loading}}" aria-label="移除步行点 {{index+1}}"><map-icon kind="trash" size="14" tone="danger" /><text>移除</text></button>
+            </view>
+            <button class="sdvBtn sdvBtnPaper sdvBtnSm siteAdd" data-action="addHere" bindtap="changeSupply" disabled="{{saving||loading||supplySetup.siteCount>=8}}"><map-icon kind="pin" size="16" tone="teal" /><text>{{supplySetup.siteCount>=8?'已登记 8 处':supplySetup.siteCount?'登记我所在的步行点':'登记第一个补给点'}}</text></button>
+          </view>
+          <text wx:if="{{supplyMessage}}" class="supplyFeedback" aria-live="polite">{{supplyMessage}}</text>
+        </block>
+        <text wx:else class="settingsNote">{{supplyLocked?'本局道具设置已锁定':'仅房主可更改此项'}}</text>
+      </view>
+      <view wx:if="{{error}}" class="settingsErrorBox" role="alert"><text class="sdvError settingsError">{{error}}</text><button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="load" disabled="{{loading||saving}}">重新读取</button></view>
+      <view wx:if="{{vision}}" class="sdvWoodCard settingsCard">
         <view class="settingsCardHead">
           <view class="sdvIconTitle">
-            <map-icon kind="eye" size="18" color="#2c6122" />
+            <map-icon kind="eye" size="18" tone="leaf" />
+            <text>视野规则</text>
+          </view>
+          <text class="sdvBadge {{vision.teamShare?'sdvBadgeGreen':'sdvBadgeGray'}}">{{vision.teamShare?'同队共享':'按距离'}}</text>
+        </view>
+        <text class="settingsCopy">开局 {{hidingSeconds}} 秒是躲藏期，猫看不到鼠。追逐时，猫在 {{vision.catM}} 米内看见鼠。</text>
+        <text wx:if="{{vision.teamShare}}" class="settingsCopy">双方各自队内共享。任一队友发现对手，全队都能看到点位。</text>
+        <text class="settingsCopy">{{vision.teamShare?'全队都看不到精准点且':''}}鼠离每只在场猫都超过 {{vision.clueBufferM}} 米时，猫队可收到圆形线索。</text>
+        <text class="settingsCopy">鼠全程可看见自己 {{vision.mouseM}} 米内的猫。</text>
+      </view>
+      <view wx:elif="{{loaded}}" class="sdvWoodCard settingsCard">
+        <view class="settingsCardHead">
+          <view class="sdvIconTitle">
+            <map-icon kind="eye" size="18" tone="leaf" />
             <text>鼠队视野</text>
           </view>
           <text class="sdvBadge {{mouseTeamVision?'sdvBadgeGreen':'sdvBadgeGray'}}">{{mouseTeamVision?'共享':'独立'}}</text>
@@ -26,32 +68,30 @@
 
       <view class="sdvPaperCard settingsCard">
         <view class="sdvIconTitle">
-          <map-icon kind="route" size="18" color="#2c6122" />
+          <map-icon kind="route" size="18" tone="leaf" />
           <text>轨迹记录</text>
         </view>
         <view class="settingRuleRow">
-          <map-icon kind="clock" size="14" color="#2c6122" />
+          <map-icon kind="clock" size="14" tone="leaf" />
           <text class="settingsCopy">每2s记录有效GPS · 保留7天</text>
         </view>
         <view class="settingRuleRow">
-          <map-icon kind="download" size="14" color="#2c6122" />
+          <map-icon kind="download" size="14" tone="leaf" />
           <text class="settingsCopy">个人导本人 · 组织者导全员</text>
         </view>
       </view>
 
       <text wx:if="{{notice}}" class="sdvNotice settingsBanner">{{notice}}</text>
-      <text wx:if="{{error}}" class="sdvError settingsError" role="alert">{{error}}</text>
-      <button wx:if="{{error}}" class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="load">重新读取</button>
     </view>
     <view class="meadowFooterStage meadowBleed14">
-      <image class="fenceMascot" src="/assets/sdv-v1/hud-cat.png" mode="aspectFit" aria-hidden="true" />
+      <image class="fenceMascot" src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" aria-hidden="true" />
       <image class="sdvMeadowFooter" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
     </view>
   </view>
 
   <view wx:if="{{editable}}" class="sdvStickyBar">
     <button class="sdvBtn sdvBtnGreen" hover-class="sdvPressed" bindtap="save" disabled="{{saving || loading}}" loading="{{saving}}">
-      <map-icon kind="check" size="16" color="#fffdf6" />
+      <map-icon kind="check" size="16" tone="light" />
       <text>保存</text>
     </button>
   </view>

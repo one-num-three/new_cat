@@ -28,13 +28,32 @@ const validateTeamTarget=(total,cats,mice,target)=>{
   return '';
 };
 const makeUuid=()=>'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.floor(Math.random()*16);return(c==='x'?n:(n&3|8)).toString(16);});
+const buildMapPreview=v=>{
+  if(!v||!Number.isFinite(v.lat)||!Number.isFinite(v.lng))return {mapPreviewLat:0,mapPreviewLng:0,mapPreviewScale:15,mapPreviewPolygons:[],mapPreviewCircles:[],mapPreviewMarkers:[]};
+  let lat=v.lat,lng=v.lng,scale=15;
+  const polygons=[],circles=[];
+  if(Array.isArray(v.boundary)&&v.boundary.length>=3){
+    const pts=v.boundary.map(p=>({latitude:p.lat,longitude:p.lng}));
+    polygons.push({points:pts,strokeColor:'#2c6122',strokeWidth:3,fillColor:'#4a943b33'});
+    const lats=v.boundary.map(p=>p.lat),lngs=v.boundary.map(p=>p.lng);
+    const minLat=Math.min(...lats),maxLat=Math.max(...lats),minLng=Math.min(...lngs),maxLng=Math.max(...lngs);
+    lat=(minLat+maxLat)/2;lng=(minLng+maxLng)/2;
+    const spanM=Math.max((maxLat-minLat)*111320,(maxLng-minLng)*111320*Math.cos(lat*Math.PI/180));
+    scale=spanM>1800?13:spanM>900?14:spanM>420?15:16;
+  }else if(Number.isFinite(v.radiusM)){
+    circles.push({latitude:v.lat,longitude:v.lng,radius:v.radiusM,color:'#2c6122',strokeWidth:2,fillColor:'#4a943b33'});
+    scale=v.radiusM>350?14:v.radiusM>180?15:16;
+  }
+  const markers=[{id:1,latitude:v.lat,longitude:v.lng,iconPath:'/assets/map-markers-v3/venue.png',width:34,height:34,anchor:{x:63/192,y:161/192},callout:{content:'集合点',display:'ALWAYS',padding:4,borderRadius:2,borderWidth:2,borderColor:'#7b3c14',bgColor:'#fcf5e3',color:'#4f2710',fontSize:11,textAlign:'center'}}];
+  return {mapPreviewLat:lat,mapPreviewLng:lng,mapPreviewScale:scale,mapPreviewPolygons:polygons,mapPreviewCircles:circles,mapPreviewMarkers:markers};
+};
 Page({
   onResize(e) { this.setData(presentation.resize(e)); },
-  data:{ navHeight:64, statusHeight:20, viewportWidth:390, viewportHeight:844, safeBottom:0, fontScale:1, themeMode:'day', nightMode:false, mouseTeamVision:false, needSetting:false, mapId:catalog.DEFAULT_ID,nativeOnly:false,venueOptions:catalog.options,venueMapIndex:0,venueName:catalog.get().label,venueSource:catalog.get().src,venueThumb:VENUE_THUMBS[catalog.DEFAULT_ID]||'',venueResource:'ready',venueSummaryText:'',roomId:'', code:'', connection:'', roster:[], rules:null, owner:false, total:8, totals:[6,7,8,9,10,11,12], venue:null, catsCount:2, miceCount:6, teamRec:DEFAULT_TEAM_REC, teamError:'', editingField:'', targetCount:4, targetCustom:false, ready:false, readyBusy:false, readyCount:0, canStart:false, startHint:'等待成员加入', error:'', loading:false, match:null, devPreview:false, locationSignal:null, configSheetOpen:false, configSheetItems:[], rulesModalOpen:false, visionModalOpen:false, signalModalOpen:false, signalModalContent:'', signalModalNeedSetting:false, venueSheetOpen:false, venueSheetItems:[], inviteSheetOpen:false, leaveModalOpen:false, deleteModalOpen:false, roomClosedModalOpen:false, kickModalOpen:false, kickTargetId:'', kickTargetName:'', teamModalOpen:false, editTotal:8, editCats:2, editMice:6, editTarget:4, editTargetCustom:false, editTeamRec:DEFAULT_TEAM_REC, editTeamError:'', teamSaving:false, editField:'', copyTip:'' },
+  data:{ navHeight:64, statusHeight:20, viewportWidth:390, viewportHeight:844, safeBottom:0, fontScale:1, themeMode:'day', nightMode:false, mouseTeamVision:false, supplySupported:false, supplyEnabled:false, hostMode:'player', isReferee:false, refereeId:'', lobbyRoles:{}, participantCount:0, mapPreviewLat:0, mapPreviewLng:0, mapPreviewScale:15, mapPreviewPolygons:[], mapPreviewCircles:[], mapPreviewMarkers:[], needSetting:false, mapId:catalog.DEFAULT_ID,nativeOnly:false,venueOptions:catalog.options,venueMapIndex:0,venueName:catalog.get().label,venueSource:catalog.get().src,venueThumb:VENUE_THUMBS[catalog.DEFAULT_ID]||'',venueResource:'ready',venueSummaryText:'',roomId:'', code:'', connection:'', roster:[], rules:null, owner:false, total:8, totals:[6,7,8,9,10,11,12], venue:null, catsCount:2, miceCount:6, teamRec:DEFAULT_TEAM_REC, teamError:'', editingField:'', targetCount:4, targetCustom:false, ready:false, readyBusy:false, readyCount:0, canStart:false, startHint:'等待成员加入', error:'', loading:false, match:null, devPreview:false, locationSignal:null, configSheetOpen:false, configSheetItems:[], rulesModalOpen:false, visionModalOpen:false, signalModalOpen:false, signalModalContent:'', signalModalNeedSetting:false, venueSheetOpen:false, venueSheetItems:[], inviteSheetOpen:false, leaveModalOpen:false, deleteModalOpen:false, roomClosedModalOpen:false, memberSheetOpen:false, memberSheetTitle:'', memberSheetItems:[], memberTargetId:'', memberTargetName:'', memberTargetRole:'', kickModalOpen:false, kickTargetId:'', kickTargetName:'', teamModalOpen:false, editTotal:8, editCats:2, editMice:6, editTarget:4, editTargetCustom:false, editTeamRec:DEFAULT_TEAM_REC, editTeamError:'', teamSaving:false, editField:'', copyTip:'' },
   onLoad(options={}) { this.devPreview=preview.accepts(options.devPreview);if(options.devPreview && !this.devPreview){this.previewDenied=true;wx.reLaunch({url:'/pages/index/index'});return;}this.creating=options.mode==='create' || options.devPreview==='create' && this.devPreview;const patch={...presentation.metrics(),catsCount:2,targetCount:4,targetCustom:false,roomId:options.roomId || '',devPreview:this.devPreview};if(this.creating&&!this.devPreview&&!options.mapId){const nativeImg=catalog.get('native-gcj02-v1');if(nativeImg){Object.assign(patch,{mapId:nativeImg.id,nativeOnly:true,venueName:nativeImg.label,venueSource:nativeImg.src,venueThumb:'',venueMapIndex:catalog.options.findIndex(x=>x.id===nativeImg.id),venueResource:'ready'});}}if(this.creating&&api.config.localTestIdentities&&!this.devPreview)patch.totals=[2,6,7,8,9,10,11,12];this.setData(patch); },
   async onShow() { if(this.previewDenied)return;if(this._resourceHide){this._resourceHide=false;return;}this.active=true;this.lifecycle=(this.lifecycle||0)+1;try{if(typeof wx!=='undefined'&&'getStorageSync' in wx){const raw=wx.getStorageSync('sdvTheme'),mode=raw==='night'||raw==='dusk'?raw:'day',n=mode!=='day';if(mode!==this.data.themeMode||n!==!!this.data.nightMode)this.setData({themeMode:mode,nightMode:n});}}catch{}if(this.devPreview){this.applyRoom(this.previewRoom || preview.roomData(this.creating?'create':'ready'));return;}this.updateTitle();const run=this.lifecycle;if(this.data.roomId) { try { await api.session();if(!this.active || run!==this.lifecycle)return; if(/^[0-9A-F]{10}$/.test(this.data.roomId)) { const r=await api.join(this.data.roomId,wx.getStorageSync('nickname') || '成员');if(!this.active || run!==this.lifecycle)return;this.setData({roomId:r.roomId}); wx.setStorageSync('v2RoomId',r.roomId); } this.retryAttempt=0;this.begin(); } catch(e) { if(this.active && run===this.lifecycle){this.setData({error:'连接房间失败：'+e.message});this.scheduleRetry(e);} } } },
   updateTitle(){wx.setNavigationBarTitle?.({title:this.data.roomId?'活动准备':'创建活动'});},
-  applyRoom(changes){const image=catalog.get(changes.venue?.mapId||this.data.mapId);if(image){changes={...changes,mapId:image.id,nativeOnly:!!image.nativeOnly,venueName:image.label,venueSource:image.src,venueThumb:VENUE_THUMBS[image.id]||'',venueResource:'ready',venueMapIndex:catalog.options.findIndex(x=>x.id===image.id)};}if(this.devPreview)this.previewRoom={...this.previewRoom,...changes};const roster=changes.roster || this.data.roster,total=changes.rules?.total || this.data.rules?.total || this.data.total,readyCount=roster.filter(p=>p.ready).length;const catsCount=changes.rules?.cats ?? this.data.catsCount,miceCount=changes.rules?.mice ?? (total-catsCount),defTarget=Math.ceil((total-catsCount)*.6),targetCount=Number.isInteger(changes.rules?.target)?changes.rules.target:defTarget;this.setData({...changes,...(Object.prototype.hasOwnProperty.call(changes,'venue')?{venueSummaryText:this.venueSummary(changes.venue)}:{}),total,catsCount,miceCount,teamRec:recommendTeams(total)||this.data.teamRec,targetCount,targetCustom:targetCount!==defTarget,readyCount,canStart:roster.length===total && readyCount===total,startHint:roster.length<total?'差 '+(total-roster.length)+' 人':readyCount<total?(total-readyCount)+' 人未就绪':'可以开始'});this.updateTitle();},
+  applyRoom(changes){const image=catalog.get(changes.venue?.mapId||this.data.mapId);if(image){changes={...changes,mapId:image.id,nativeOnly:!!image.nativeOnly,venueName:image.label,venueSource:image.src,venueThumb:VENUE_THUMBS[image.id]||'',venueResource:'ready',venueMapIndex:catalog.options.findIndex(x=>x.id===image.id)};}if(this.devPreview)this.previewRoom={...this.previewRoom,...changes};const roster=changes.roster || this.data.roster,total=changes.rules?.total || this.data.rules?.total || this.data.total,hostMode=changes.hostMode || this.data.hostMode || 'player',isReferee=Object.prototype.hasOwnProperty.call(changes,'isReferee')?!!changes.isReferee:!!this.data.isReferee;const lobbyRoles=isReferee && hostMode==='referee'?(changes.lobbyRoles || this.data.lobbyRoles || {}):{};const participants=roster.filter(p=>!p.isReferee),participantCount=participants.length,readyCount=participants.filter(p=>p.ready).length;const catsCount=changes.rules?.cats ?? this.data.catsCount,miceCount=changes.rules?.mice ?? (total-catsCount),defTarget=Math.ceil((total-catsCount)*.6),targetCount=Number.isInteger(changes.rules?.target)?changes.rules.target:defTarget;const venuePatch=Object.prototype.hasOwnProperty.call(changes,'venue')?{venueSummaryText:this.venueSummary(changes.venue),...buildMapPreview(changes.venue)}:{};this.setData({...changes,...venuePatch,hostMode,isReferee,lobbyRoles,participantCount,total,catsCount,miceCount,teamRec:recommendTeams(total)||this.data.teamRec,targetCount,targetCustom:targetCount!==defTarget,readyCount,canStart:participantCount===total && readyCount===total,startHint:participantCount<total?'差 '+(total-participantCount)+' 人':readyCount<total?(total-readyCount)+' 人未就绪':'可以开始'});this.updateTitle();},
   onHide() { if(resources.isBootstrapping?.()){this._resourceHide=true;return;} this.stop(); }, onUnload() { this.unloaded=true;this._resourceHide=false;this.stop(); },
   stop() { this.active=false;const socket=this.socket;this.socket=null;this.socketOpen=false;clearInterval(this.heartbeatTimer);clearTimeout(this.connectTimer);clearTimeout(this.reconnectTimer);this.heartbeatTimer=null;this.connectTimer=null;this.reconnectTimer=null;try{clearTimeout(this.copyResetTimer);}catch{}this.copyResetTimer=null;if(socket)socket.close();this.fetchSerial=(this.fetchSerial||0)+1;this.fetching=false;this.venueResourceSerial=(this.venueResourceSerial||0)+1;this.lifecycle=(this.lifecycle||0)+1;clearInterval(this.pollTimer);clearInterval(this.locTimer);clearTimeout(this.retryTimer);this.pollTimer=null;this.locTimer=null;this.retryTimer=null;this.locationPromise=null; },
   clearError(){this.setData({error:'',needSetting:false});},
@@ -44,6 +63,14 @@ Page({
   applyPreset(e) { const total=Number(e.currentTarget.dataset.total),rec=recommendTeams(total);if(!rec)return;tapHaptic();const target=this.data.targetCustom?this.data.targetCount:rec.target;this.setData({total:rec.total,catsCount:rec.cats,miceCount:rec.mice,teamRec:rec,error:'',targetCount:target,teamError:this.data.targetCustom?validateTeamTarget(rec.total,rec.cats,rec.mice,target):teams.validate(rec.total,rec.cats,rec.mice)}); },
   applyRecommendedTeams(){const rec=recommendTeams(this.data.total);if(!rec){this.setData({teamError:'请先填写 2–60 的总人数'});return;}tapHaptic();const target=this.data.targetCustom?this.data.targetCount:rec.target;this.setData({total:rec.total,catsCount:rec.cats,miceCount:rec.mice,teamRec:rec,targetCount:target,teamError:this.data.targetCustom?validateTeamTarget(rec.total,rec.cats,rec.mice,target):teams.validate(rec.total,rec.cats,rec.mice),error:''});},
   toggleCreateVision(){tapHaptic();this.setData({mouseTeamVision:!this.data.mouseTeamVision});},
+  selectHostMode(e){
+    if(this.data.roomId||this.data.loading)return;
+    const mode=e?.currentTarget?.dataset?.mode;
+    if(mode!=='referee'&&mode!=='player')return;
+    if(mode===this.data.hostMode)return;
+    tapHaptic();
+    this.setData({hostMode:mode,error:''});
+  },
   openVisionInfo(){tapHaptic();this.setData({visionModalOpen:true});},
   closeVisionInfo(){this.setData({visionModalOpen:false});},
   openSignalModal(){
@@ -123,7 +150,8 @@ Page({
   validateEditTeams(total,cats,mice,target){
     const err=validateTeamTarget(total,cats,mice,target);
     if(err)return err;
-    if(total<this.data.roster.length)return '总人数不能少于当前已进房人数（'+this.data.roster.length+'人）';
+    const cur=this.data.hostMode==='referee'?this.data.participantCount:this.data.roster.length;
+    if(total<cur)return '总人数不能少于当前已进房人数（'+cur+'人）';
     return '';
   },
   openTeamModal(prefillTotal){
@@ -140,7 +168,7 @@ Page({
     const target=Number.isInteger(prefillTotal)?(isCustomNow?Math.max(1,Math.min(mice,curTarget)):defTarget):(Number.isInteger(curTarget)&&curTarget>=1?Math.min(mice,curTarget):defTarget);
     this.setData({teamModalOpen:true,editTotal:baseTotal,editCats:cats,editMice:mice,editTarget:target,editTargetCustom:target!==defTarget,editTeamRec:rec,editTeamError:this.validateEditTeams(baseTotal,cats,mice,target),editField:''});
   },
-  openTeamModalForRoster(){this.openTeamModal(Math.max(2,Math.min(60,this.data.roster.length)));},
+  openTeamModalForRoster(){const cur=this.data.hostMode==='referee'?this.data.participantCount:this.data.roster.length;this.openTeamModal(Math.max(2,Math.min(60,cur)));},
   closeTeamModal(){this.setData({teamModalOpen:false,editField:'',editTeamError:''});},
   editTeamFocus(e){this.setData({editField:e.currentTarget.dataset.field});},
   editTeamBlur(){this.setData({editField:''});},
@@ -194,7 +222,8 @@ Page({
     this.setData({editTotal:rec.total,editCats:rec.cats,editMice:rec.mice,editTarget:target,editTargetCustom:target!==rec.target,editTeamRec:rec,editTeamError:this.validateEditTeams(rec.total,rec.cats,rec.mice,target)});
   },
   fillRosterCountInModal(){
-    const total=Math.max(2,Math.min(60,this.data.roster.length));
+    const cur=this.data.hostMode==='referee'?this.data.participantCount:this.data.roster.length;
+    const total=Math.max(2,Math.min(60,cur));
     const rec=recommendTeams(total);
     if(!rec)return;
     tapHaptic();
@@ -248,7 +277,7 @@ Page({
   selectVenueMap(e){if(this.data.roomId||this.data.loading)return;const item=catalog.options[Number(e.detail.value)];if(!item)return;const image=catalog.get(item.id);if(this.devPreview&&this.previewRoom)this.previewRoom.venue=null;this.setData({mapId:image.id,venueMapIndex:Number(e.detail.value),nativeOnly:!!image.nativeOnly,venueName:image.label,venueSource:image.src,venueThumb:VENUE_THUMBS[image.id]||'',venueResource:'ready',venue:null,error:''});},
   loadVenueArt(){const image=catalog.get(this.data.mapId),run=this.venueResourceSerial=(this.venueResourceSerial||0)+1;if(!image)return;if(resources.ready(image.id)){if(this.data.venueResource!=='ready')this.setData({venueResource:'ready'});return;}if(this.data.venueResource!=='loading')this.setData({venueResource:'loading'});resources.ensure(image.id).then(()=>{if(this.active&&run===this.venueResourceSerial)this.setData({venueResource:'ready'});},e=>{if(this.active&&run===this.venueResourceSerial)this.setData({venueResource:'error',error:e.message});});},
   chooseVenue(){if(catalog.get(this.data.mapId)?.nativeOnly){this.openVenueEditor();return;}if(this.data.venue?.boundary){this.openVenueEditor();return;}const id=this.data.mapId;if(this.devPreview){const image=catalog.get(id),p=image.demoPoints?.[0]||{lat:32.0584,lng:118.7968};this.setData({venue:{...p,mapId:id,radiusM:200,confirmed:true},venueSummaryText:'活动范围：半径 200 米',error:'',needSetting:false});return;}const run=this.lifecycle;wx.getLocation({type:'gcj02',isHighAccuracy:true,success:p=>{if(!this.active||run!==this.lifecycle||id!==this.data.mapId)return;const point={lat:p.latitude,lng:p.longitude};if(!catalog.contains(id,point)){this.setData({venue:null,needSetting:false,error:'当前位置不在所选场地范围，请切换场地或改用地图框选'});return;}this.setData({venue:{...point,mapId:id,radiusM:200,confirmed:true},venueSummaryText:'活动范围：半径 200 米',error:'',needSetting:false});},fail:()=>{if(this.active&&run===this.lifecycle&&id===this.data.mapId)this.setData({error:'无法获取位置，请先授权定位',needSetting:true});}});},
-  async create() { const teamError=validateTeamTarget(this.data.total,this.data.catsCount,this.data.miceCount,this.data.targetCount);if(teamError){this.setData({teamError,error:teamError});return;}const hasCustomTarget=Number.isInteger(this.data.targetCount)&&this.data.targetCount!==Math.ceil(this.data.miceCount*.6);if(this.devPreview){if(!this.data.venue){this.setData({error:'请先确认演示场地'});return;}const sample=preview.roomData('ready');sample.venue={...this.data.venue,mapId:this.data.mapId};sample.rules={...sample.rules,total:this.data.total,cats:this.data.catsCount,mice:this.data.miceCount,target:this.data.targetCount,version:'pilot-0.3'};sample.mouseTeamVision=!!this.data.mouseTeamVision;sample.roster=Array.from({length:this.data.total},(_,i)=>({id:i?'dev-player-'+i:'dev-me',nickname:i?'成员'+i:'我 · 演示',ready:true}));this.applyRoom(sample);this.creating=false;wx.pageScrollTo?.({scrollTop:0,duration:0});return;}if (this.data.loading) return; this.setData({loading:true,error:''}); try { if(!this.data.venue) throw Error('请先确认集合点与活动范围'); if(typeof api.session==='function') await api.session(); const storedName=typeof wx!=='undefined'&&'getStorageSync' in wx?wx.getStorageSync('nickname'):''; const createInput={ ...(this.data.mapId!==catalog.DEFAULT_ID?{mapId:this.data.mapId}:{}),total:this.data.total, cats:this.data.catsCount, mice:this.data.miceCount, ...(hasCustomTarget?{target:this.data.targetCount}:{}), venue:this.data.venue,mapRevision:catalog.get(this.data.mapId).sha256,...(this.data.venue.boundary?{venueFormat:'polygon-v1'}:{}), nickname:String(storedName||'').trim()||'组织者' };const fingerprint=JSON.stringify(createInput);if(!this.createCommand||this.createCommand.fingerprint!==fingerprint)this.createCommand={fingerprint,commandId:makeUuid()};const r=await api.create({...createInput,commandId:this.createCommand.commandId}); let visionWarn=''; if(this.data.mouseTeamVision&&typeof api.room==='function'&&typeof api.settings==='function'){try{const snap=await api.room(r.roomId);if(snap?.version!==undefined)await api.settings(r.roomId,{commandId:makeUuid(),expectedVersion:snap.version,mouseTeamVision:true});}catch{visionWarn='房间已创建，但共享视野未同步成功，请在右上角配置重试';}} wx.setStorageSync('v2RoomId',r.roomId); this.setData({roomId:r.roomId,code:r.code,...(visionWarn?{error:visionWarn}:{})});wx.pageScrollTo?.({scrollTop:0,duration:0});this.updateTitle(); this.begin(); } catch(e) { this.setData({error:e.code==='INVALID_CONFIG'&&hasCustomTarget?'当前线上服务更新后支持自定捕鼠目标，可先点「恢复60%」创建':e.code==='INVALID_CONFIG'&&this.data.venue?.boundary?'服务端尚未支持多边形范围，请更新服务后重试':e.code==='INVALID_CONFIG'&&this.data.mapId!==catalog.DEFAULT_ID?'服务端尚未支持校区地图，请更新服务后重试':e.message}); } finally { this.setData({loading:false}); } },
+  async create() { const teamError=validateTeamTarget(this.data.total,this.data.catsCount,this.data.miceCount,this.data.targetCount);if(teamError){this.setData({teamError,error:teamError});return;}const hasCustomTarget=Number.isInteger(this.data.targetCount)&&this.data.targetCount!==Math.ceil(this.data.miceCount*.6);const hostMode=this.data.hostMode==='referee'?'referee':'player';if(this.devPreview){if(!this.data.venue){this.setData({error:'请先确认演示场地'});return;}const sample=preview.roomData('ready');sample.venue={...this.data.venue,mapId:this.data.mapId};sample.rules={...sample.rules,total:this.data.total,cats:this.data.catsCount,mice:this.data.miceCount,target:this.data.targetCount,version:'pilot-0.3'};sample.mouseTeamVision=!!this.data.mouseTeamVision;sample.hostMode=hostMode;sample.isReferee=hostMode==='referee';if(hostMode==='referee'){const players=Array.from({length:this.data.total},(_,i)=>({id:'dev-player-'+(i+1),nickname:'成员'+(i+1),ready:true,isOwner:false,isReferee:false}));const lobbyRoles={};players.forEach((p,i)=>{lobbyRoles[p.id]=i<this.data.catsCount?'cat':'mouse';});sample.roster=[{id:'dev-me',nickname:'我 · 裁判',ready:true,isOwner:true,isReferee:true},...players];sample.lobbyRoles=lobbyRoles;sample.refereeId='dev-me';}else{sample.roster=Array.from({length:this.data.total},(_,i)=>({id:i?'dev-player-'+i:'dev-me',nickname:i?'成员'+i:'我 · 演示',ready:true,isOwner:!i,isReferee:false}));sample.lobbyRoles={};sample.refereeId='';}this.applyRoom(sample);this.creating=false;wx.pageScrollTo?.({scrollTop:0,duration:0});return;}if (this.data.loading) return; this.setData({loading:true,error:''}); try { if(!this.data.venue) throw Error('请先确认集合点与活动范围'); if(typeof api.session==='function') await api.session(); const storedName=typeof wx!=='undefined'&&'getStorageSync' in wx?wx.getStorageSync('nickname'):''; const createInput={ ...(this.data.mapId!==catalog.DEFAULT_ID?{mapId:this.data.mapId}:{}),total:this.data.total, cats:this.data.catsCount, mice:this.data.miceCount, ...(hasCustomTarget?{target:this.data.targetCount}:{}), hostMode, venue:this.data.venue,mapRevision:catalog.get(this.data.mapId).sha256,...(this.data.venue.boundary?{venueFormat:'polygon-v1'}:{}), nickname:String(storedName||'').trim()||'组织者' };const fingerprint=JSON.stringify(createInput);if(!this.createCommand||this.createCommand.fingerprint!==fingerprint)this.createCommand={fingerprint,commandId:makeUuid()};const r=await api.create({...createInput,commandId:this.createCommand.commandId}); let visionWarn=''; if(this.data.mouseTeamVision&&typeof api.room==='function'&&typeof api.settings==='function'){try{const snap=await api.room(r.roomId);if(snap?.version!==undefined)await api.settings(r.roomId,{commandId:makeUuid(),expectedVersion:snap.version,mouseTeamVision:true});}catch{visionWarn='房间已创建，但共享视野未同步成功，请在右上角配置重试';}} wx.setStorageSync('v2RoomId',r.roomId); this.setData({roomId:r.roomId,code:r.code,hostMode,isReferee:hostMode==='referee',...(visionWarn?{error:visionWarn}:{})});wx.pageScrollTo?.({scrollTop:0,duration:0});this.updateTitle(); this.begin(); } catch(e) { this.setData({error:e.code==='INVALID_CONFIG'&&hasCustomTarget?'当前线上服务更新后支持自定捕鼠目标，可先点「恢复60%」创建':e.code==='INVALID_CONFIG'&&this.data.venue?.boundary?'服务端尚未支持多边形范围，请更新服务后重试':e.code==='INVALID_CONFIG'&&this.data.mapId!==catalog.DEFAULT_ID?'服务端尚未支持校区地图，请更新服务后重试':e.message}); } finally { this.setData({loading:false}); } },
   updateLocationSignal(){if(!this.active)return;const key=wx.getStorageSync('v2UserId')+'/'+this.data.roomId;if(this.qualityKey!==key){this.qualityKey=key;this.locationQuality=null;}this.setData({locationSignal:presentation.locationSignal(this.locationQuality)});},
   requestLocation() { this.updateLocationSignal();if(this.locationPromise)return this.locationPromise;const run=this.lifecycle;const task=location.once(this.data.roomId,()=>this.active && run===this.lifecycle,sample=>{if(this.active&&run===this.lifecycle){this.locationQuality=sample;this.updateLocationSignal();}});this.locationPromise=task;task.then(()=>{if(this.locationPromise===task)this.locationPromise=null;},()=>{if(this.locationPromise===task)this.locationPromise=null;});return task; },
   begin() { if(!this.active||this.pollTimer||this.socket)return;this.refresh();this.startPolling();this.startSocket();if(!this.locTimer)this.locTimer=setInterval(()=>this.requestLocation().catch(()=>{}),4000);this.requestLocation().catch(()=>{if(this.active)this.setData({error:'定位不可用，暂时不能准备',needSetting:true});}); },
@@ -260,7 +289,8 @@ Page({
     if(!this.active||s?.viewerId&&s.viewerId!==wx.getStorageSync('v2UserId')||!shouldApplyRoom(this.lastSnapshot,s))return;
     this.lastSnapshot={viewerId:s.viewerId,roomId:s.roomId,version:s.version,serverTime:s.serverTime};
     const own=s.roster.find(x=>x.id===wx.getStorageSync('v2UserId'));
-    this.applyRoom({code:s.code,roster:s.roster,rules:s.rules,owner:s.owner,ready:!!own?.ready,match:s.match,matchVersion:s.version,venue:s.venue,mouseTeamVision:!!s.settings?.mouseTeamVision,trackRecordingSupported:!!s.settings,error:'',connection:this.socketOpen?'实时连接':'轮询同步'});
+    const hostMode=s.hostMode==='referee'?'referee':'player',isReferee=!!s.isReferee;
+    this.applyRoom({code:s.code,roster:s.roster,rules:s.rules,owner:s.owner,hostMode,isReferee,refereeId:s.refereeId||'',lobbyRoles:isReferee&&hostMode==='referee'?(s.lobbyRoles||{}):{},ready:!!own?.ready,match:s.match,matchVersion:s.version,venue:s.venue,mouseTeamVision:!!s.settings?.mouseTeamVision,supplySupported:!!s.supplySetup,supplyEnabled:!!s.supplySetup?.enabled,trackRecordingSupported:!!s.settings,error:'',connection:this.socketOpen?'实时连接':'轮询同步'});
     this.updateLocationSignal();
     if(s.match&&!['FINISHED','CANCELLED'].includes(s.match.phase)){this.stop();wx.redirectTo({url:'/pages/map/map?roomId='+encodeURIComponent(this.data.roomId)});}
   },
@@ -279,7 +309,7 @@ Page({
     if(canEditVenue)items.push({id:'venue',label:'修改场地范围',hint:'重选边界或集合点'});
     else items.push({id:'venueView',label:'查看场地范围',hint:'在地图上查看边界与集合点'});
     if(!this.data.nativeOnly&&canEditVenue)items.push({id:'calibrate',label:'地图标定',hint:'控制点地理配准'});
-    items.push({id:'settings',label:'视野与轨迹',hint:'鼠队视野'+(this.data.mouseTeamVision?'共享':'独立')});
+    items.push({id:'settings',label:'视野、道具与轨迹',hint:this.data.supplySupported?'道具'+(this.data.supplyEnabled?'已开启':'已关闭')+' · 查看或配置':this.data.rules?.vision?'猫鼠可见距离与轨迹记录':'鼠队视野'+(this.data.mouseTeamVision?'共享':'独立')});
     items.push({id:'leave',label:'退出房间',hint:this.data.owner?'退出并移交房主':'离开当前活动房间',danger:!canEditVenue});
     if(canEditVenue)items.push({id:'delete',label:'删除房间',hint:'关闭当前房间并移出全部成员',danger:true});
     this.setData({configSheetOpen:true,configSheetItems:items});
@@ -326,6 +356,67 @@ Page({
   confirmRoomClosed(){
     this.setData({roomClosedModalOpen:false});
     if(typeof wx!=='undefined'&&'reLaunch' in wx)wx.reLaunch({url:'/pages/index/index'});
+  },
+  onTapMemberCard(e){
+    if(!this.data.owner||this.data.loading)return;
+    if(this.data.match&&!['FINISHED','CANCELLED'].includes(this.data.match.phase))return;
+    const d=e.currentTarget?.dataset||{};
+    const selfId=typeof wx!=='undefined'&&'getStorageSync' in wx?wx.getStorageSync('v2UserId'):'';
+    if(!d.id||d.referee||d.owner||d.id===selfId)return;
+    if(this.data.hostMode==='referee'&&this.data.isReferee){
+      tapHaptic();
+      const role=d.role||this.data.lobbyRoles?.[d.id]||'';
+      const items=[];
+      if(role==='cat')items.push({id:'to_mouse',label:'切换为鼠队',hint:'开局时将按当前阵营分配'});
+      else if(role==='mouse')items.push({id:'to_cat',label:'切换为猫队',hint:'开局时将按当前阵营分配'});
+      if(!this.devPreview)items.push({id:'kick',label:'移出成员',hint:'释放该名额，对方可凭房间码重进',danger:true});
+      if(!items.length)return;
+      const roleTag=role==='cat'?'（当前猫队）':role==='mouse'?'（当前鼠队）':'';
+      this.setData({memberSheetOpen:true,memberSheetTitle:(d.name||'该成员')+roleTag,memberSheetItems:items,memberTargetId:d.id,memberTargetName:d.name||'该成员',memberTargetRole:role});
+      return;
+    }
+    this.promptKickMember(e);
+  },
+  closeMemberSheet(){this.setData({memberSheetOpen:false,memberSheetTitle:'',memberSheetItems:[],memberTargetId:'',memberTargetName:'',memberTargetRole:''});},
+  onSelectMemberAction(e){
+    const id=e.detail?.id;
+    const targetId=this.data.memberTargetId,targetName=this.data.memberTargetName;
+    this.closeMemberSheet();
+    if(!targetId)return;
+    if(id==='kick'){
+      if(this.devPreview)return;
+      tapHaptic();
+      this.setData({kickModalOpen:true,kickTargetId:targetId,kickTargetName:targetName});
+    }else if(id==='to_cat'||id==='to_mouse'){
+      return this.swapLobbyMember(targetId,id==='to_cat'?'cat':'mouse');
+    }
+  },
+  async swapLobbyMember(playerId,targetRole){
+    if(!this.data.owner||!this.data.isReferee||this.data.hostMode!=='referee'||this.data.loading)return;
+    tapHaptic();
+    if(this.devPreview){
+      const nextRoles={...(this.data.lobbyRoles||{}),[playerId]:targetRole};
+      const participants=this.data.roster.filter(p=>!p.isReferee);
+      const cats=participants.filter(p=>nextRoles[p.id]==='cat').length;
+      const mice=participants.filter(p=>nextRoles[p.id]==='mouse').length;
+      if(cats<1||mice<1){this.setData({error:'猫队和鼠队均需至少保留 1 人'});return;}
+      const baseRules=this.data.rules||{total:participants.length};
+      this.applyRoom({lobbyRoles:nextRoles,rules:{...baseRules,cats,mice,target:Math.ceil(mice*.6)},error:''});
+      return;
+    }
+    if(!this.data.roomId)return;
+    this.setData({loading:true,error:''});
+    try{
+      const snap=await api.lobbySwap(this.data.roomId,{playerId,targetRole,expectedVersion:this.data.matchVersion});
+      if(this.active){
+        if(snap&&snap.roster)this.acceptRoom(snap);
+        else await this.refresh();
+      }
+    }catch(e){
+      if(this.active)this.setData({error:'切换阵营失败：'+(e?.message||'请重试')});
+    }finally{
+      if(this.active)this.setData({loading:false});
+    }
   },
   promptKickMember(e){if(this.devPreview||!this.data.owner||this.data.loading)return;if(this.data.match&&!['FINISHED','CANCELLED'].includes(this.data.match.phase))return;const d=e.currentTarget?.dataset||{};const selfId=typeof wx!=='undefined'&&'getStorageSync' in wx?wx.getStorageSync('v2UserId'):'';if(!d.id||d.owner||d.id===selfId)return;tapHaptic();this.setData({kickModalOpen:true,kickTargetId:d.id,kickTargetName:d.name||'该成员'});},
   closeKickModal(){this.setData({kickModalOpen:false,kickTargetId:'',kickTargetName:''});},

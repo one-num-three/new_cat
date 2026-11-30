@@ -3,7 +3,7 @@
   <view class="sdvModalPanel {{mode==='sheet'?'sdvSheetPanel':'sdvDialogPanel'}}" role="dialog" aria-label="{{title || '提示'}}">
     <view class="sdvModalHeader" catchtouchmove="ignoreTouch">
       <text class="sdvModalTitle">{{title || '提示'}}</text>
-      <button class="sdvModalClose" bindtap="onMaskTap" aria-label="关闭">×</button>
+      <button class="sdvModalClose" bindtap="onMaskTap" aria-label="关闭"><map-icon kind="close" size="18" tone="ink" /></button>
     </view>
     <scroll-view scroll-y class="sdvModalBody">
       <text wx:if="{{content}}" class="sdvModalCopy">{{content}}</text>
@@ -15,7 +15,7 @@
             <text wx:if="{{item.hint}}" class="sdvSheetItemHint">{{item.hint}}</text>
           </view>
           <text wx:if="{{item.active}}" class="sdvSheetBadge">当前</text>
-          <text wx:else class="sdvSheetArrow" aria-hidden="true">›</text>
+          <view wx:else class="sdvSheetArrow" aria-hidden="true"><map-icon kind="chevronRight" size="14" tone="ink" /></view>
         </button>
       </view>
     </scroll-view>

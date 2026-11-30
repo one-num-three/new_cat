@@ -63,7 +63,7 @@ page{
 .homeFenceApron{
   width:100%;
   height:max(24px,var(--safe-bottom,0px),env(safe-area-inset-bottom));
-  background:linear-gradient(180deg,#79c945 0%,#6cb942 45%,#5ea63d 100%);
+  background:#6cb942;
 }
 
 .sdvNight .homeFenceApron{
@@ -363,6 +363,7 @@ page{
 }
 
 .clearCodeBtn::after{border:0}
+.resumeAction{display:inline-flex;align-items:center;gap:2px}
 
 .pasteIconBtn,
 .scanIconBtn{

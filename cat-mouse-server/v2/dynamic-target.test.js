@@ -11,7 +11,7 @@ async function fixture(run){
   for(const id of ids.slice(1,8))await service.join(roomId,id,'player');
   const locate=id=>service.location(roomId,id,{lat:32,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});
   for(const id of ids.slice(0,8)){await locate(id);await service.ready(roomId,id,true);}
-  await service.start(roomId,ids[0]);now+=30000;for(const id of ids.slice(0,8))await locate(id);
+  await service.start(roomId,ids[0]);for(let step=0;step<2;step++){now+=30000;for(const id of ids.slice(0,8))await locate(id);}
   const view=()=>service.read(roomId,ids[0]),initial=await view(),cat=initial.roster.find(p=>p.role==='cat').id,mice=initial.roster.filter(p=>p.role==='mouse').map(p=>p.id);
   const catchMouse=async mouse=>{const proof=await service.token(roomId,mouse);return service.capture(roomId,cat,{commandId:crypto.randomUUID(),matchId:proof.matchId,token:proof.token});};
   await run({store,service,ids,roomId,locate,view,initial,cat,mice,catchMouse,setNow:value=>now=value});
@@ -49,6 +49,7 @@ test('a committed win or deadline cannot be reopened or rewritten by a late join
  const results=await Promise.allSettled([f.service.capture(f.roomId,f.cat,{commandId:crypto.randomUUID(),matchId:proof.matchId,token:proof.token}),f.service.join(f.roomId,f.ids[8],'late')]);
  assert.equal(results[0].value.outcome,'cat_win');assert.equal(results[1].status,'rejected');const win=await f.view();assert.equal(win.match.target,4);assert.equal(win.roster.length,8);
  for(const uid of f.ids.slice(0,8)){await f.locate(uid);await f.service.ready(f.roomId,uid,true);}const next=await f.service.start(f.roomId,f.ids[0]);assert.notEqual(next.match.id,win.match.id);
+ f.setNow(next.match.endsAt-30000);for(const uid of f.ids.slice(0,8))await f.locate(uid);
  f.setNow(next.match.endsAt);for(const uid of f.ids.slice(0,8))await f.locate(uid);const chase=await f.view();assert.equal(chase.match.phase,'CHASING');
  f.setNow(chase.match.endsAt);await assert.rejects(f.service.join(f.roomId,f.ids[8],'deadline'),/ROOM_FULL/);const timed=await f.view();assert.equal(timed.match.outcome,'mouse_win');assert.equal(timed.match.target,4);assert.equal(timed.roster.length,8);
  const rows=(await f.store.query('SELECT result FROM match_results WHERE room_id=$1',[f.roomId])).rows;assert.equal(rows.length,2);assert.equal(rows.find(r=>r.result.matchId===win.match.id).result.target,4);

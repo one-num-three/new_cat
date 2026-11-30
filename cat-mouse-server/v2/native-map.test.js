@@ -27,10 +27,10 @@ test('native room runs authenticated invite, polygon update, location, capture, 
  assert.equal((await req('PUT',url+'/calibration',{commandId:crypto.randomUUID()},a)).data.error,'CALIBRATION_IMAGE_OR_CRS');
  const locate=async(actor,matchId)=>req('POST',url+'/location',{...point,accuracy:50,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02',...(matchId?{matchId}:{})},actor);
  for(const actor of [a,b]){assert.equal((await locate(actor)).data.accepted,true);assert.equal((await req('POST',url+'/ready',{ready:true},actor)).status,200);}
- snap=(await req('POST',url+'/start',{},a)).data;const matchId=snap.match.id;now+=30000;
- for(const actor of [a,b])assert.equal((await locate(actor,matchId)).data.accepted,true);
+ snap=(await req('POST',url+'/start',{},a)).data;const matchId=snap.match.id;
+ for(let step=0;step<2;step++){now+=30000;for(const actor of [a,b])assert.equal((await locate(actor,matchId)).data.accepted,true);}
  snap=(await req('GET',url,undefined,a)).data;assert.equal(snap.match.phase,'CHASING');const cat=snap.match.myRole==='cat'?a:b,mouse=cat===a?b:a;
- assert.equal((await req('GET',url,undefined,cat)).data.visiblePositions.length,1);
+ assert.equal((await req('GET',url,undefined,cat)).data.visiblePositions.length,2);
  const proof=(await req('POST',url+'/token',{},mouse)).data,body={commandId:crypto.randomUUID(),matchId,token:proof.token};
  const result=await req('POST',url+'/capture',body,cat);assert.equal(result.data.outcome,'cat_win');assert.deepEqual((await req('POST',url+'/capture',body,cat)).data,result.data);
  const tracks=(await req('GET','/api/v2/matches/'+matchId+'/tracks?scope=self',undefined,mouse)).data;assert.equal(tracks.players.length,1);assert.equal(tracks.venue.mapId,image.id);assert.ok(tracks.players[0].points.length);

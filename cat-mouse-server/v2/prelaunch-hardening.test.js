@@ -119,9 +119,11 @@ test('1. Anti-crash & anti-stall: oversized WS frame, aborted upgrade, corrupted
     await srv.ctx.store.query('INSERT INTO rooms VALUES ($1,$2,$3,$4)', [badRoomId, 'DEAD000001', crypto.randomUUID(), JSON.stringify(corruptState)]);
 
     // Keep players' locations fresh and advance virtual time past hidingMs -> wait real 1.25s so global `clock` runs.
-    srv.advance(30000);
-    for (const u of [host, p2]) {
-      await httpJson(srv.baseUrl, 'POST', `/api/v2/rooms/${rNormal.roomId}/location`, { lat: 32, lng: 118, accuracy: 5, sampledAt: srv.getNow(), sampleSeq: ++seq, coordinateSystem: 'gcj02', matchId: started.data.match.id }, u.token);
+    for (let step = 0; step < 2; step++) {
+      srv.advance(30000);
+      for (const u of [host, p2]) {
+        await httpJson(srv.baseUrl, 'POST', `/api/v2/rooms/${rNormal.roomId}/location`, { lat: 32, lng: 118, accuracy: 5, sampledAt: srv.getNow(), sampleSeq: ++seq, coordinateSystem: 'gcj02', matchId: started.data.match.id }, u.token);
+      }
     }
     // Wait for `clock` interval (runs every 1000ms) and ensure corrupted room didn't stall normal room.
     await sleep(1250);
@@ -222,9 +224,11 @@ test('2. Security guardrails: JSON parse/size errors, injection/prototype fields
       assert.equal((await httpJson(srv.baseUrl, 'POST', `/api/v2/rooms/${room.roomId}/ready`, { ready: true }, u.token)).status, 200);
     }
     const started = (await httpJson(srv.baseUrl, 'POST', `/api/v2/rooms/${room.roomId}/start`, {}, host.token)).data;
-    srv.advance(30000);
-    for (const u of [host, cat]) {
-      await httpJson(srv.baseUrl, 'POST', `/api/v2/rooms/${room.roomId}/location`, { lat: 32, lng: 118, accuracy: 5, sampledAt: srv.getNow(), sampleSeq: ++seq, coordinateSystem: 'gcj02', matchId: started.match.id }, u.token);
+    for (let step = 0; step < 2; step++) {
+      srv.advance(30000);
+      for (const u of [host, cat]) {
+        await httpJson(srv.baseUrl, 'POST', `/api/v2/rooms/${room.roomId}/location`, { lat: 32, lng: 118, accuracy: 5, sampledAt: srv.getNow(), sampleSeq: ++seq, coordinateSystem: 'gcj02', matchId: started.match.id }, u.token);
+      }
     }
     const view = (await httpJson(srv.baseUrl, 'GET', `/api/v2/rooms/${room.roomId}`, undefined, host.token)).data;
     const catUser = view.match.myRole === 'cat' ? host : cat;
@@ -301,8 +305,10 @@ test('3. Boundary matrix: polygon limits, GPS accuracy/distance thresholds, outs
     // Late join expires after 30s without location
     const late = crypto.randomUUID();
     await service.join(room.roomId, late, '迟到者');
-    now += 30000;
-    for (const id of ids) await loc(id);
+    for (let step = 0; step < 2; step++) {
+      now += 30000;
+      for (const id of ids) await loc(id);
+    }
     const afterHiding = await service.read(room.roomId, host);
     assert.equal(afterHiding.match.phase, 'CHASING');
     assert.equal(afterHiding.roster.find(p => p.id === late).status, 'left');
@@ -538,7 +544,7 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
       clients.push(createMiniClient(srv, center));
     }
 
-    // 1. Host accepts privacy modal on index & creates a native-gcj02-v1 room with mouseTeamVision=true for 6 initial slots
+    // 1. Host accepts privacy modal on index & creates a native-gcj02-v1 room for 6 initial slots
     const hostClient = clients[0];
     const indexPage = hostClient.loadPage('pages/index/index.js');
     pages.push(indexPage);
@@ -556,8 +562,6 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
     assert.equal(hostRoomPage.data.mapId, 'native-gcj02-v1');
     await hostRoomPage.onShow();
     hostRoomPage.applyPreset({ currentTarget: { dataset: { total: 6 } } });
-    hostRoomPage.toggleCreateVision();
-    assert.equal(hostRoomPage.data.mouseTeamVision, true);
     hostRoomPage.setData({ venue: { ...center, mapId: 'native-gcj02-v1', confirmed: true, boundary } });
     await hostRoomPage.create();
     assert.ok(hostRoomPage.data.roomId);
@@ -638,14 +642,16 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
     await waitUntil(() => mapPages.every(mp => mp.data.match?.phase === 'HIDING'));
     assert.equal(mapPages[0].data.match.phase, 'HIDING');
 
-    // 3. Advance 30s hiding -> CHASING, send GPS updates (triggers track points + shared vision)
-    srv.advance(30000);
-    for (let i = 0; i < initialClients.length; i++) {
-      // keep positions well inside 50m so mouse/cat proximity and capture work cleanly
-      await initialClients[i].api().location(roomId, {
-        lat: center.lat + i * 0.00002, lng: center.lng, accuracy: 5,
-        sampledAt: srv.getNow(), sampleSeq: 100 + i, coordinateSystem: 'gcj02', matchId: mapPages[0].data.match.id
-      });
+    // 3. Advance 60s hiding into CHASING while keeping positions fresh
+    for (let step = 0; step < 2; step++) {
+      srv.advance(30000);
+      for (let i = 0; i < initialClients.length; i++) {
+        // keep positions well inside 50m so mouse/cat proximity and capture work cleanly
+        await initialClients[i].api().location(roomId, {
+          lat: center.lat + i * 0.00002, lng: center.lng, accuracy: 5,
+          sampledAt: srv.getNow(), sampleSeq: 100 + i + 10 * step, coordinateSystem: 'gcj02', matchId: mapPages[0].data.match.id
+        });
+      }
     }
     await Promise.all(mapPages.map(mp => mp.poll()));
     assert.equal(mapPages[0].data.match.phase, 'CHASING');

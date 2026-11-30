@@ -12,6 +12,22 @@ function fixture(){
 function snap(version=1,phase='CHASING') {return {version,serverTime:Date.now()+version,owner:false,venue:{lat:32,lng:118,radiusM:200},roster:[{id:'me',role:'mouse'},{id:'hidden',role:'cat',lat:99,lng:99}],visiblePositions:phase==='CHASING'?[{id:'me',lat:32.001,lng:118.001,accuracy:7}]:[],intel:[],match:{id:'match',phase,myRole:'mouse',myStatus:'active',captured:1,target:4,remainingMs:50000}};}
 const settle=()=>new Promise(r=>setImmediate(r));
 
+test('supply drawer, measured countdown and true-radius map obey the current viewer snapshot',async()=>{
+ const {p,api}=fixture(),s=snap(),zone={lat:32.001,lng:118.001,radiusM:50,window:0,remainingMs:90500};
+ s.supply={kind:'cloak',zone,seconds:[16,26,34],inZone:true,confirmedMs:7500,points:6,held:false,cooldownMs:0,effectMs:0};
+ p.apply(s);
+ assert.equal(p.data.supply.status,'正在领取 · 7 / 10 秒');assert.equal(p.data.supply.levels.some(x=>x.enabled),false);
+ assert.equal(p.data.geoData.supplyZone.radiusM,50);assert.equal(p.data.circles.find(c=>c.color==='#12766EFF').radius,50);
+ assert.equal(p.data.geoData.regions.length,0);
+ const held=snap(2);held.supply={...s.supply,held:true,chargeWindow:0};p.apply(held);p.openDrawer({currentTarget:{dataset:{tab:'supply'}}});
+ let attempts=0;const bodies=[];api.useSupply=async(id,b)=>{assert.equal(id,'r');bodies.push(b);if(!attempts++)throw Error('offline');return {points:2};};
+ const tap={currentTarget:{dataset:{level:'3'}}};await p.useItem(tap);await p.useItem(tap);
+ assert.equal(bodies.length,2);assert.equal(bodies[0].commandId,bodies[1].commandId);assert.equal(bodies[0].matchId,'match');
+ const captured=snap(3);captured.match.myStatus='captured';p.apply(captured);
+ assert.equal(p.data.supply,null);assert.equal(p.data.geoData.supplyZone,null);assert.equal(p.data.drawerTab,'team');
+ p.setOffline('');await p.useItem(tap);assert.equal(bodies.length,2);assert.equal(p.data.supply,null);
+});
+
 test('campus map identity survives disconnect and hide while all tactical positions clear',()=>{
  const catalog=require('../../utils/venue-catalog');
  for(const id of ['seu-jiulonghu-v1','seu-sipailou-v1']){
