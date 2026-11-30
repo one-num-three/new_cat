@@ -1,3 +1,4 @@
+@import "../board-piece/pin.wxss";
 :host{display:block;width:100%;height:100%}
 .modelFrame{position:relative;width:100%;height:100%;overflow:hidden;background:#b7df8f}
 .modelCanvas{display:block;width:100%;height:100%}

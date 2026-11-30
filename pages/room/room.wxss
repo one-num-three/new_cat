@@ -753,8 +753,17 @@ page{
 
 .ruleMetricsGrid{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:10rpx;
+  grid-template-columns:1.35fr 1fr .9fr;
+  gap:8rpx;
+}
+
+.ruleMetricsGrid.ruleMetricsTwo{
+  grid-template-columns:1.35fr 1fr;
+}
+
+.ruleMetricSep{
+  font-size:calc(20rpx * var(--font-scale,1));
+  color:#8c6b43;
 }
 
 .ruleMetricTile{
@@ -1053,6 +1062,63 @@ page{
   display:flex;
   flex-direction:column;
   gap:10px;
+}
+
+.inviteQrBody{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+}
+
+.inviteQrBox{
+  width:184px;
+  height:184px;
+  padding:8px;
+  background:#fffdf6;
+  border:2px solid #7b3c14;
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.inviteQrImg{
+  width:100%;
+  height:100%;
+  display:block;
+}
+
+.inviteQrLoading,.inviteQrHint{
+  font-size:calc(22rpx * var(--font-scale,1));
+  line-height:1.35;
+  color:#5e4c3c;
+  text-align:center;
+}
+
+.inviteQrCodeRow{
+  padding:4px 12px;
+  background:#f2cf94;
+  border:2px solid #7b3c14;
+}
+
+.inviteQrCode{
+  font-size:calc(30rpx * var(--font-scale,1));
+  color:#3b1d0b;
+  letter-spacing:1px;
+  font-variant-numeric:tabular-nums;
+}
+
+.inviteQrActions{
+  width:100%;
+  display:flex;
+  gap:8px;
+}
+
+.inviteQrActions button{
+  flex:1 1 0;
+  min-width:0;
+  gap:5px;
 }
 
 .stickyHint{

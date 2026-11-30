@@ -97,7 +97,7 @@ export function useDesk(){
      signed.value=true;rooms.value=res.rooms;role.value=res.role;
      if(!res.rooms.some(r=>r.id===current.value)||(!room.value&&!ws)){
        let saved='';try{saved=sessionStorage.getItem('organizer.selectedRoom')||'';}catch{}
-       const preferred=res.rooms.find(r=>r.id===saved)||res.rooms.find(r=>r.id===res.paired)||res.rooms[0];
+       const preferred=res.rooms.find(r=>r.id===res.paired)||res.rooms.find(r=>r.id===saved)||res.rooms[0];
        if(preferred)choose(preferred.id);else{clearSocket();room.value=null;current.value='';pick('');}
      }
    }catch(e){if(unmounted||startEpoch!==epoch)return;
@@ -140,7 +140,7 @@ export function useDesk(){
    await directory();
  }
  async function enterDemo(){const res=await fetch('../rehearsal/pair',{method:'POST',headers:{'Content-Type':'application/json','X-Organizer-Request':'1'},body:JSON.stringify({role:'host'})});const data=await res.json();if(!res.ok)throw Error();await login(data.code);}
- async function logout(){try{await api('organizer/logout','POST',{});reset();entryError.value='';loading.value=false;}catch(e){feedback.value=reason(e);}}
+ async function logout(){try{await api('organizer/logout','POST',{});try{sessionStorage.removeItem('organizer.selectedRoom');}catch{}reset();entryError.value='';loading.value=false;}catch(e){feedback.value=reason(e);}}
  function maintain(){
    tick.value=Date.now();
    if(!signed.value)return;

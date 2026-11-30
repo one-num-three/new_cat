@@ -141,37 +141,15 @@
 .modeTabs{margin:0}
 .modeTabs .sdvPill{gap:6px}
 
-.editorStatusCard{
-  padding:5px 8px;
+.editorTools{
   display:flex;
-  flex-direction:column;
-  gap:3px;
-}
-
-.instruction{
-  display:block;
-  font-size:calc(12px * var(--font-scale,1));
-  line-height:1.35;
-  color:#5e3616;
-}
-
-.fieldStats{
-  display:flex;
-  flex-wrap:wrap;
   align-items:center;
-  justify-content:space-between;
   gap:8px;
 }
 
-.statsValue{
-  font-size:calc(12px * var(--font-scale,1));
-  color:#5e4c3c;
-}
-
-.editorTools{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:10px;
+.editorTools button{
+  flex:1 1 0;
+  min-width:0;
 }
 
 .fieldValidBox{

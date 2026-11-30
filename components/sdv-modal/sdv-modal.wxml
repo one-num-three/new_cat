@@ -19,12 +19,14 @@
         </button>
       </view>
     </scroll-view>
-    <view wx:if="{{mode==='sheet'}}" class="sdvModalFooter" catchtouchmove="ignoreTouch">
-      <button class="sdvModalBtn sdvModalBtnPlain" bindtap="onCancel">{{cancelText || '关闭'}}</button>
-    </view>
-    <view wx:else class="sdvModalFooter" catchtouchmove="ignoreTouch">
-      <button wx:if="{{showCancel}}" class="sdvModalBtn sdvModalBtnPlain" bindtap="onCancel">{{cancelText || '取消'}}</button>
-      <button class="sdvModalBtn sdvModalBtnTone-{{confirmTone || 'green'}}" bindtap="onConfirm">{{confirmText || '确认'}}</button>
-    </view>
+    <block wx:if="{{!hideFooter}}">
+      <view wx:if="{{mode==='sheet'}}" class="sdvModalFooter" catchtouchmove="ignoreTouch">
+        <button class="sdvModalBtn sdvModalBtnPlain" bindtap="onCancel">{{cancelText || '关闭'}}</button>
+      </view>
+      <view wx:else class="sdvModalFooter" catchtouchmove="ignoreTouch">
+        <button wx:if="{{showCancel}}" class="sdvModalBtn sdvModalBtnPlain" bindtap="onCancel">{{cancelText || '取消'}}</button>
+        <button class="sdvModalBtn sdvModalBtnTone-{{confirmTone || 'green'}}" bindtap="onConfirm">{{confirmText || '确认'}}</button>
+      </view>
+    </block>
   </view>
 </view>

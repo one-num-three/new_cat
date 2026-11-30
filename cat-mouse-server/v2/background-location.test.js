@@ -1,13 +1,13 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),os=require('node:os'),crypto=require('node:crypto');
 const flush=()=>new Promise(r=>setImmediate(r));
-function harness({denied=false,unsupported=false,post}={}){
+function harness({denied=false,unsupported=false,post,config={}}={}){
  let now=100000,change,serial=0,stops=0,starts=0,gps,backgroundOptions;
  const timers=new Map(),timeouts=new Map(),sent=[],states=[],storage={v2UserId:'me',v2Token:'session',v2SampleSeq:0};
  const wx={getStorageSync:k=>storage[k],setStorageSync:(k,v)=>storage[k]=v,onLocationChange:f=>change=f,offLocationChange:()=>change=null,stopLocationUpdate:()=>stops++,startLocationUpdate:()=>starts++,getLocation:o=>gps=o};
  if(!unsupported)wx.startLocationUpdateBackground=o=>{backgroundOptions=o;if(denied)o.fail({errMsg:'auth deny'});else o.success({errMsg:'ok'});};
  const api={location:async(room,data)=>{sent.push({room,data});return post?post(room,data):{accepted:true,tracking:{matchId:data.matchId,phase:'CHASING',status:'active',version:2}};},room:async()=>({roomId:'room',viewerId:'me',version:3,match:{id:'match',phase:'CHASING',myStatus:'active'}})};
  const module={exports:{}};
- vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../utils/location-v2.js'),'utf8'),{module,require:()=>api,wx,Date:{now:()=>now},Number,Promise,Error,setInterval:f=>{const id=++serial;timers.set(id,f);return id;},clearInterval:id=>timers.delete(id),setTimeout:f=>{const id=++serial;timeouts.set(id,f);return id;},clearTimeout:id=>timeouts.delete(id)});
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../utils/location-v2.js'),'utf8'),{module,require:key=>key==='./config'?config:api,wx,Date:{now:()=>now},Number,Promise,Error,setInterval:f=>{const id=++serial;timers.set(id,f);return id;},clearInterval:id=>timers.delete(id),setTimeout:f=>{const id=++serial;timeouts.set(id,f);return id;},clearTimeout:id=>timeouts.delete(id)});
  const loc=module.exports,options={matchId:'match',match:{id:'match',phase:'CHASING',myStatus:'active'},background:true,isLiveConnected:()=>true,onStatus:s=>states.push(s)};
  return {loc,wx,storage,sent,states,timers,timeouts,options,p:{latitude:32,longitude:118,accuracy:5},advance:ms=>now+=ms,emit:p=>change?.(p),callback:()=>change,tick:()=>[...timers.values()].forEach(f=>f()),gps:()=>gps,counts:()=>({stops,starts}),background:()=>backgroundOptions};
 }
@@ -59,4 +59,22 @@ test('background permission is explicitly requested after foreground permission,
  requests[0].success();assert.equal(requests[1].scope,'scope.userLocationBackground');requests[1].success();assert.equal(h.loc.canBackground('room','match'),true);h.loc.stop();
  const denied=harness(),pending=[];denied.wx.authorize=o=>pending.push(o);denied.loc.start('room',()=>{},denied.options);pending[0].success();pending[1].fail();assert.equal(denied.loc.status().mode,'foreground');assert.equal(denied.loc.canBackground('room','match'),false);assert.match(denied.loc.status().notice,/未允许后台定位/);denied.loc.stop();
  const late=harness(),callbacks=[];late.wx.authorize=o=>callbacks.push(o);late.loc.start('room',()=>{},late.options);callbacks[0].success();late.loc.stop();callbacks[1].success();assert.equal(late.background(),undefined);
+});
+
+test('only a local development identity in the IDE uses its own room anchor; live sessions retain measured precision and heading',async()=>{
+ const venue={lat:31.88,lng:118.83},raw={latitude:32,longitude:118,accuracy:85,direction:72};
+ const local={localTestIdentities:true,mode:'local',baseUrl:'http://127.0.0.1:4000'};
+ for(const [config,platform,version,room,actor,anchored] of [
+  [local,'devtools','develop','room','me',true],
+  [{...local,baseUrl:'https://seu-link.fit/catmouse'},'devtools','develop','room','me',false],
+  [{...local,localTestIdentities:false},'devtools','develop','room','me',false],
+  [local,'devtools','trial','room','me',false],[local,'ios','develop','room','me',false],
+  [local,'devtools','develop','other','me',false],[local,'devtools','develop','room','next',false]
+ ]){
+  const h=harness({config});h.wx.getDeviceInfo=()=>({platform});h.wx.getAccountInfoSync=()=>({miniProgram:{envVersion:version}});
+  h.loc.setDevtoolsAnchor(venue,'room');h.storage.v2UserId=actor;
+  let quality;const request=h.loc.once(room,()=>true,s=>{quality=s;});h.gps().success(raw);await request;
+  assert.equal(h.sent[0].data.lat,anchored?venue.lat:raw.latitude);
+  assert.equal(h.sent[0].data.accuracy,anchored?12:85);assert.equal(quality.heading,72);
+ }
 });

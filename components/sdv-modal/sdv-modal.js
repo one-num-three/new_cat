@@ -8,6 +8,7 @@ Component({
     confirmText: { type: String, value: '确认' },
     cancelText: { type: String, value: '取消' },
     showCancel: { type: Boolean, value: true },
+    hideFooter: { type: Boolean, value: false },
     confirmTone: { type: String, value: 'green' },
     items: { type: Array, value: [] },
     fontScale: { type: Number, value: 1 }

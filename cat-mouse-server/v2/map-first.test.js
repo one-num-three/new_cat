@@ -5,7 +5,7 @@ function fixture(){
  let p,id=0;const timeouts=new Map(),timers=new Map(),files=new Map(),calls=[],api={config:{},token:async()=>({expiresAt:Date.now()+15000,qrPngBase64:'server-png'})};
  const wx={getStorageSync:()=> 'me',env:{USER_DATA_PATH:'/local'},getFileSystemManager:()=>({writeFileSync:(p,b)=>files.set(p,b),unlinkSync:p=>files.delete(p)})};
  const loc={start:()=>calls.push('start'),stop:()=>calls.push('stop')};
- vm.runInNewContext(fs.readFileSync(path.join(root,'pages/map/map.js'),'utf8'),{Page:d=>p=d,require:n=>n.endsWith('/native-map-camera')?require('../../utils/native-map-camera'):n.endsWith('/vision-fog')?require('../../utils/vision-fog'):n.includes('room-live')?require('../../utils/room-live'):n.includes('venue-boundary')?require('../../utils/venue-boundary'):n.includes('venue-catalog')?require('../../utils/venue-catalog'):n.includes('venue-resources')?require('../../utils/venue-resources'):n.includes('map-markers')?require('../../utils/map-markers'):n.includes('capture-flow')?require('../../utils/capture-flow'):n.includes('qr-protocol')?require('../../utils/qr-protocol'):n.includes('capture-proof')?require('../../utils/capture-proof'):n.includes('presentation')?require('../../utils/presentation'):n.includes('snapshot-v2')?require('../../utils/snapshot-v2'):n.includes('location-v2')?loc:api,wx,Date,Math,Number,Error,Promise,JSON,encodeURIComponent,setInterval:fn=>{timers.set(++id,fn);return id;},clearInterval:id=>timers.delete(id),setTimeout:fn=>{timeouts.set(++id,fn);return id;},clearTimeout:id=>timeouts.delete(id)});
+ vm.runInNewContext(fs.readFileSync(path.join(root,'pages/map/map.js'),'utf8'),{Page:d=>p=d,require:n=>['../../utils/play-camera-fit','../../utils/play-boundary'].includes(n)?require(n):n.endsWith('/native-map-camera')?require('../../utils/native-map-camera'):n.endsWith('/vision-fog')?require('../../utils/vision-fog'):n.includes('room-live')?require('../../utils/room-live'):n.includes('venue-boundary')?require('../../utils/venue-boundary'):n.includes('venue-catalog')?require('../../utils/venue-catalog'):n.includes('venue-resources')?require('../../utils/venue-resources'):n.includes('map-markers')?require('../../utils/map-markers'):n.includes('capture-flow')?require('../../utils/capture-flow'):n.includes('qr-protocol')?require('../../utils/qr-protocol'):n.includes('capture-proof')?require('../../utils/capture-proof'):n.includes('presentation')?require('../../utils/presentation'):n.includes('snapshot-v2')?require('../../utils/snapshot-v2'):n.includes('location-v2')?loc:api,wx,Date,Math,Number,Error,Promise,JSON,encodeURIComponent,setInterval:fn=>{timers.set(++id,fn);return id;},clearInterval:id=>timers.delete(id),setTimeout:fn=>{timeouts.set(++id,fn);return id;},clearTimeout:id=>timeouts.delete(id)});
  p.selectComponent=()=>null;p.setData=x=>Object.assign(p.data,x);p.active=true;p.data.roomId='r';p.realPoll=p.poll;p.poll=async()=>{};
  return {p,api,timers,timeouts,files,calls};
 }
@@ -117,7 +117,11 @@ test('tray downward and upward grip gestures snap to state, suppress duplicate t
 
 test('new pixel markers use only authorized positions, share anchors and clear on disconnect',()=>{
  const {p}=fixture(),s=snap();s.visiblePositions.push({id:'friend',lat:32.002,lng:118.002});s.roster.push({id:'friend',role:'mouse'});p.apply(s);
- const icons=require('../../utils/map-markers');assert.equal(p.data.markers.length,3);
- for(const [i,role] of ['self','ally','venue'].entries()){const m=p.data.markers[i],icon=icons.sprite(role);assert.equal(m.iconPath,icon.iconPath);assert.deepEqual(JSON.parse(JSON.stringify(m.anchor)),icon.anchor);assert.equal(m.width,48);assert.equal(m.height,48);}
+ const board=require('../../utils/board-pieces');assert.equal(p.data.markers.length,3);
+ for(const point of p.data.geoData.points){
+   const m=p.data.markers.find(m=>m.id===point.id),icon=board.geometry(point.piece);
+   assert.match(m.iconPath,/board-pieces/);assert.deepEqual(JSON.parse(JSON.stringify(m.anchor)),icon.anchor);
+   assert.equal(m.width,icon.width);assert.equal(m.height,icon.height);assert.equal(m.callout,undefined);
+ }
  assert.ok(!JSON.stringify(p.data.markers).includes('hidden'));assert.equal(p.data.geoData.points.length,3);p.setOffline('lost');assert.equal(p.data.markers.length,0);assert.equal(p.data.geoData.points.length,0);
 });

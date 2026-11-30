@@ -84,6 +84,8 @@ test('tiers charge once, cap inventory, honor chase clock and leave same-team vi
     assert.equal(supply.grant(m,p.id),true);assert.equal(supply.grant(m,p.id),false);
     assert.throws(()=>supply.use(m,{...p,status:'captured'},level,1),/FORBIDDEN/);
     assert.equal(supply.use(m,p,level,0).points,5-level);
+    assert.equal(supply.privateView(m,p,fix(1),1).effectLevel,level);
+    assert.equal(supply.privateView(m,p,fix(1),durations[level-1]*1000).effectLevel,null);
     assert.equal(supply.masked(m,p.id,durations[level-1]*1000-1),true);
     assert.equal(supply.masked(m,p.id,durations[level-1]*1000),false);
     assert.equal(supply.grant(m,p.id),false);
@@ -103,4 +105,16 @@ test('opponent mask takes priority over shared exact, local haptics and anonymou
   p.set('m',xy(400));m.intel=[makeClue('m',p.get('m'),0,30000)];
   assert.deepEqual(rangeSight(m,cat,p,100,TEAM_RANGE_VISION).intel,[]);
   assert.equal(rangeSight(m,cat,p,16000,TEAM_RANGE_VISION).intel.length,1);
+});
+
+test('desktop and player supply windows keep elapsed chase time across extensions and pauses',()=>{
+ const m=match(),now=40000;
+ const before=supply.fieldZone(m,now);assert.equal(before.closesAt,120000);
+ m.extendedMs=600000;m.endsAt+=600000;
+ assert.deepEqual(supply.fieldZone(m,now),before);
+ assert.equal(supply.privateView(m,mouse,fix(now),now).zone.remainingMs,before.closesAt-now);
+ m.phase='PAUSED';assert.equal(supply.fieldZone(m,now),null);
+ m.phase='CHASING';m.endsAt+=15000;
+ assert.equal(supply.fieldZone(m,now+15000).closesAt,before.closesAt+15000);
+ m.phase='CANCELLED';assert.equal(supply.fieldZone(m,now),null);
 });

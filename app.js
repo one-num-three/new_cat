@@ -23,6 +23,7 @@ App({
   onHide(){require('./utils/location-v2').setForeground(false);},
   onLaunch() {
     if (config.mode === 'cloud' && wx.cloud) wx.cloud.init({ env: config.cloudEnv, traceUser: false });
+    if(typeof wx.setEnableDebug==='function')wx.setEnableDebug({enableDebug:false,fail(){}});
     sweepTempFiles();
     if (typeof wx !== 'undefined' && 'onNeedPrivacyAuthorization' in wx && typeof wx.onNeedPrivacyAuthorization === 'function') {
       try {

@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-30",
+  "softwareParents": [
+    "17148457690621dae2f72944cc017b8b157a8725",
+    "718beab",
+    "45339e92b012bea6071ec8a82b93ad57c2e2ac62"
+  ],
+  "runtimeStage": {
+    "files": 343,
+    "sha256": "5eefa4bde8ec4a53507d8af2c06be6138fa31bb3d64636c1ee5c5cd65a8e5146",
+    "rawLocalBytes": {
+      "main": 1197713,
+      "campus3d": 1295716,
+      "field-editor": 26339,
+      "room-tools": 1487183,
+      "venue-maps": 1981959,
+      "venue-xuanwu": 805138
+    }
+  },
+  "node": {
+    "tests": 356,
+    "pass": 355,
+    "fail": 0,
+    "skipped": 1
+  },
+  "postgres": {
+    "organizer": {
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "skipped": 0
+    },
+    "supply": {
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0
+    },
+    "cleanup": {
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "nodeConditionalCase": "PostgreSQL reconnect wins a locked candidate and two workers commit only one deletion (also executed by the native cleanup suite)",
+  "wechat": {
+    "source": "WeChat DevTools with synthetic room snapshots",
+    "checks": [
+      "day",
+      "layout",
+      "clusterCycle",
+      "revocation",
+      "dragPersists",
+      "pinch",
+      "small",
+      "hostSwipe",
+      "nonOwner",
+      "unreadCleared",
+      "native",
+      "model",
+      "modelDragPersists",
+      "restoredArt",
+      "offline",
+      "entrance",
+      "nativeEntry"
+    ],
+    "entryDurationMs": 760,
+    "wxml": 29,
+    "wxss": 40
+  },
+  "workbench": {
+    "browser": "158.0.8127.88",
+    "checks": [
+      "主持地图经配对打开，单房20个定位标记通过WebSocket更新",
+      "点选玩家显示轨迹、步数和精度，填写原因后个人加1分",
+      "弱定位上报真实走服务端过滤，显示±76米，保留旧坐标并自动恢复",
+      "切换至九龙湖只显示10人，旧房间选中对象和轨迹清空",
+      "主持台投屏链接在独立无Cookie上下文正常显示",
+      "模拟扫码经服务端裁决，点击被抓记录可定位到当时地点",
+      "390×844窄屏保留地图和可滚动玩家详情"
+    ],
+    "customVenue": {
+      "browser": "158.0.8127.88",
+      "realNetwork": false,
+      "browserProxy": false,
+      "venue": "Shanghai Lujiazui",
+      "visibleTiles": 2,
+      "alignmentPx": 0.004,
+      "panErrorPx": 0.004,
+      "zoomErrorPx": 0.552,
+      "optionalRasterHosts": [
+        "webrd01.is.autonavi.com",
+        "webrd02.is.autonavi.com",
+        "webrd03.is.autonavi.com",
+        "webrd04.is.autonavi.com"
+      ],
+      "optionalRasterRequests": 9,
+      "coveredWhileLoading": true,
+      "coveredOffline": true,
+      "uncoveredOffline": true,
+      "partialFailureKeepsMap": true,
+      "retry": true,
+      "builtInVector": true,
+      "thirdPartyBrowserRequests": 0,
+      "pageErrors": []
+    },
+    "pendingLobby": "Host adds simulated players through WeChat and two desktop entry points; real HTTP, duplicate acknowledgement and guest restrictions verified",
+    "roomDeletion": "Two browser tabs, stale confirmations, archived reports and last-room empty state verified",
+    "build": "vue-tsc --noEmit and Vite production build"
+  },
+  "fieldDeviceTested": false,
+  "serverDeploymentPerformed": false,
+  "wechatUploadPerformed": false
+}

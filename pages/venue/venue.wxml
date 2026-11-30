@@ -4,12 +4,12 @@
   <view class="venueHeaderWrap">
     <view class="sdvWoodCard venueControlBar">
       <view class="venueBar">
-        <picker class="venuePicker" range="{{venueOptions}}" range-key="label" value="{{venueMapIndex}}" bindchange="selectVenueMap">
+        <view class="venuePicker" hover-class="sdvPressed" bindtap="openVenueSheet" aria-label="切换场地地图">
           <view class="venuePickerValue">
             <text class="venuePickerText">{{venueName}}</text>
             <view class="venuePickerArrow" aria-hidden="true"><map-icon kind="chevronDown" size="14" tone="ink" /></view>
           </view>
-        </picker>
+        </view>
         <text wx:if="{{locationOn}}" class="sdvBadge sdvBadgeGreen">{{simulated?'模拟':'定位中'}}</text>
       </view>
       <view class="gpsInfo" role="status">
@@ -52,6 +52,18 @@
       </button>
     </view>
   </view>
+
+  <sdv-modal
+    visible="{{venueSheetOpen}}"
+    mode="sheet"
+    title="选择场地地图"
+    items="{{venueSheetItems}}"
+    cancelText="取消"
+    fontScale="{{fontScale}}"
+    bindselect="onSelectVenue"
+    bindcancel="closeVenueSheet"
+    bindclose="closeVenueSheet"
+  />
 
   <sdv-modal
     visible="{{layerSheetOpen}}"

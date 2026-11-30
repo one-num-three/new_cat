@@ -38,10 +38,10 @@ def run(browser, origin, password):
         tab.get_by_role("button", name="删除当前房间").click()
 
     def choose(tab, name):
-        if name not in tab.locator(".room-switch").inner_text():
-            tab.locator(".room-switch").click()
+        if name not in tab.locator(".venue-label").inner_text():
+            tab.locator(".switch-btn").click()
             tab.locator(".room-row").filter(has_text=name).click()
-        expect(tab.locator(".room-switch")).to_contain_text(name)
+        expect(tab.locator(".venue-label")).to_contain_text(name)
 
     venue = {"lat": 32.05551, "lng": 118.79991, "radiusM": 400, "confirmed": True}
     users = [post("/session/test", {}) for _ in range(4)]
@@ -62,12 +62,13 @@ def run(browser, origin, password):
 
     main = context.new_page()
     main.goto(origin + "/organizer/")
+    main.get_by_role("button",name="使用运营密码登录").click()
     main.get_by_label("运营密码").fill(password)
-    main.get_by_role("button", name="进入工作台").click()
-    expect(main.locator(".live-pill")).to_contain_text("实时")
+    main.get_by_role("button", name="进入房间中控台").click()
+    expect(main.locator(".live-chip")).to_contain_text("实时")
     observer = context.new_page()
     observer.goto(origin + "/organizer/")
-    expect(observer.locator(".live-pill")).to_contain_text("实时")
+    expect(observer.locator(".live-chip")).to_contain_text("实时")
     choose(main, "删除演练甲")
     choose(observer, "删除演练甲")
 
@@ -81,30 +82,30 @@ def run(browser, origin, password):
     assert not deleted_ids
     main.get_by_role("button", name="删除当前房间").click()
     choose(main, "删除演练乙")
-    expect(main.get_by_role("button", name="确认删除房间")).to_have_count(0)
+    expect(main.get_by_role("button", name="确认删除",exact=True)).to_have_count(0)
     assert not deleted_ids
     choose(main, "删除演练甲")
     open_controls(main)
-    confirm = main.get_by_role("button", name="确认删除房间")
+    confirm = main.get_by_role("button", name="确认删除",exact=True)
     def delete_response(response):
         return response.request.method == "DELETE" and response.url.endswith(first_path)
     with main.expect_response(delete_response) as pending:
         confirm.dblclick()
     assert pending.value.ok and deleted_ids == [first["roomId"]]
-    expect(main.locator(".room-switch")).to_contain_text("删除演练乙",timeout=20000)
-    expect(observer.locator(".room-switch")).to_contain_text("删除演练乙",timeout=20000)
+    expect(main.locator(".venue-label")).to_contain_text("删除演练乙",timeout=20000)
+    expect(observer.locator(".venue-label")).to_contain_text("删除演练乙",timeout=20000)
     archived = request.get(api + "/organizer/workspace"+first_path+"/reports/"+match)
     assert archived.ok and archived.json()["matchId"] == match
     open_controls(main)
     # A membership change between opening and confirming must require a new confirmation.
     post("/rooms/"+second["roomId"]+"/join", {"nickname":"迟到的队员"}, users[1])
-    main.get_by_role("button", name="确认删除房间").click()
+    main.get_by_role("button", name="确认删除",exact=True).click()
     expect(main.locator(".toast")).to_contain_text("重新确认删除")
-    expect(main.get_by_role("button", name="确认删除房间")).to_have_count(0)
+    expect(main.get_by_role("button", name="确认删除",exact=True)).to_have_count(0)
     main.get_by_role("button", name="删除当前房间").click()
-    main.get_by_role("button", name="确认删除房间").click()
+    main.get_by_role("button", name="确认删除",exact=True).click()
     for page in [main, observer]:
-        expect(page.locator(".map-empty")).to_have_text("暂无可管理的房间",timeout=20000)
+        expect(page.locator(".map-empty")).to_contain_text("房间不存在或已被删除",timeout=20000)
         expect(page.locator(".map-pin")).to_have_count(0)
     context.close()
     print("PASS real Chromium: cancel, switch-room guard, duplicate click, two-tab deletion, archived report, stale version, last-room empty state")

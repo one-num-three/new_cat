@@ -19,10 +19,18 @@ async function syncSteps(page,manual=false){
 }
 function sos(page,uuid){
  const m=page.data.match,room=page.data.roomId;if(!m||page.data.offline||page.devPreview)return;
- wx.showModal({title:'向本场主持人求助？',content:'主持人将看到你的求助和最近有效定位。',confirmText:'发出求助',success:async result=>{
-   if(!result.confirm||page.data.match?.id!==m.id)return;
+ const onConfirm=async()=>{
+   if(page.data.match?.id!==m.id)return;
    try{await api.request('POST','/api/v2/rooms/'+encodeURIComponent(room)+'/sos',{matchId:m.id,commandId:uuid()});wx.showToast({title:'求助已发送',icon:'none'});}
    catch{wx.showToast({title:'发送失败，请重试',icon:'none'});}
+ };
+ if(page&&typeof page.openSosModal==='function'){
+   page.openSosModal({title:'向本场主持人求助？',content:'主持人将看到你的求助和最近有效定位。',confirmText:'发出求助',cancelText:'先不',confirmTone:'red',onConfirm});
+   return;
+ }
+ wx.showModal({title:'向本场主持人求助？',content:'主持人将看到你的求助和最近有效定位。',confirmText:'发出求助',success:async result=>{
+   if(!result.confirm)return;
+   await onConfirm();
  }});
 }
 module.exports={syncSteps,sos};

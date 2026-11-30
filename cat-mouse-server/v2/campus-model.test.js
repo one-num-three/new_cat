@@ -69,3 +69,36 @@ test('late model loading cannot change an unloaded page or a different campus',a
  for(const kind of ['unload','campus']){const f=mapPage(),p=f.p,a=p.selectMapLayer('model');if(kind==='unload'){p.cleanup=()=>{};p.onUnload();}else p.data.venueMapId='seu-sipailou-v1';f.complete();await a;assert.equal(p.data.modelMode,false);assert.equal(p.data.artMode,true);}
  const f=mapPage();f.p.data.venueMapId='xuanwu-v4';await f.p.selectMapLayer('model');assert.equal(f.loads,0);assert.equal(f.p.data.modelMode,false);
 });
+
+test('each map layer fits once and restores its own manual camera when revisited',async()=>{
+ const f=mapPage(),p=f.p;
+ p.data.match={id:'first'};p.data.hasSelf=true;p.data.artMode=true;
+ p.setData=(patch,done)=>{Object.assign(p.data,patch);done?.();};
+ const artView={u:.23,v:.7,scale:2.5},modelView={x:15,z:70,size:260,yaw:.1,pitch:1};
+ const fitted=[],restored=[];
+ p.selectComponent=selector=>({
+   getView:()=>selector==='.venueArt'?artView:modelView,
+   focusSelf:()=>{fitted.push(selector);return true;},
+   restoreView:view=>{restored.push([selector,view]);return true;}
+ });
+ p.onMapReady();p.markManualCamera();
+ const enter=p.selectMapLayer('model');f.complete();await enter;
+ p.onMapReady();assert.deepEqual(fitted,['.venueArt','.campusModel']);
+ p.markManualCamera();p.onMapReady();
+ await p.selectMapLayer('art');p.onMapReady();
+ assert.deepEqual(restored,[['.venueArt',artView]]);assert.equal(p.cameraTouched,true);
+ const again=p.selectMapLayer('model');f.complete();await again;p.onMapReady();
+ assert.deepEqual(restored,[['.venueArt',artView],['.campusModel',modelView]]);
+ assert.equal(fitted.length,2);
+});
+test('entering, reconnecting, reduced motion and early map gestures share one entrance per match',()=>{
+ const {p}=mapPage();p.devPreview=true;p.entryPreferenceKnown=true;
+ Object.assign(p.data,{match:{id:'a',phase:'HIDING'},hasSelf:true,offline:false});
+ assert.equal(p.claimMapEntry(),true);assert.equal(p.claimMapEntry(),false);
+ p.stopMapEntry();assert.equal(p.claimMapEntry(),false);
+ p.data.match.id='b';p.reducedMotion=true;assert.equal(p.claimMapEntry(),false);
+ p.reducedMotion=false;assert.equal(p.claimMapEntry(),false);
+ p.data.match.id='c';p.markManualCamera();assert.equal(p.claimMapEntry(),false);
+ p.data.match.id='d';p.data.offline=true;assert.equal(p.claimMapEntry(),false);
+ p.data.offline=false;assert.equal(p.claimMapEntry(),true);
+});

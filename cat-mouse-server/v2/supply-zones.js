@@ -11,7 +11,7 @@ const ITEMS = {
 };
 const initialWallet = () => ({points:6, held:false, lastWindow:-1, uses:0, effectUntil:0, readyAt:0});
 const walletOf = (m,id) => m.supply.wallets[id] || initialWallet();
-const clock = (m,now) => Math.max(0,m.supply.chaseMs - (m.phase === 'PAUSED' ? m.remainingMs : m.endsAt - now));
+const clock = (m,now) => Math.max(0,m.supply.chaseMs + (m.extendedMs || 0) - (m.phase === 'PAUSED' ? m.remainingMs : m.endsAt - now));
 const reject = code => { throw Object.assign(new Error(code),{code}); };
 
 function edit(config, input, venue, fix, now) {
@@ -122,20 +122,27 @@ function use(m,p,level,now,chargeWindow) {
   if(wallet.points<cost)reject('SUPPLY_POINTS');
   const effectUntil=elapsed+ITEMS[p.role].seconds[level-1]*1000;
   m.supply.wallets[p.id]={...wallet,held:false,uses:wallet.uses+1,points:wallet.points-cost,
-    effectUntil,readyAt:effectUntil+COOLDOWN};
+    effectLevel:level,effectUntil,readyAt:effectUntil+COOLDOWN};
   return {matchId:m.id,kind:ITEMS[p.role].kind,level,points:wallet.points-cost};
+}
+function fieldZone(m,now) {
+  const z=m?.supply?.zone;
+  if(!z||m.phase!=='CHASING'||now>=m.endsAt)return null;
+  const remaining=Math.min(m.endsAt-now,(z.window+1)*WINDOW-clock(m,now));
+  return remaining>0?{lat:z.lat,lng:z.lng,radiusM:RADIUS,openedAt:z.openedAt,closesAt:now+remaining}:null;
 }
 function privateView(m,me,fix,now) {
   if(!m?.supply || me?.status!=='active' || !['HIDING','CHASING'].includes(m.phase))return null;
   const w=walletOf(m,me.id), chase=m.phase==='CHASING', elapsed=chase?clock(m,now):0;
-  const z=chase&&now<m.endsAt?m.supply.zone:null, stay=fix?.supplyStay;
+  const zone=fieldZone(m,now),z=zone?m.supply.zone:null, stay=fix?.supplyStay;
   const visible=discoverable(z,fix,now);
   const inProgress=visible && stay?.key===key(m) && now-stay.last<=MAX_GAP;
   return {version:VERSION,kind:ITEMS[me.role].kind,points:w.points,held:w.held,chargeWindow:w.held?w.lastWindow:null,
+    effectLevel:chase && now<m.endsAt && w.effectUntil>elapsed && Number.isInteger(w.effectLevel) ? w.effectLevel : null,
     effectMs:Math.min(Math.max(0,w.effectUntil-elapsed),Math.max(0,m.endsAt-now)),
     cooldownMs:Math.max(0,w.readyAt-elapsed),inZone:!!inProgress,confirmedMs:inProgress?stay.confirmedMs:0,
     claimedThisWindow:!!z&&w.lastWindow===z.window,seconds:ITEMS[me.role].seconds,
-    zone:visible?{window:z.window,lat:z.lat,lng:z.lng,radiusM:RADIUS,remainingMs:Math.min(m.endsAt-now,(z.window+1)*WINDOW-elapsed)}:null};
+    zone:visible?{window:z.window,lat:z.lat,lng:z.lng,radiusM:RADIUS,remainingMs:zone.closesAt-now}:null};
 }
 module.exports={VERSION,RADIUS,DWELL,WINDOW,MAX_GAP,edit,begin,masked,publicObservers,
-  chooseSite,windowDue,rotate,observe,grant,award,use,privateView};
+  chooseSite,windowDue,rotate,observe,grant,award,use,privateView,fieldZone};

@@ -23,7 +23,7 @@ function deskCookie(req, res, token, maxAge, secure=req.secure) {
 function register({app, store, service, auth, route, rateLimit,simulation,directEntry,passwordOperator,production}) {
   app.use('/organizer', (_req, res, next) => {
     res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
-      'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"});
+      'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://webrd01.is.autonavi.com https://webrd02.is.autonavi.com https://webrd03.is.autonavi.com https://webrd04.is.autonavi.com data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"});
     next();
   }, express.static(path.join(__dirname, 'web'), {etag:false, index:'index.html'}));
 
