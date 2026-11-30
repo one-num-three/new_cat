@@ -4,17 +4,9 @@ const config=require('./venue-art-config');
 const catalog=require('./venue-catalog'),campus=require('./campus-art-models');
 const fog=require('./vision-fog');
 const models={'xuanwu-v4':model,...campus};
-const {wgs84togcj02}=require('./vendor/coordtransform');
+const {gcjToWgs}=require('./display-wgs84');
 const R=6378137,RAD=Math.PI/180;
 const valid=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<85&&Math.abs(p.lng)<=180;
-// Iterative inverse of the approximate forward formula; convergence is a
-// numerical property, not a statement of real-world GPS/map accuracy.
-function gcjToWgs(p,crs){
- if(crs!=='gcj02'||!valid(p))return null;
- let lng=p.lng,lat=p.lat;
- for(let i=0;i<8;i++){const q=wgs84togcj02(lng,lat),dx=q[0]-p.lng,dy=q[1]-p.lat;lng-=dx;lat-=dy;if(Math.max(Math.abs(dx),Math.abs(dy))<1e-10)return {lng,lat};}
- return null;
-}
 const local=(p,m)=>[R*p.lng*RAD-m.origin[0],R*Math.log(Math.tan(Math.PI/4+p.lat*RAD/2))-m.origin[1]];
 function bary(p,t){const a=t[0],b=t[1],c=t[2],det=(a[0]-c[0])*(b[1]-c[1])-(a[1]-c[1])*(b[0]-c[0]);if(Math.abs(det)<1e-10)return null;const x=p[0]-c[0],y=p[1]-c[1],u=(x*(b[1]-c[1])-y*(b[0]-c[0]))/det,v=((a[0]-c[0])*y-(a[1]-c[1])*x)/det;return [u,v,1-u-v];}
 function transfer(p,ids,m){const b=bary(p,ids.map(i=>m.world[i]));return b?[0,1].map(k=>ids.reduce((sum,i,n)=>sum+b[n]*m.pixels[i][k],0)):null;}

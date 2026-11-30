@@ -6,6 +6,9 @@ const latMetres=111320;
 export function projector(origin:Place,cam:Camera,w:number,h:number){
  const lonMetres=latMetres*Math.cos(origin.lat*Math.PI/180);
  const world=(p:Place)=>({x:(p.lng-origin.lng)*lonMetres,y:(origin.lat-p.lat)*latMetres});
+ return cameraProjection(world,cam,w,h);
+}
+export function cameraProjection(world:(p:Place)=>Screen,cam:Camera,w:number,h:number){
  const project=(p:Place)=>{const a=world(p);return {x:w/2+(a.x-cam.cx)*cam.scale,y:h/2+(a.y-cam.cy)*cam.scale};};
  return {world,project};
 }

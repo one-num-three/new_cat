@@ -168,6 +168,10 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
   <div v-else class="map-empty">{{rooms.length?'正在读取场地…':directEntry?'演练房间已全部删除':'暂无可管理的房间'}}</div>
   <header class="topbar"><div class="brand-pill"><span class="brand-symbol"><i></i><i></i></span><b>猫鼠行动</b><span class="divider"></span><button class="room-switch" @click="open('rooms')" :aria-expanded="panel==='rooms'">{{venueShort}} <span>⌄</span></button></div>
    <div v-if="room" class="live-pill" :class="{waiting:status!=='实时'}"><i></i>{{status}}<span>{{phases[room.board.phase]}}{{room.mapScope==='team'?' · 本队视野':''}}</span></div></header>
+  <div v-if="room?.board.phase==='LOBBY'&&!panel&&!selected" class="lobby-actions">
+   <span>{{room.board.ready}} / {{room.board.capacity}} 人已准备</span>
+   <button class="add-player" :disabled="addingIn.has(current)" @click="$event.detail < 2 && addPlayer()">{{addingIn.has(current)?'正在添加…':retryAdd?'重试添加模拟玩家':'添加模拟玩家'}}</button>
+  </div>
   <section v-if="panel==='rooms'" class="float room-menu"><div class="panel-title"><h2>切换房间</h2><button class="close" @click="panel=''">×</button></div><button v-for="r in rooms" :key="r.id" class="room-row" :class="{on:r.id===current}" @click="switchRoom(r.id)"><span><b>{{r.name||r.venueName}}</b><small>{{r.venueName}} · {{r.code}} · {{r.joined}} 人 · {{phases[r.phase]}}</small></span><strong>{{r.id===current?'✓':'›'}}</strong></button><button class="link-button" @click="logout">退出工作台</button></section>
   <button v-if="pendingSos.length&&!person" class="sos-alert" @click="find(pendingSos[0])">SOS · {{pendingSos[0].name}} 请求帮助</button>
   <aside v-if="person&&room" class="float inspector" aria-label="玩家详情"><div class="panel-title"><div class="person-title"><span class="small-team" :class="person.team||'lobby'"><span class="animal"><i></i></span></span><div><h2>{{person.name}} <span v-if="person.simulated" class="sim-tag">测试模拟</span></h2><small>{{team(person)}} · {{memberState(person)}}</small></div></div><button class="close" aria-label="关闭玩家详情" @click="dismiss">×</button></div>

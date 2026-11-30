@@ -169,13 +169,14 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
 
   app.get(prefix+'/state', authorized(async (room, actor, _req, role) => {
     const s = room.state, m = s.match;
+    if(s.members.some(p=>p.simulated))service.updates.emit('simulationAudience',room.id);
     const roster = s.members.map(p => ({
       id:p.id, name:p.nickname, simulated:p.simulated===true, role:p.id === room.owner_id ? 'host' : s.referees?.includes(p.id) ? 'referee' : 'player',
-      ready:p.ready, fresh:!!service.fresh(p.id,room.id,s.venueRevision||0), status:m?.participants.find(a => a.id===p.id)?.status || null
+      isReferee:service.isReferee(s,p.id), ready:p.ready, fresh:!!service.fresh(p.id,room.id,s.venueRevision||0), status:m?.participants.find(a => a.id===p.id)?.status || null
     }));
     const screen = role === 'host' ? (await store.query('SELECT digest FROM organizer_screens WHERE room_id=$1 AND owner_id=$2 AND expires_at>$3',[room.id,actor,service.now()])).rows[0] : null;
     return {
-      role, code:room.code, version:s.version, matchId:m?.id || null, seq:m?.eventSeq || 0,
+      role, roomId:room.id, code:room.code, version:s.version, matchId:m?.id || null, seq:m?.eventSeq || 0,
       board:board(s,service.now()), teams:{cat:s.rules.cats,mouse:s.rules.mice},
       nextTarget:s.rules.target ?? targetFor(s.rules.mice),
       pauseReason:m?.phase === 'PAUSED' ? m.pauseReason : null, roster,
