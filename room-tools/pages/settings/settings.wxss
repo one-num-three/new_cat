@@ -109,6 +109,10 @@
 .supplyEmblem{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none;background:#d7ead4;border:2px solid #6b8b65}
 .supplySwitchLabel{flex:1;min-width:0}
 .supplyTitle,.supplyState{display:block;line-height:1.4}
+.supplyState{display:flex;flex-wrap:wrap;column-gap:.4em}
+.supplyModeLabel{white-space:nowrap}
+.supplyModeLabel::before{content:"·";margin-right:.4em}
+.fontLarge .supplyModeLabel::before{content:none}
 .supplyTitle{font-size:calc(18px * var(--font-scale,1));font-weight:700}
 .supplyState,.supplyFeedback{color:#295e4e;font-size:calc(13px * var(--font-scale,1))}
 .supplyToggle{flex:none;min-height:44px;display:flex;align-items:center}

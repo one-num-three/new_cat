@@ -1,1 +1,3 @@
-<image class="glyph glyph--{{tone}}" src="{{asset}}" mode="aspectFit" style="width:{{size}}px;height:{{size}}px" aria-hidden="true" />
+<view class="glyph glyph--{{kind}} glyph--{{tone}}" style="width:{{size}}px;height:{{size}}px" aria-hidden="true">
+  <image class="glyphArt" src="{{asset}}" mode="aspectFit" aria-hidden="true" />
+</view>

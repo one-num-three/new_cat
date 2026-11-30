@@ -1,3 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel">
-  <path d="M5 15l7-7 7 7"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 48" stroke-width="1.65" stroke-linejoin="bevel" stroke-linecap="square">
+  <defs>
+    <g id="art">
+      <g transform="rotate(270 12 12)">
+      <path stroke="currentColor" d="M7 4.5l2.3-1.3L18 12l-8.7 8.8L7 19.4l7.2-7.4z"/>
+      <path fill="#ffebba" d="M8.6 5.3l.8-.6 4.7 4.7-.8.7z"/>
+    </g>
+    </g>
+  </defs>
+  <use xlink:href="#art" fill="#efb866" color="#694e35"/>
+  <use xlink:href="#art" y="24" fill="#dca966" color="#f8dfac"/>
 </svg>

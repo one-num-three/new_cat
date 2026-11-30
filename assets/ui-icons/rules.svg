@@ -1,3 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel">
-  <path d="M12 6l-3-2H3v15h6l3 2 3-2h6V4h-6z M12 6v14 M6 8h3 M15 8h3"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 48" stroke-width="1.65" stroke-linejoin="bevel" stroke-linecap="square">
+  <defs>
+    <g id="art">
+      <path stroke="currentColor" d="M2.5 5H9l3 1.7L15 5h6.5v14H15L12 21l-3-2H2.5z"/>
+      <path fill="#fff0c5" stroke="#4b463a" stroke-width="1.2" d="M4 4h5l3 2 3-2h5v12h-5l-3 2-3-2H4z"/>
+      <path fill="none" stroke="#4b463a" stroke-width="1.5" d="M12 6v11 M6 8h3 M6 11h2"/>
+      <path fill="#e58966" d="M15.2 4h2.8v7l-1.4-1.4-1.4 1.4z"/>
+    </g>
+  </defs>
+  <use xlink:href="#art" fill="#efb866" color="#694e35"/>
+  <use xlink:href="#art" y="24" fill="#dca966" color="#f8dfac"/>
 </svg>

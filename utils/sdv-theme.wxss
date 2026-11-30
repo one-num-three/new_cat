@@ -1603,14 +1603,7 @@ page,.sdvScreen{
   filter:none;
 }
 
-/* Semantic SVG inks for dusk and deep night. */
+/* Dusk and deep night use the lower frame of each multicolour SVG. */
 .sdvNight{
-  --glyph-ink:invert(0.7135) sepia(1) saturate(0.477) hue-rotate(359.7deg);
-  --glyph-leaf:invert(0.6397) sepia(1) saturate(0.843) hue-rotate(79.6deg);
-  --glyph-amber:invert(0.6344) sepia(1) saturate(1.581) hue-rotate(351.9deg);
-  --glyph-muted:invert(0.6051) sepia(1) saturate(0.586) hue-rotate(357.2deg);
-  --glyph-teal:invert(0.6387) sepia(1) saturate(1.070) hue-rotate(116.0deg);
-  --glyph-light:invert(0.7909) sepia(1) saturate(0.549) hue-rotate(347.2deg);
-  --glyph-sky:invert(0.6441) sepia(1) saturate(0.930) hue-rotate(170.2deg);
-  --glyph-danger:invert(0.6000) sepia(1) saturate(1.361) hue-rotate(319.7deg);
+  --glyph-frame:-50%;
 }

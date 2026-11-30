@@ -8,7 +8,7 @@
           <view class="supplyEmblem"><map-icon kind="bag" size="26" tone="teal" /></view>
           <view class="supplySwitchLabel">
             <text class="supplyTitle">使用道具</text>
-            <text class="supplyState">{{saving?'保存中…':supplySetup.enabled?'已开启 · 步行补给':'已关闭 · 常规追逐'}}</text>
+            <view class="supplyState"><text>{{saving?'保存中…':supplySetup.enabled?'已开启':'已关闭'}}</text><text wx:if="{{!saving}}" class="supplyModeLabel">{{supplySetup.enabled?'步行补给':'常规追逐'}}</text></view>
           </view>
           <switch class="supplyToggle" checked="{{supplyChecked}}" disabled="{{!canManageSupply || saving || loading || !supplySetup.siteCount}}" color="{{nightMode?'#397c70':'#287464'}}" bindchange="toggleSupply" aria-label="使用道具" />
         </view>

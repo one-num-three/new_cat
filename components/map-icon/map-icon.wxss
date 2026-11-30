@@ -1,10 +1,8 @@
 :host{display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;pointer-events:none;line-height:0}
-.glyph{display:block;flex:none}
-.glyph--ink{filter:var(--glyph-ink,invert(0.1511) sepia(1) saturate(1.307) hue-rotate(345.3deg))}
-.glyph--leaf{filter:var(--glyph-leaf,invert(0.2542) sepia(1) saturate(2.105) hue-rotate(92.6deg))}
-.glyph--amber{filter:var(--glyph-amber,invert(0.2352) sepia(1) saturate(4.364) hue-rotate(346.9deg))}
-.glyph--muted{filter:var(--glyph-muted,invert(0.2573) sepia(1) saturate(1.643) hue-rotate(346.4deg))}
-.glyph--teal{filter:var(--glyph-teal,invert(0.2529) sepia(1) saturate(2.948) hue-rotate(123.4deg))}
-.glyph--light{filter:var(--glyph-light,invert(0.8078) sepia(1) saturate(0.492) hue-rotate(348.9deg))}
-.glyph--sky{filter:var(--glyph-sky,invert(0.2704) sepia(1) saturate(3.050) hue-rotate(163.7deg))}
-.glyph--danger{filter:var(--glyph-danger,invert(0.2222) sepia(1) saturate(3.956) hue-rotate(320.6deg))}
+.glyph{display:block;position:relative;overflow:hidden;flex:none}
+
+/* Each SVG stacks two 24 × 24 frames. Only the square selected by the surface is visible. */
+.glyphArt{display:block;width:100%;height:200%;transform:translateY(var(--glyph-frame,0%))}
+.glyph--light .glyphArt{transform:translateY(-50%);filter:drop-shadow(0 1px 0 #554631)}
+.glyph--muted .glyphArt{filter:saturate(.7)}
+.glyph--locate.glyph--leaf .glyphArt{filter:hue-rotate(-40deg)}
