@@ -12,7 +12,7 @@ test('live reinforcements update the capture target, preserve identity and clock
  let seq=0;const locate=async a=>call('POST',url+'/location',{lat:32,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'},a.token);
  for(const a of people.slice(0,8)){await locate(a);await call('POST',url+'/ready',{ready:true},a.token);}
  const started=(await call('POST',url+'/start',{},host.token)).data,originalRoles=Object.fromEntries(started.roster.map(p=>[p.id,p.role]));
- now+=30000;for(const a of people.slice(0,8))await locate(a);
+ for(let step=0;step<2;step++){now+=30000;for(const a of people.slice(0,8))await locate(a);}
  const before=(await call('GET',url,undefined,host.token)).data;assert.equal(before.match.phase,'CHASING');
  const connect=a=>{const ws=new WebSocket('ws://127.0.0.1:'+ctx.server.address().port+'/api/v2/live?room='+id,{headers:{Authorization:'Bearer '+a.token}});ws.on('message',raw=>{const msg=JSON.parse(raw);if(msg.type==='SNAPSHOT')ws.latest=msg.payload;});ws.on('error',()=>{});sockets.push(ws);return ws;};
  people.slice(0,8).forEach(connect);
@@ -29,7 +29,7 @@ test('live reinforcements update the capture target, preserve identity and clock
  const expected=(await call('GET',url,undefined,host.token)).data;
  assert.equal(expected.rules.total,10);assert.equal(expected.rules.cats,3);assert.equal(expected.rules.mice,7);assert.equal(expected.match.target,5);assert.equal(expected.match.joinPolicy,'reinforce-v2');assert.equal(expected.match.targetMouseCount,7);assert.equal(expected.match.endsAt,before.match.endsAt);
  for(const [player,role]of Object.entries(originalRoles))assert.equal(expected.roster.find(p=>p.id===player).role,role);
- for(const a of people.slice(0,10)){const s=(await call('GET',url,undefined,a.token)).data;assert.deepEqual(common(s),common(expected));assert.ok(s.visiblePositions.every(p=>s.roster.find(x=>x.id===p.id).role===s.match.myRole));}
+ for(const a of people.slice(0,10)){const s=(await call('GET',url,undefined,a.token)).data;assert.deepEqual(common(s),common(expected));assert.equal(s.visiblePositions.length,10);assert.deepEqual(s.intel,[]);}
  await new Promise((resolve,reject)=>{const end=Date.now()+4500;const tick=()=>{if(sockets.every(ws=>ws.latest?.version===expected.version))return resolve();if(Date.now()>end)return reject(Error('all-member WS snapshot timeout'));setTimeout(tick,30);};tick();});
  for(const ws of sockets)assert.deepEqual(common(ws.latest),common(expected));
  const duplicate=await Promise.all([call('POST',url+'/join',{nickname:'forged'},people[8].token),call('POST',url+'/join',{nickname:'forged'},people[8].token)]);assert.deepEqual(duplicate[0].data,duplicate[1].data);assert.equal((await call('GET',url,undefined,host.token)).data.roster.length,10);

@@ -47,8 +47,16 @@ test('server binds background samples to the match and never stores a post-termi
  const {Store}=require('./store'),{Service}=require('./service');const root=fs.realpathSync(os.tmpdir()),dir=fs.mkdtempSync(path.join(root,'catmouse-background-'));const store=new Store({dataDir:dir});await store.init();let now=Date.now(),seq=0;const s=new Service(store,{localTest:true,now:()=>now});
  try{const a=crypto.randomUUID(),b=crypto.randomUUID(),r=await s.create(a,{total:2,venue:{lat:32,lng:118,radiusM:200,confirmed:true},nickname:'host'}),id=r.roomId;await s.join(id,b,'other');const sample=()=>({lat:32,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});for(const p of [a,b]){await s.location(id,p,sample());await s.ready(id,p,true);}const m=await s.start(id,a);
  const wrong=await s.location(id,a,{...sample(),matchId:crypto.randomUUID()});assert.equal(wrong.accepted,false);assert.equal(wrong.tracking.matchId,m.match.id);
+ now+=30000;for(const p of [a,b])await s.location(id,p,{...sample(),matchId:m.match.id});
  now+=30000;for(const p of [a,b]){const x=await s.location(id,p,{...sample(),matchId:m.match.id});assert.equal(x.accepted,true);assert.equal(x.tracking.phase,'CHASING');}
  const cat=m.match.myRole==='cat'?a:b,mouse=cat===a?b:a,proof=await s.token(id,mouse);await s.capture(id,cat,{commandId:crypto.randomUUID(),matchId:proof.matchId,token:proof.token});assert.equal(s.positions.size,0);const late=await s.location(id,mouse,{...sample(),matchId:m.match.id});assert.equal(late.accepted,false);assert.equal(late.tracking.phase,'FINISHED');assert.equal(s.positions.size,0);
  for(const p of [a,b]){await s.location(id,p,sample());await s.ready(id,p,true);}const next=await s.start(id,a),before=s.positions.get(id+':'+a).sampleSeq;const old=await s.location(id,a,{...sample(),matchId:m.match.id});assert.equal(old.accepted,false);assert.equal(old.tracking.matchId,next.match.id);assert.equal(s.positions.get(id+':'+a).sampleSeq,before);assert.equal((await store.query('SELECT * FROM match_results')).rows.length,1);
  }finally{await store.close();assert.ok(fs.realpathSync(dir).startsWith(root+path.sep));fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('background permission is explicitly requested after foreground permission, without duplicate GPS while waiting',()=>{
+ const h=harness(),requests=[];h.wx.authorize=o=>requests.push(o);h.loc.start('room',()=>{},h.options);assert.equal(requests[0].scope,'scope.userLocation');assert.equal(h.background(),undefined);h.advance(4000);h.tick();assert.equal(h.gps(),undefined);
+ requests[0].success();assert.equal(requests[1].scope,'scope.userLocationBackground');requests[1].success();assert.equal(h.loc.canBackground('room','match'),true);h.loc.stop();
+ const denied=harness(),pending=[];denied.wx.authorize=o=>pending.push(o);denied.loc.start('room',()=>{},denied.options);pending[0].success();pending[1].fail();assert.equal(denied.loc.status().mode,'foreground');assert.equal(denied.loc.canBackground('room','match'),false);assert.match(denied.loc.status().notice,/未允许后台定位/);denied.loc.stop();
+ const late=harness(),callbacks=[];late.wx.authorize=o=>callbacks.push(o);late.loc.start('room',()=>{},late.options);callbacks[0].success();late.loc.stop();callbacks[1].success();assert.equal(late.background(),undefined);
 });

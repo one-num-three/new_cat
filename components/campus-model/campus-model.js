@@ -13,7 +13,7 @@ Component({
  methods:{
   initialize(){const run=++this._serial;this.setData({status:'loading',error:''});this.createSelectorQuery().select('#campusCanvas').fields({node:true,size:true}).exec(async r=>{
    if(!this._alive||run!==this._serial)return;
-   try{const item=r[0];if(!item?.node||!item.width||!item.height)throw Error('画布尚未就绪');this._canvas=item.node;this._width=item.width;this._height=item.height;
+   try{const item=r[0];if(!item?.node||!item.width||!item.height)throw Error('画布尚未就绪');this.dispose();this._canvas=item.node;this._width=item.width;this._height=item.height;
     this._output=item.node.getContext('2d');this._surface=wx.createOffscreenCanvas({type:'webgl',width:Math.round(item.width*1.5),height:Math.round(item.height*1.5)});const gl=this._gl=this._surface.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:true});if(!gl)throw Error('此设备暂不支持3D画布');
     // JSON is compiled as mini-program configuration, not a readable asset.
     const [text,blob]=await Promise.all([read('campus-meta.bin','utf8'),read('campus.bin')]);if(!this._alive||run!==this._serial)return;
@@ -38,7 +38,7 @@ Component({
    // Only devtools uses a <=9Hz image preview; phones keep direct GPU-to-2D composition.
    const pins=(this._world?.points||[]).map(p=>{const q=camera.project(p,m,this._width,this._height);return q&&q.x>=-24&&q.x<=this._width+24&&q.y>=-24&&q.y<=this._height+24?markers.overlay({...p,...q}):null;}).filter(Boolean);this.setData({pins,...(this.data.simulatorImage?{previewSrc:this._canvas.toDataURL('image/png')}:{})});this._drawCount=(this._drawCount||0)+1;this._lastDrawMs=Date.now()-start;
   },
-  drawRegions(gl){for(const group of [{rings:this._world.regions,color:[.95,.31,.10]},{rings:this._world.boundary?.length?[this._world.boundary]:[],color:[.28,.5,.38]}]){if(!group.rings.length)continue;const values=[];for(const ring of group.rings)for(let i=0;i<ring.length-1;i++)for(const p of [ring[i],ring[i+1]])values.push(p.x*10,15,p.z*10);
+  drawRegions(gl){for(const group of [{rings:this._world.regions,color:[.95,.31,.10]},{rings:this._world.supplyRing?[this._world.supplyRing]:[],color:[.07,.58,.51]},{rings:this._world.boundary?.length?[this._world.boundary]:[],color:[.28,.5,.38]}]){if(!group.rings.length)continue;const values=[];for(const ring of group.rings)for(let i=0;i<ring.length-1;i++)for(const p of [ring[i],ring[i+1]])values.push(p.x*10,15,p.z*10);
     if(!this._regionBuffer){this._regionBuffer=gl.createBuffer();this._gpu.push(this._regionBuffer);}gl.bindBuffer(gl.ARRAY_BUFFER,this._regionBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.DYNAMIC_DRAW);const [pos,normal,color,uv]=this._attrs;for(const a of [normal,color,uv])gl.disableVertexAttribArray(a);gl.vertexAttrib3f(normal,0,1,0);gl.vertexAttrib3f(color,...group.color);gl.vertexAttrib2f(uv,1,1);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.LINES,0,values.length/3);gl.enable(gl.DEPTH_TEST);}
   },
   touchStart(e){this._touch=camera.gesture(e.touches);},
@@ -48,6 +48,6 @@ Component({
   tilt(){if(this._ready){this._camera={...this._camera,pitch:this._camera.pitch>1.4?.88:Math.PI/2-.001};this.schedule();}},
   focusSelf(){const p=this._world?.points.find(p=>p.tone==='self');if(!this._ready||!p)return false;this._camera=camera.constrain({...this._camera,x:p.x,z:p.z,size:1000});this.schedule();return true;},
   fail(e){this._ready=false;this.cancelFrame();this.dispose();this.setData({status:'error',error:e?.message||e?.errMsg||'请切换图层后重试',pins:[],previewSrc:''});this.triggerEvent('failure');},onCanvasError(){if(this._alive)this.fail(Error('画布初始化失败'));},fallback(){this.triggerEvent('fallback');},
-  dispose(){this._output?.clearRect(0,0,this._canvas?.width||0,this._canvas?.height||0);const gl=this._gl;if(gl){for(const b of this._gpu||[])gl.deleteBuffer(b);if(this._texture)gl.deleteTexture(this._texture);if(this._program)gl.deleteProgram(this._program);}this._gpu=[];this._texture=null;this._program=null;this._gl=null;if(this._image){this._image.onload=null;this._image.onerror=null;}this._image=null;this._parts=[];this._ready=false;if(this._surface){this._surface.width=1;this._surface.height=1;}this._output=null;this._surface=null;}
+  dispose(){this._output?.clearRect(0,0,this._canvas?.width||0,this._canvas?.height||0);const gl=this._gl;if(gl){for(const b of this._gpu||[])gl.deleteBuffer(b);if(this._texture)gl.deleteTexture(this._texture);if(this._program)gl.deleteProgram(this._program);try{gl.getExtension('WEBGL_lose_context')?.loseContext();}catch{}}this._gpu=[];this._texture=null;this._program=null;this._gl=null;if(this._image){this._image.onload=null;this._image.onerror=null;}this._image=null;this._parts=[];this._ready=false;if(this._surface){this._surface.width=1;this._surface.height=1;}this._output=null;this._surface=null;}
  }
 });

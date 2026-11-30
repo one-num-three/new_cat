@@ -20,7 +20,7 @@ test('trusted two identity round trip, permissions, capture, persistence and res
   try {
     await boot();
     const version=(await req('GET','/api/version')).data;
-    assert.equal(version.version,'0.6.1');assert.equal(version.capabilities.trackExport,'tracks-v1');assert.equal(version.capabilities.mouseTeamVision,'vision-share-v1');assert.equal(version.capabilities.roundReadiness,'fresh-v1');assert.equal(version.capabilities.multiVenueMaps,true);assert.equal(version.capabilities.polygonVenues,true);
+    assert.equal(version.version,'0.6.1');assert.equal(version.capabilities.trackExport,'tracks-v1');assert.equal(version.capabilities.rangeVision,'range-team-v1');assert.equal(version.capabilities.roundReadiness,'fresh-v1');assert.equal(version.capabilities.multiVenueMaps,true);assert.equal(version.capabilities.polygonVenues,true);
     const a = (await req('POST','/api/v2/session/test',{})).data, b = (await req('POST','/api/v2/session/test',{})).data, c=(await req('POST','/api/v2/session/test',{})).data;
     assert.equal((await req('GET','/api/v2/rooms/NOPE')).status,401);
     assert.equal((await req('POST','/api/v2/rooms',{ total: 1, venue: { lat:32,lng:118,radiusM:200,confirmed:true }, nickname:'a' },a.token)).data.error,'INVALID_PRESET');
@@ -42,24 +42,24 @@ test('trusted two identity round trip, permissions, capture, persistence and res
     assert.equal((await req('POST',`/api/v2/rooms/${id}/ready`,{ ready:true },a.token)).status,200);
     assert.equal((await req('POST',`/api/v2/rooms/${id}/ready`,{ ready:true },b.token)).status,200);
     const started = (await req('POST',`/api/v2/rooms/${id}/start`,{},a.token)).data;
-    assert.equal(started.match.phase,'HIDING'); assert.equal(started.rules.version,'pilot-0.2');
+    assert.equal(started.match.phase,'HIDING'); assert.equal(started.rules.version,'pilot-0.5');
     const matchId = started.match.id;
     assert.equal((await req('POST',`/api/v2/rooms/${id}/token`,{},a.token)).status,400);
-    now += 30000; await loc(a.token); await loc(b.token);
+    for(let step=0;step<2;step++){now+=30000;await loc(a.token);await loc(b.token);}
     const av = (await req('GET',`/api/v2/rooms/${id}`,undefined,a.token)).data;
     const bv = (await req('GET',`/api/v2/rooms/${id}`,undefined,b.token)).data;
     assert.equal(av.match.phase,'CHASING'); assert.equal(av.match.id,bv.match.id);
     const mouseToken = av.match.myRole === 'mouse' ? a.token : b.token;
     const catToken = av.match.myRole === 'cat' ? a.token : b.token;
     const catView = av.match.myRole === 'cat' ? av : bv;
-    assert.equal(catView.visiblePositions.length,1);
-    assert.equal(catView.intel.length,1);
-    assert.equal(catView.intel[0].lat,undefined);
+    assert.equal(catView.visiblePositions.length,2);
+    assert.equal(catView.intel.length,0);
+    assert.equal(catView.visiblePositions.find(p=>p.relation==='enemy').role,'mouse');
     const wsUrl=`ws://127.0.0.1:${ctx.server.address().port}/api/v2/live?room=${id}`;
     await new Promise(resolve=>{const ws=new WebSocket(wsUrl);ws.on('error',()=>resolve());ws.on('close',()=>resolve());});
     const ws=new WebSocket(wsUrl,{headers:{Authorization:`Bearer ${catToken}`}});
     const pushed=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('WS timeout')),4000);ws.on('message',raw=>{const msg=JSON.parse(raw);if(msg.type==='SNAPSHOT'){clearTimeout(timeout);resolve(msg.payload);}});ws.on('error',reject);});
-    assert.equal(pushed.visiblePositions.length,1); ws.close();
+    assert.equal(pushed.visiblePositions.length,2); ws.close();
     const qr = (await req('POST',`/api/v2/rooms/${id}/token`,{},mouseToken)).data;
     assert.ok(qr.token);
     assert.equal(Buffer.from(qr.qrPngBase64,'base64').subarray(0,8).toString('hex'),'89504e470d0a1a0a');
@@ -88,7 +88,7 @@ test('trusted two identity round trip, permissions, capture, persistence and res
     assert.equal((await req('POST',`/api/v2/rooms/${id}/resume`,{},b.token)).status,403);
     await loc(a.token); await loc(b.token);
     assert.equal((await req('POST',`/api/v2/rooms/${id}/resume`,{},a.token)).status,200);
-    now += 30000; await loc(a.token); await loc(b.token);
+    for(let step=0;step<2;step++){now+=30000;await loc(a.token);await loc(b.token);}
     const nextViewA = (await req('GET',`/api/v2/rooms/${id}`,undefined,a.token)).data;
     const nextMouse = nextViewA.match.myRole==='mouse' ? a.token : b.token;
     const nextCat = nextViewA.match.myRole==='cat' ? a.token : b.token;
@@ -111,7 +111,7 @@ test('failed database write rolls back capture and token consumption', async () 
     await service.join(room.roomId,b,'b'); let seq=0;
     const location=id=>service.location(room.roomId,id,{lat:32,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});
     await location(a); await location(b); await service.ready(room.roomId,a,true); await service.ready(room.roomId,b,true);
-    await service.start(room.roomId,a); now+=30000; await location(a); await location(b);
+    await service.start(room.roomId,a); for(let step=0;step<2;step++){now+=30000;await location(a);await location(b);}
     const view=await service.read(room.roomId,a); const cat=view.match.myRole==='cat'?a:b, mouse=cat===a?b:a;
     const qr=await service.token(room.roomId,mouse); const command={commandId:crypto.randomUUID(),matchId:qr.matchId,token:qr.token};
     const original=store.save.bind(store); store.save=()=>{throw Error('db down');};
@@ -129,14 +129,14 @@ test('standard six player preset serializes two cats capturing one mouse', async
     for(let i=1;i<6;i++) await service.join(room.roomId,ids[i],`p${i}`);
     let seq=0; const loc=id=>service.location(room.roomId,id,{lat:32,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});
     for(const id of ids){await loc(id);await service.ready(room.roomId,id,true);}
-    await service.start(room.roomId,ids[0]); now+=30000; for(const id of ids) await loc(id);
+    await service.start(room.roomId,ids[0]); for(let step=0;step<2;step++){now+=30000;for(const id of ids)await loc(id);}
     const view=await service.read(room.roomId,ids[0]), cats=view.roster.filter(p=>p.role==='cat').map(p=>p.id), mouse=view.roster.find(p=>p.role==='mouse').id;
     assert.equal(cats.length,2); assert.equal(view.match.target,3);
-    const catView=await service.read(room.roomId,cats[0]); assert.equal(catView.visiblePositions.length,2); assert.equal(catView.intel.length,4);
+    const catView=await service.read(room.roomId,cats[0]); assert.equal(catView.visiblePositions.filter(p=>p.relation==='enemy').length,4); assert.equal(catView.intel.length,0);
     const mouseView=await service.read(room.roomId,mouse);
     assert.equal(mouseView.nearbyCat,true);
-    assert.equal(mouseView.visiblePositions.length,4);
-    assert.ok(mouseView.visiblePositions.every(p=>!cats.includes(p.id)));
+    assert.equal(mouseView.visiblePositions.length,6);
+    assert.deepEqual(mouseView.visiblePositions.filter(p=>p.relation==='enemy').map(p=>p.id).sort(),[...cats].sort());
     assert.equal(JSON.stringify(mouseView).includes('nearby_cat'),false);
     const token=await service.token(room.roomId,mouse);
     const attempts=await Promise.allSettled(cats.map(id=>service.capture(room.roomId,id,{commandId:crypto.randomUUID(),matchId:token.matchId,token:token.token})));
@@ -161,7 +161,7 @@ test('active match restart pauses and requires fresh positions', async()=>{
     await service.join(room.roomId,b,'b');let seq=0;let locate=async id=>service.location(room.roomId,id,{lat:32,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});
     await locate(a);await locate(b);await service.ready(room.roomId,a,true);await service.ready(room.roomId,b,true);await service.start(room.roomId,a);
     await store.close();now+=120000;store=new Store({dataDir});await store.init();service=new Service(store,{localTest:true,now:()=>now});await service.recover();
-    const restored=await service.read(room.roomId,a);assert.equal(restored.match.phase,'PAUSED');assert.equal(restored.match.remainingMs,30000);
+    const restored=await service.read(room.roomId,a);assert.equal(restored.match.phase,'PAUSED');assert.equal(restored.match.remainingMs,60000);
     await assert.rejects(service.resume(room.roomId,a),/LOCATION_REQUIRED/);
     await locate(a);await locate(b);assert.equal((await service.resume(room.roomId,a)).match.phase,'HIDING');
     now+=5000;await service.location(room.roomId,b,{lat:32.0008,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});

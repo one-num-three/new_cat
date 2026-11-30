@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 48" stroke-width="1.65" stroke-linejoin="bevel" stroke-linecap="square">
+  <defs>
+    <g id="art">
+      <path stroke="currentColor" d="M12.5 3l8.5 6-8.5 6v-3.7C8 11.5 5.2 14 2.8 17c.9-7.1 4.2-10.4 9.7-10.9z"/>
+      <path fill="#ffebba" d="M14 6.2l3.6 2.7-1.7.6-1.9-1.6z"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.7" d="M5 19.8h15"/>
+    </g>
+  </defs>
+  <use xlink:href="#art" fill="#91bb70" color="#34573e"/>
+  <use xlink:href="#art" y="24" fill="#85ad71" color="#d9e9b1"/>
+</svg>

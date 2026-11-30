@@ -89,6 +89,7 @@ async function createServer(options = {}) {
   app.post('/api/v2/rooms/:id/become-referee', route(async req => { const actor = await auth(req); rateLimit('ref:' + actor, 15, 60000); const res = await service.becomeReferee(req.params.id, actor); broadcastRoom(req.params.id); return res; }));
   app.post('/api/v2/rooms/:id/ruling', route(async req => { const actor = await auth(req); rateLimit('ruling:' + actor, 60, 60000); const res = await service.ruling(req.params.id, actor, req.body); broadcastRoom(req.params.id); return res; }));
   app.post('/api/v2/rooms/:id/broadcast', route(async req => { const actor = await auth(req); rateLimit('broadcast:' + actor, 60, 60000); const res = await service.broadcast(req.params.id, actor, req.body); broadcastRoom(req.params.id); return res; }));
+  app.post('/api/v2/rooms/:id/extend', route(async req => { const actor = await auth(req); rateLimit('extend:' + actor, 30, 60000); const res = await service.extendTime(req.params.id, actor, req.body); broadcastRoom(req.params.id); return res; }));
   app.post('/api/v2/rooms/:id/token', route(async req => {
     const actor = await auth(req); rateLimit('token:' + actor, 30, 60000);
     const data = await service.token(req.params.id, actor);

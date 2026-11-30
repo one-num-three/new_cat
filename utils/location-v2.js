@@ -1,6 +1,6 @@
 const api=require('./v2');
 let activeRoom=null,handler=null,timer=null,watchdog=null,owner=null;
-let generation=0,fallbackToken=0,lastSentAt=0,streamBusy=false,foreground=true;
+let generation=0,fallbackToken=0,lastSentAt=0,streamBusy=false,foreground=true,modalOpen=false;
 let backgroundReady=false,mode='off',notice='',controlVersion=-1,blockedKey=null,auditing=false,lastAudit=0;
 let quality=null,qualitySequence=0;
 let seq=Number(wx.getStorageSync('v2SampleSeq'))||0;
@@ -30,7 +30,9 @@ function syncMatch(s){
 }
 function submit(roomId,p,matchId,receivedAt=Date.now()){
  if(!p||![p.latitude,p.longitude,p.accuracy].every(Number.isFinite))return Promise.reject(new Error('LOCATION_UNAVAILABLE'));
- seq++;wx.setStorageSync('v2SampleSeq',seq);
+ seq++;
+ if('setStorage' in wx && typeof wx.setStorage==='function')wx.setStorage({key:'v2SampleSeq',data:seq,fail:()=>{}});
+ else if('setStorageSync' in wx)wx.setStorageSync('v2SampleSeq',seq);
  return api.location(roomId,{lat:p.latitude,lng:p.longitude,accuracy:p.accuracy,sampledAt:receivedAt,sampleSeq:seq,coordinateSystem:'gcj02',...(matchId?{matchId}:{})});
 }
 function once(roomId,isCurrent,onQuality){
@@ -87,13 +89,15 @@ function start(roomId,onError,options={}){
  };
  if(options.background&&options.matchId&&typeof wx.startLocationUpdateBackground==='function'){
   mode='requesting';publish();
-  try{wx.startLocationUpdateBackground({type:'gcj02',success:()=>{if(!current(roomId,run)){if(!activeRoom)wx.stopLocationUpdate({fail:()=>{}});return;}mode='background';backgroundReady=true;publish();},fail:()=>{if(!current(roomId,run))return;notice='后台定位未开启，请检查授权及微信接口权限；暂需保持前台';foregroundStart();}});}catch{notice='当前微信无法开启后台定位，请保持前台';foregroundStart();}
+  const beginBackground=()=>{if(!current(roomId,run))return;try{wx.startLocationUpdateBackground({type:'gcj02',success:()=>{if(!current(roomId,run)){if(!activeRoom)wx.stopLocationUpdate({fail:()=>{}});return;}mode='background';backgroundReady=true;publish();},fail:()=>{if(!current(roomId,run))return;notice='后台定位未开启，请检查授权及微信接口权限；暂需保持前台';foregroundStart();}});}catch{notice='当前微信无法开启后台定位，请保持前台';foregroundStart();}};
+  if(typeof wx.authorize==='function'){const denied=()=>{if(!current(roomId,run))return;notice='未允许后台定位，请在小程序设置中开启；暂需保持前台';foregroundStart();};try{wx.authorize({scope:'scope.userLocation',success:()=>{if(current(roomId,run))wx.authorize({scope:'scope.userLocationBackground',success:beginBackground,fail:denied});},fail:denied});}catch{denied();}}else beginBackground();
  }else{if(options.background)notice='当前微信不支持后台定位，请更新微信并保持前台';foregroundStart();}
  if(!current(roomId,run))return false;
  timer=setInterval(()=>{
   if(!current(roomId,run))return;
   if(Date.now()>=owner.maxUntil){halt('TRACKING_TIMEOUT');return;}
   if(!foreground&&!backgroundReady){halt('BACKGROUND_UNAVAILABLE');return;}
+  if(mode==='requesting')return;
   if(foreground)fallback(roomId,onError,run);else audit(roomId,onError,run);
  },1000);return true;
 }
@@ -104,10 +108,12 @@ function stop(){
  clearInterval(timer);clearTimeout(watchdog);handler=null;timer=null;watchdog=null;
  if(owned)wx.stopLocationUpdate({fail:()=>{}});
 }
+function setModalOpen(value){modalOpen=!!value;}
 function setForeground(value){
+ if(!value&&modalOpen)return;
  const wasForeground=foreground;foreground=!!value;
  if(!foreground){if(watchdog){fallbackToken++;clearTimeout(watchdog);watchdog=null;streamBusy=false;}if(activeRoom&&!backgroundReady)halt('BACKGROUND_UNAVAILABLE');}
  else if(!wasForeground&&activeRoom)fallback(activeRoom,owner?.onError,generation);
 }
 function canBackground(roomId,matchId){return activeRoom===roomId&&owner?.matchId===matchId&&backgroundReady&&sameIdentity(owner.identity);}
-module.exports={once,start,stop,setForeground,canBackground,syncMatch,status};
+module.exports={once,start,stop,setForeground,setModalOpen,canBackground,syncMatch,status};

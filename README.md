@@ -2,6 +2,31 @@
 
 [组织者现场地图、服务器接口与交接](cat-mouse-server/ORGANIZER-HANDOFF.md) · [演练和使用说明](cat-mouse-server/ORGANIZER.md)
 
+## 接手当前小程序
+
+维护分支为 `codex/general-native-map`。2026-11-29 的后端试点规则为 `pilot-0.5`，微信开发版为 `0.6.3`。接手从仓库根目录导入微信开发者工具，按指南检出运行资源、启动后端并验证共享视野。下方各日期条目保留当时的状态。 [接手指南](cat-mouse-server/HANDOFF.md) · [发布与试点](RELEASE.md) · [工作记录](WORK_LOG.md)
+
+## 小程序星露谷 16-bit UI 改版与上线前合规补齐（2026-11-27，前端本地完成）
+
+完成微信小程序全页面视觉重构与上线前合规打磨（主包与 `room-tools` / `field-editor` 等现有分包，不改动服务端规则或 `hardware/`）：
+- **星露谷 16-bit 像素 UI 与视觉细节重构**：建立统一像素木框/羊皮纸与夜间营火主题（`utils/sdv-theme.wxss`、`utils/sdv-borders.wxss`、`components/sdv-modal/`、`assets/sdv-v1/`），替换首页 3:2 像素头图并优化创建/准备/对局/导览/结算及分包页的层次、字号等宽数字、禁用按钮对比度与夜间模式可读性。
+- **隐私合规与户外安全门禁**：移除首页冷启动自动读取剪贴板，改为用户手动点击粘贴并接入 `getPrivacySetting` / `requirePrivacyAuthorize` / `openPrivacyContract`；在创建房间、输入房间码加入与扫码加入前增加户外安全与隐私确认弹窗。
+- **对局定位提示、残局清理与 7 日本地战绩页**：对局地图页增加“仅前台定位”提醒横幅及设置引导；首页自动清理已失效 `v2RoomId` 残留；新增分包本地 7 日战绩页（`room-tools/pages/history/`）并自动归档最近战绩；通过 `sitemap.json` 禁止索引调试台/标定等非业务页面。
+- **验证范围与待验项**：本地 WXML/WXSS 编译、包体体积门禁（`rawLocalBytes.main < 1,500,000 B`，各分包 `< 2,097,152 B`）以及客户端/界面自动化回归通过；真机定位/相机/海报导出/安全区实测及微信开发者工具上传发布尚未执行。
+
+## 猫鼠手环硬件 V1.5 EVT-A（2026-11-28，Strap-Halo 双版本 17 件 3D CAD + 磁吸四线 FPC + 4 层 KiCad 10 主板）
+
+已完成 **EVT-A 机电变更同步**：包含 **Strap-Halo 腕带光环版双版本 17 零件参数化 3D CAD / Autodesk Fusion 360 工程（量产针扣版 + EVT `120–200 mm` 非对称低遮挡魔术贴简版）**、**磁吸四线 C 弯柔性转接板（0 ERC / 0 DRC，已导出打样 Gerber ZIP）**、**Strap-Halo 28.4×35.4 mm 四层 KiCad 10 主板工程（含 BLE 真实铣空槽）**、虚拟烧录仿真与产品报价分析（目录 `hardware/`）。
+- **EVT-A 双版本 17 零件 3D CAD & Fusion 360 (`cad/output/CatMouseBand_V15_StrapHalo.step` · `CatMouseBand_V15_Velcro_Lite.step`)**：顶壳抬高 `+0.35 mm`（主机厚 `12.15 mm`，`ESP32-C3-MINI-1` 上方留 `0.80 mm` 净空至 NFC 铁氧体）、主板开真实 BLE 天线铣空槽（`X ∈ [-8.9, +5.5], Y ≤ -12.15`）、闭合 Hirose `FH19C-4S-0.5SH(10)` 4-Pin ZIF 与 `2.50×0.20×3.60 mm` PI 补强舌、完整建模 `17_Pogo_Flex_Interposer` 绕开 `1027` 马达（最小名义间隙 `0.125 mm`）。两版均通过 **17/17 合法 B-Rep 与 `0.000 mm³` 零碰撞校验**（针扣版 `33.06 g` / 魔术贴简版 `35.07 g`，后者实现 `136–200 mm` 腕围 `0%` 零遮光）。
+- **EVT-A 磁吸四线 FPC (`pcb/catmouse-band-v15-pogo-flex/`)**：4 线（5V / GND / USB D− / D+）绕开马达，ERC=0、DRC=0、未连通=0，已导出工程打样资料 `Pogo-Flex-EVT-A-Gerber.zip`。
+- **EVT-A 四层主板 (`pcb/catmouse-band-v15-strap-halo/`)**：与 3D 共享 `strap_halo_geometry.py` 轮廓，ERC=0，固件物理引脚 13/13 一致（尚有 10 项布线与 17 项阻值配料待闭合后投板）；已将 `hardware` 纳入 `project.config.json` 打包忽略项，不影响现有小程序主包。
+
+入口：[硬件总览](hardware/README.md) · [EVT-A 机电变更记录](hardware/docs/Strap-Halo-EVT-A-机电变更.md) · [PCB 与 3D 结构协同布局规范](hardware/docs/PCB与3D结构协同布局规范.md) · [3D CAD & Fusion 360 双版本工程](hardware/cad/README.md) · [EVT-A 内部连接微距详图](hardware/cad/renders/cad_06_fpc_connection_detail.png) · [ECAD/MCAD 布局蓝图](hardware/cad/renders/cad_05_ecad_mcad_layout_blueprint.png) · [120–200mm 魔术贴遮盖分析图](hardware/cad/renders/cad_velcro_02_wrist_occlusion_analysis.png) · [磁吸四线 FPC 打样包](hardware/pcb/catmouse-band-v15-pogo-flex/Pogo-Flex-EVT-A-Gerber.zip) · [EVT-A 主板检查报告](hardware/pcb/catmouse-band-v15-strap-halo/review/audit.json)。
+
+## 当前位置与后台授权（2026-11-04，前端修订）
+
+通用范围编辑首次打开/切换地图时优先居中本人，拒绝定位仍可手动框选；已有集合点和手动操作不被迟到GPS覆盖。对局显式申请前台及后台定位授权，拒绝/接口不可用时降级前台。234项回归与编译/发行目录核验通过。[当前前端与真机待验步骤](reports/2026-11-04/current-location-background-v1/README.md)。账号后台接口仍需开通；本轮未微信上传或宣称真机锁屏通过。下方保留历史记录。
+
 ## 通用微信实时地图（2026-11-04，本地实现）
 
 创建活动可直接点“使用实时地图”，选集合点并框选多边形，不再要求预制美术图或校区标定；原生对局地图支持现有角色授权、扫码抓捕、结算和轨迹导出。230项测试通过，前后端需配套部署。Git分支`codex/general-native-map`。[使用与验证说明](reports/2026-11-04/native-map-v1/README.md)。
@@ -54,7 +79,7 @@
 
 ## 本地新增：对局后台定位（2026-10-20，API 0.5.3 候选）
 
-已接微信后台定位：本局参与期间切后台保留定位和授权连接；被捕、退出、取消或终局后停止；返回前台保持同一身份和对局，不重复启动轮询。权限不足时明确降级为前台模式。新增对局绑定的位置样本门禁，无表迁移，游戏规则不变。
+已接微信后台定位：本局参与期间切后台保留定位和授权连接；被捕、退出、取消或终局后停止；返回前台保持同一身份和对局，不重复启动轮询。权限不足时明确降级为前台模式。新增对局绑定的位置样本门禁，无表迁移，猫鼠行动规则不变。
 
 193/193 回归、官方编译及 MCP 隐藏/恢复/被捕清理验证通过；MCP 模拟后台授权和生命周期，不代表真机锁屏通过。**用户确认账号尚未开通 startLocationUpdateBackground，线上仍 0.5.2，本候选未部署或上传。** 配置入口、目录包、截图和权限获批后的手机测试见 [后台定位交付](reports/2026-10-20/background-location-v1/README.md)。下方各日期记录保留历史状态。
 
@@ -127,12 +152,12 @@ GitHub同步保留源码、测试和必要原件；本机密钥、数据库、�
 
 当前工程已增加九龙湖第三种可切换视图：**像素地图 / 实时地图 / 3D校园**。打开本目录，编译后进入「场地地图→九龙湖→叠层图标→3D校园」；对局页也有同一入口。单指平移、双指缩放旋转，准星回到本人。3D 需要首开加载本地资源分包，真机仍需允许定位。
 
-3D 使用提供的「已建与在建、去规划」Blender 模型，并有独立的近似定位参考；不是实测建筑/高度地图。原像素图及其控制网保留。模型说明见 [模型 README](design/models/jiulonghu-blender-v1/README.md)，验证记录见 `reports/2026-10-19/jiulonghu-3d-v1`。本次不修改服务端游戏规则，也未发布、上传或部署。
+3D 使用提供的「已建与在建、去规划」Blender 模型，并有独立的近似定位参考；不是实测建筑/高度地图。原像素图及其控制网保留。模型说明见 [模型 README](design/models/jiulonghu-blender-v1/README.md)，验证记录见 `reports/2026-10-19/jiulonghu-3d-v1`。本次不修改服务端猫鼠行动规则，也未发布、上传或部署。
 
 
 ## 2026-10-18 九龙湖全校参考覆盖 v3
 
-当前运行模型补齐外围8个道路路口/桥端参考点，共31控制点、53分区，完整覆盖保存的OSM校园多边形。运行投影检查86个独立校界顶点、沿界约5米采样和校内10米网格，无遗漏或图外位置；原23地标和梅园反馈坐标保持。模型与原画不等于实地测量，`fieldVerified=false`；定位覆盖边界也不是游戏活动范围。边界图、复核命令与证据见 [本轮说明](reports/2026-10-18/jiulonghu-campus-coverage-v3/README.md)。重新编译小程序即可使用，手机仍读取真实GCJ-02定位。
+当前运行模型补齐外围8个道路路口/桥端参考点，共31控制点、53分区，完整覆盖保存的OSM校园多边形。运行投影检查86个独立校界顶点、沿界约5米采样和校内10米网格，无遗漏或图外位置；原23地标和梅园反馈坐标保持。模型与原画不等于实地测量，`fieldVerified=false`；定位覆盖边界也不是猫鼠行动活动范围。边界图、复核命令与证据见 [本轮说明](reports/2026-10-18/jiulonghu-campus-coverage-v3/README.md)。重新编译小程序即可使用，手机仍读取真实GCJ-02定位。
 
 ## 2026-10-18 九龙湖梅园定位覆盖修复
 
@@ -184,27 +209,15 @@ GitHub同步保留源码、测试和必要原件；本机密钥、数据库、�
 
 ## 本地启动
 
-需要 Node.js 22+。服务端默认使用持久化的嵌入式 PostgreSQL（PGlite），数据目录为 `cat-mouse-server/data/`。两身份工程验收时，在 PowerShell 中运行：
-
-```powershell
-cd D:\cat-mouse-miniprogram\cat-mouse-server
-npm ci
-$env:NODE_ENV='test'
-$env:ENABLE_LOCAL_TEST_IDENTITIES='true'
-npm start
-```
-
-访问 `http://127.0.0.1:4000/health` 和 `/ready`。`/api/v2/session/test` 只在上述显式本地测试模式启用。切回真实微信登录时，清除这两个环境变量，在服务端配置 `WECHAT_APP_ID`、`WECHAT_APP_SECRET`，并将小程序 `utils/config.js` 的 `localTestIdentities` 改为 `false`。正式部署必须配置 `DATABASE_URL`；没有它，`NODE_ENV=production` 会拒绝启动。
-
-微信开发者工具导入仓库根目录。当前 `project.config.json` 已填写试点 AppID；`utils/config.js` 指向 `https://seu-link.fit/catmouse` 和 `wss://seu-link.fit/catmouse`，并使用真实 `wx.login`，不会请求测试身份接口。测试身份模式仅用于上面的隔离本地服务端验收；若要从小程序连接本地服务，需临时修改 `utils/config.js`，测试结束后恢复当前公网配置。2026-10-11 已巡检开发工具 390×753 视口的调试台及 14 个页面/状态，并修正实际渲染问题；真实登录、手机定位/扫码、小屏和大字体仍待真机验证。
+使用 Node.js 22。在当前仓库的 `cat-mouse-server/` 安装锁定依赖并启动后端。小程序导入当前仓库根目录，本机模拟器可连接回环测试服务，真机使用已配置的 HTTPS 和 WSS。 [本地启动命令](cat-mouse-server/HANDOFF.md#本地启动后端) · [微信端联调](cat-mouse-server/HANDOFF.md#微信端调试)
 
 ## 开发版界面调试台
 
 以开发版在微信开发者工具打开小程序首页，点击「打开界面调试台」；也可在工具顶部编译模式下拉框选择「界面调试台」或任一状态并重新编译。`project.config.json` 已登记 16 个编译模式（调试台 + 14 个页面/状态 + 玄武湖导览）。可单独打开首页、创建、房间准备、猫/鼠追逐地图、近距预警、躲藏、动态码、被捕、暂停、断线、两种胜利和取消。调试台使用显著的「界面预览」标记与固定样例数据；动态码为不可扫描的占位图。进入预览不会调用会话、房间、定位、相机、WebSocket 或定时同步，也不会改动真实对局。预览内的创建、准备和开局只在界面本地切换或跳转，返回后可选择下一项；真实流程仍从首页正常按钮进入。该入口仅在小程序 `envVersion=develop` 出现，体验版/正式版直接打开预览链接会回到首页。
 
-本地两身份流程：各自建立测试会话 → 一个创建 2 人工程房间 → 另一人输入房间码加入 → 两人定位准备 → 房主开始 → 30 秒躲藏 → 鼠展示 15 秒动态码 → 猫扫码 → 两端看到猫胜。正式预设仍为 6–12 人，8 人为 2 猫 6 鼠。
+本地两身份流程为建立测试会话、创建 2 人工程房间、用房间码加入、两人定位准备和房主开始。新局躲藏 60 秒，追逐时鼠展示有效期 15 秒的动态码，猫近距扫码后两端同步结算。默认预设包含 6–12 人，8 人预设为 2 猫 6 鼠。
 
-### 不移动桌面窗口的自动巡检
+### 2026-10 · 不移动桌面窗口的自动巡检记录
 
 用户已在本机 IDE 开启服务端口。开发工具保持现有分屏；以下命令只控制小程序路由，不上传或发布，也不调整窗口。先 `cd cat-mouse-server; npm ci; cd ..` 安装开发依赖，正式镜像继续 `npm ci --omit=dev`。
 
@@ -220,9 +233,9 @@ node scripts/replica-interaction.cjs "$env:TEMP\cat-mouse-faithful-v2\interactio
 
 ## 规则与架构
 
-- 30 秒躲藏、6 分钟追逐。猫达到开局鼠人数 60% 向上取整的抓捕目标即胜；截止时未达目标则鼠胜。取消不计胜负。
-- 猫每 30 秒得到存活鼠约 50 米区域线索；鼠在猫进入约 120 米范围时只收到近距预警，不收到猫坐标；被捕者只看公开状态。客户端不会收到全员精确坐标。
-- 停下扫码是抓捕动作。服务端绑定对局、鼠身份和 15 秒有效期，原子消费；最近 5 秒、精度 ≤25 米、距离 ≤50 米的 GPS 仅作辅助校验，线下仍需近距确认。
+- `pilot-0.5` 新局躲藏 60 秒、追逐 6 分钟。猫达到服务端记录的捕鼠目标即胜，截止未达目标则鼠胜，取消不计胜负。默认目标按鼠人数的 60% 向上取整，房主可在准备阶段设置目标。
+- 猫队追逐期共享 300 米内发现的鼠，鼠队全程共享 200 米内发现的猫。猫队没有某只鼠的精准点且满足全部猫的距离和定位条件时共享同一个圆。被捕者只查看公开状态。 [视野规则及回归](cat-mouse-server/README.md#试点规则-pilot-05)
+- 停下扫码是抓捕动作。服务端绑定对局、鼠身份和 15 秒有效期，并原子消费凭据。GPS 辅助校验采用最近 5 秒的位置，报告精度和双方距离均须在 50 米内。
 - 房间、会话、命令结果、事件、历史结果存 PostgreSQL；最新位置只在单进程内存。重启后进行中对局暂停，必须重新采集位置，由房主恢复。
 - REST `/api/v2` 承担可靠命令；原生 WebSocket `/api/v2/live` 推送逐人授权快照。断线降级为单飞轮询。旧 `server.js` 留作审计来源，不是启动入口，也不随发布包复制。
 - 地图页 WebSocket 断开后继续每 2 秒读取授权快照，并按退避间隔重连；正常连接每 1 秒推送一次授权快照，离页清理重试、心跳和定位。定位事件最短约 2 秒上报一次，事件缺失时约 3 秒补采样；真正的定位回调频率、精度和端到端可见延迟仍需真机验证。
@@ -230,14 +243,14 @@ node scripts/replica-interaction.cjs "$env:TEMP\cat-mouse-faithful-v2\interactio
 ## 验证
 
 ```powershell
-cd D:\cat-mouse-miniprogram\cat-mouse-server
-npm test
-cd ..
-node cat-mouse-server/v2/load60.cjs reports/2026-10-09/evidence/load60-location-fast-local.json
-powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1
+Set-Location cat-mouse-server
+npm ci
+node --test v2/range-vision.test.js v2/client.test.js v2/map-first.test.js
+Set-Location ..
+node scripts/check-package-budget.cjs
 ```
 
-自动化测试涵盖身份、权限、人数、动态码、时间、并发、可见性、数据库写失败、重启恢复和旧结果保留。60 人脚本包含每 2 秒位置上报、状态读取、WebSocket 推送及部分重连；默认仍是本地嵌入式数据库仿真，不代表真机、公网或自有服务器容量。当前证据与未执行项目见 [WORK_LOG.md](WORK_LOG.md)。部署和真机试点见 [RELEASE.md](RELEASE.md)。
+视野、客户端及包体检查可在稀疏检出中运行。完整 `npm test` 还需要历史设计、脚本和证据文件。60 人脚本使用本地嵌入式数据库模拟位置上报、状态读取和重连。真实场地和公网负载分别验收。 [测试与证据](WORK_LOG.md) · [部署与真机试点](RELEASE.md)
 
 
 ## 2026-10-13 全页字体与可配置人数
