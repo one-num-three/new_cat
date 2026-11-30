@@ -74,6 +74,11 @@ async function createServer(options = {}) {
   }));
   app.post('/api/v2/rooms', route(async req => { const actor = await auth(req); rateLimit('create:' + actor, 15, 60000); return service.create(actor, req.body); }));
   app.post('/api/v2/rooms/:id/join', route(async req => { const actor = await auth(req); rateLimit('join:' + actor, 60, 60000); return service.join(req.params.id, actor, req.body?.nickname); }));
+  app.post('/api/v2/rooms/:id/simulated-players', route(async req=>{
+    const actor=await auth(req);
+    rateLimit('map-write:'+actor,80,60000);
+    return service.addSimulatedPlayer(req.params.id,actor,req.body);
+  }));
   app.get('/api/v2/rooms/:id', route(async req => {
     const snapshot=await service.read(req.params.id,await auth(req));
     if(snapshot.roster.some(p=>p.simulated))service.updates.emit('simulationAudience',snapshot.roomId);

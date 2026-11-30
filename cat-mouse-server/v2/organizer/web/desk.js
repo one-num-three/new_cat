@@ -34,7 +34,8 @@
     if(!state)return;
     const b=state.board,locked=!connected||busy||!!retry;
     document.querySelectorAll('#desk button[data-control], #roster button, #officials button, #team-form button, #issue, #revoke').forEach(btn=>btn.disabled=locked);
-    $('start').disabled=locked||b.ready!==b.capacity||b.joined!==b.capacity||state.roster.some(p=>!p.fresh);
+    $('start').disabled=locked||b.ready!==b.capacity||b.joined!==b.capacity||state.roster.some(p=>!p.isReferee&&!p.fresh);
+    $('add-simulated').disabled=locked;
     $('resume').disabled=locked||state.roster.some(p=>p.status==='active'&&!p.fresh);
     for(const id of ['ruling-form','rule-form'])for(const c of $(id).elements)c.disabled=locked||!live(b.phase);
   }
@@ -83,6 +84,9 @@
     text('ready',b.ready+' / '+b.capacity);text('progress',b.captured+' / '+b.target);text('multiplier',b.capturePoints+' 分');
     text('cat-score',b.score.cat);text('mouse-score',b.score.mouse);renderClock();
     $('start').hidden=running;$('start').textContent=b.phase==='LOBBY'?'开始活动':'开始下一轮';
+    $('add-simulated').hidden=!host||running||!state.roomId;
+    let pendingAdd;try{pendingAdd=sessionStorage.getItem('organizer.addPlayer.'+state.roomId);}catch{}
+    text('add-simulated',pendingAdd?'重试添加模拟玩家':'添加模拟玩家');
     $('pause').hidden=!['HIDING','CHASING'].includes(b.phase);$('resume').hidden=b.phase!=='PAUSED';$('cancel').hidden=!running;
     $('team-card').hidden=!host||running;
     text('screen-info',state.screenActive?'当前投屏链接有效，重新生成会关闭原链接。':'大屏显示阶段、时间、抓捕进度和阵营总分。');
@@ -128,14 +132,23 @@
     try{
       const result=await api(j.path,j.method,j.body);
       if(run!==epoch)return;
-      retry=null;j.after?.(result);notice(j.message);await poll(run);
+      retry=null;j.clearPending?.();j.after?.(result);notice(j.message);await poll(run);
     }catch(err){
       if(run!==epoch)return;
+      if(err.status&&err.status<500)j.clearPending?.();
       if(err.status===401){signedOut(err.message);return;}
       if(!err.status||err.status>=500){retry=j;notice('提交结果尚未确认，可重试原指令。',true);}
       else{retry=null;if(['VERSION_CONFLICT','MATCH_CHANGED'].includes(err.code))anchors.clear();await poll(run);if(run===epoch)notice(err.message);}
     }finally{if(run===epoch){busy=false;writeEnabled();}}
   }
+  $('add-simulated').onclick=e=>{
+    if(e.detail>1||!state?.roomId||state.role!=='host'||live(state.board.phase)||busy||retry)return;
+    const key='organizer.addPlayer.'+state.roomId;
+    let id=commandId();try{id=sessionStorage.getItem(key)||id;sessionStorage.setItem(key,id);}catch{}
+    const j=job('workspace/rooms/'+state.roomId+'/simulated-players','POST',{commandId:id},'测试模拟玩家已加入，正在定位签到。');
+    j.clearPending=()=>{try{sessionStorage.removeItem(key);}catch{}};
+    submit(j);
+  };
   for(const id of ['rule-form','ruling-form','team-form']){
     $(id).addEventListener('input',()=>{if(state&&!anchors.has(id))anchors.set(id,id==='team-form'?{expectedVersion:state.version}:stamp());});
   }

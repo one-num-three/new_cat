@@ -87,6 +87,7 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
     const room=await store.room(id);check(room);
     return room;
   }
+  require('./basemap').registerBasemap({app,prefix,identity,permitted,rateLimit,route});
   app.get(prefix,route(async req=>{
     const access=await identity(req);
     const {rows}=await store.query("SELECT id,code,state->>'activityName' AS name,state->'venue'->>'mapId' AS venue,COALESCE(state->'match'->>'phase','LOBBY') AS phase,jsonb_array_length(state->'members') - CASE WHEN state->>'hostMode'='referee' THEN 1 ELSE 0 END AS joined FROM rooms WHERE ($1::uuid IS NULL OR owner_id=$1) ORDER BY code",[access.platform?null:access.actor]);

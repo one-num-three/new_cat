@@ -19,6 +19,14 @@
 
 对外网关前缀为 `/catmouse`。正式服务单独读取受权限保护的 `/opt/cat-mouse/organizer-password.env`，其中 `ORGANIZER_PASSWORD_ACTOR` 是专用运营 UUID，`ORGANIZER_PASSWORD_HASH` 是 scrypt 校验值，格式为 `scrypt:v1:<salt>:<key>`。salt 为 16 个随机字节，key 为 32 字节，两者采用不带填充的 base64url。派生参数为 N=32768、r=8、p=1。轮换时使用新盐和新密码生成校验值，重启服务使旧密码会话失效。两项配置同时移除并重启即可关闭该入口；微信房主与裁判的配对授权独立保留。
 
+## 自定义场地底图
+
+自定义场地的主持地图按当前可见区域显示实际道路、建筑和水体。服务端从 OpenFreeMap 获取公开矢量瓦片，浏览器将瓦片、场地边界和玩家位置绘制到同一投影。比赛裁决和定位记录继续使用 GCJ-02。覆盖玄武湖、九龙湖或四牌楼的区域可优先显示已打包的本地底图；网络失败时页面提供重试。
+
+自定义房的工作台浏览器沿用授权 Cookie 请求 `GET /api/v2/organizer/workspace/rooms/:id/basemap/:z/:x/:y.pbf`。上游只接收公开瓦片编号，浏览器直接从工作台所在站点取图。版权信息在地图上可见。[地理数据来源与署名](https://openfreemap.org/)
+
+使用 `python organizer-evidence/custom-map-browser.py --live --out <输出目录>` 可重跑上海自定义准备房的浏览器验收。普通 Chrome 从同源接口加载实际矢量瓦片，点击「添加模拟玩家」后，地图可见带「测试模拟」标签的新成员。[上海陆家嘴准备房实测截图](organizer-evidence/custom-lobby-map.png)
+
 ## 删除房间与无人在线清理
 
 房间管理也在地图的「控场」菜单。房主或运营可点「删除当前房间」，核对房名、房号后确认。若确认期间换场或房间状态有更新，需要重新确认。进行中的比赛会结束并归档，投屏和该房间实时连接会关闭。若删除的是登录配对所用的房间，该配对会话也随之失效。
@@ -32,6 +40,8 @@
 
 ## 随时添加测试模拟玩家
 
+未开局的房间也能补人。在组织者地图点击准备人数旁的「添加模拟玩家」，或在经典主持台的「开始活动」旁添加。新版小程序的房主可在「活动准备 → 成员」中添加。模拟人在场地内取得定位后会自动签到，并按房间的阵营分配进入本场。
+
 房主或已授权的赛事运营在当前房间地图点 **控场 → 添加模拟玩家**。每点一次增加一人。准备时会自动定位和签到，活动中按服务端的补入规则分配阵营。暂停时可添加，已经结算的场次保持原赛果，新成员进入下一轮大厅。大厅满编时可为测试成员增加一席，每房玩家席位上限为 60。模拟成员会实际占位、参与目标计算和计分。
 
 地图标记、找人名单、玩家详情和赛后成员列表使用服务端的 `simulated` 布尔值展示「测试模拟」。存量真人默认按普通玩家显示。预置演练成员也带有该标识。投屏继续只提供房间汇总。
@@ -39,6 +49,7 @@
 | 方法和路径 | 权限 | 请求和响应 |
 | --- | --- | --- |
 | POST `/api/v2/organizer/workspace/rooms/:id/simulated-players` | 当前房主或授权运营的工作台 Cookie | `{"commandId":"<UUID>"}` → `{"playerId":"<UUID>","name":"…"}`。使用 JSON 和 `X-Organizer-Request: 1`，同一操作者在同一房间重试须沿用同一 UUID。 |
+| POST `/api/v2/rooms/:id/simulated-players` | 微信小程序房主的 Bearer | 发送相同的 `commandId` 格式；仅当前房主可操作，小程序普通成员与场外裁判按原有权限查看成员。 |
 | GET `/api/v2/organizer/workspace/rooms/:id` 与对应 WebSocket | 同上 | 成员带 `simulated`，位置、质量和状态随房间快照更新。 |
 
 服务器能力 `organizerSimulatedPlayers=room-bots-v1` 表示支持此入口。模拟成员由服务端驱动，生产环境继续使用原来的微信身份认证。桌面浏览器验证可在隔离演练运行 `python organizer-evidence/simulated-players-browser.py http://127.0.0.1:4178`。

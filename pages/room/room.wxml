@@ -103,6 +103,7 @@
             <text>{{venue?'调整范围':'设定范围'}}</text>
           </button>
           <image wx:if="{{!nativeOnly && venueResource==='ready'}}" class="venueGuideImage" src="{{venueSource}}" mode="aspectFit" aria-label="{{venueName}}场地导览" />
+          <map wx:elif="{{nativeOnly && venue && mapPreviewMarkers.length}}" id="createVenueMap" class="venueGuideImage createVenueMap" latitude="{{mapPreviewLat}}" longitude="{{mapPreviewLng}}" scale="{{mapPreviewScale}}" polygons="{{mapPreviewPolygons}}" circles="{{mapPreviewCircles}}" markers="{{mapPreviewMarkers}}" enable-scroll="{{false}}" enable-zoom="{{false}}" enable-rotate="{{false}}" bindtap="openVenueEditor" aria-label="自定义场地范围与集合点" />
         </view>
       </view>
 
@@ -267,6 +268,7 @@
             <text class="sdvBadge {{canStart?'sdvBadgeGreen':'sdvBadgeAmber'}}">{{canStart?'全员定位就绪':readyCount+'/'+(rules?rules.total:total)+'就绪'}}</text>
           </view>
         </view>
+        <button wx:if="{{owner && !devPreview}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper" hover-class="sdvPressed" bindtap="addSimulatedPlayer" disabled="{{addingSimulated || loading}}">{{addingSimulated?'正在添加…':'添加模拟玩家'}}</button>
         <scroll-view scroll-y class="rosterScroll">
           <view class="rosterGrid">
             <view wx:for="{{roster}}" wx:key="id" class="sdvPaperCard playerCard {{item.presence==='reconnecting'?'isOffline':''}} {{item.isReferee?'isRefereeCard':''}}" bindtap="onTapMemberCard" data-id="{{item.id}}" data-name="{{item.nickname}}" data-owner="{{item.isOwner || (item.isOwner===undefined && index===0)}}" data-referee="{{!!item.isReferee}}" data-role="{{lobbyRoles[item.id]||''}}">

@@ -424,6 +424,12 @@ class Service {
     });
     const base = { protocolVersion: 2, viewerId: actor, serverTime: now, roomId: room.id, code: room.code, owner: room.owner_id === actor, hostMode, refereeId, isReferee: isRef, godView: false, notices: (s.notices || []).filter(n => !n.audience || n.audience === 'all' || (n.audience === 'host' && this.canManage(room, actor))).slice(-16), version: s.version, venue: s.venue, mapRevision: s.mapRevision || venueImages.find(i => i.id === (s.venue.mapId || 'xuanwu-v4'))?.sha256, rules: s.rules, mapCalibration: s.mapCalibration || null, roster, match: m ? { id: m.id, phase: m.phase, endsAt: m.endsAt, remainingMs: m.phase === 'PAUSED' ? m.remainingMs : Math.max(0, m.endsAt - now), pauseReason: m.pauseReason || null, resumePhase: m.resumePhase || null, target: m.target, captured: m.captured, outcome: m.outcome || null, reason: m.reason || null, eventSeq: m.eventSeq, myRole: me?.role || (isRef ? 'referee' : undefined), myStatus: me?.status || (isRef ? 'left' : undefined), joinPolicy: m.joinPolicy || 'reinforce-v1', targetMouseCount: m.targetMouseCount || null, initialTeams: m.initialTeams || null, joinDeadline: me?.status === 'joining' ? me.joinDeadline : null } : null, visiblePositions: [], intel: [], nearbyCat: false, events: [] };
     base.organizerRole = activity.deskRole(room, actor);
+    if(base.owner&&(!m||terminal(m))){
+      base.lobbySimulatedPositions=s.members.filter(p=>p.simulated).flatMap(p=>{
+        const fix=this.fresh(p.id,room.id,rev);
+        return fix?[{id:p.id,lat:fix.lat,lng:fix.lng}]:[];
+      });
+    }
     const vision = visionFor(m?.rulesVersion);
     if (!m || terminal(m)) base.rules = nextRoundRules(s.rules);
     base.settings = !m || terminal(m) || vision ? { mouseTeamVision: false } : s.settings || { mouseTeamVision: false };

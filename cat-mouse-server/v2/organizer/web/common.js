@@ -18,7 +18,7 @@ window.activityUI = (() => {
     INVALID_TEAMS:'请检查猫鼠席位，两队均需有人，总计最多 60 人。',BELOW_ROSTER:'席位数不能少于已入场人数。',
     INVALID_PRESET:'总席位须为 2 至 60。',INVALID_MEMBER:'该成员当前不能担任裁判。',IN_PROGRESS:'当前轮次正在进行。',
     NO_ACTIVE_MATCH:'本轮已结束，请刷新。',COMMAND_CONFLICT:'指令已被使用，请刷新核对。',RESULT_NOT_FOUND:'本轮报告尚未生成。',
-    RATE_LIMITED:'操作频繁，请稍后重试。'};
+    ROOM_FULL:'房间人数已达上限。',JOIN_BUSY:'房间正在处理其他成员入场，请稍后再试。',RATE_LIMITED:'操作频繁，请稍后重试。'};
   async function request(path, method = 'GET', body, options = {}) {
     const res = await fetch(new URL('../api/v2/'+path, location.href), {
       cache:'no-store', credentials:options.credentials || 'same-origin', method,
