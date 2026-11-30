@@ -3,7 +3,7 @@ import {computed,reactive,ref,watch} from 'vue';
 import FieldMap from './FieldMap.vue';
 import {useDesk,reason} from './useDesk';
 import {api,ApiError,phases,qualityNames,age,memberState,team,time,type Capture,type Member} from './types';
-const {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,serverClock,loading,pick,choose,login,enterDemo,logout,refresh,pullDetail,directory}=useDesk();
+const {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,directEntry,entryError,serverClock,loading,pick,choose,login,enterDemo,logout,refresh,pullDetail,directory}=useDesk();
 const map=ref<InstanceType<typeof FieldMap>>(),panel=ref(''),query=ref(''),filter=ref('all'),code=ref(''),note=ref(''),message=ref(''),busy=ref(false),scoreDelta=ref(0);
 const rows=ref<{seq:number;at:number;kind:string;text?:string;member?:string;cat?:string;mouse?:string;reason?:string;delta?:number}[]>([]);
 let command='',stamp=0,requestRun=0,submittedNote:string|null=null;
@@ -99,9 +99,15 @@ let feedbackTimer:ReturnType<typeof setTimeout>;
 watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=>{feedback.value='';},5500);});
 </script>
 <template>
- <main v-if="!signed" class="landing"><section class="entry"><div class="wordmark"><span class="brand-dot">猫</span>猫鼠行动</div><h1>现场主持台</h1><p>输入小程序里的工作台配对码，进入你的房间地图。</p>
-  <form @submit.prevent="landing()"><label for="pair">一次性配对码</label><input id="pair" v-model="code" required maxlength="14" autocomplete="off" placeholder="XXXX XXXX XXXX"><button class="primary" :disabled="busy||loading">进入工作台</button></form>
-  <button v-if="demo" class="demo-link" :disabled="busy" @click="landing(true)">进入本机演练地图 ↗</button><p role="status">{{feedback}}</p></section></main>
+ <main v-if="!signed" class="landing"><section class="entry"><div class="wordmark"><span class="brand-dot">猫</span>猫鼠行动</div><h1>{{directEntry?'演练主持地图':'现场主持台'}}</h1>
+  <p v-if="loading" role="status">{{directEntry?'正在进入演练地图…':'正在连接工作台…'}}</p>
+  <template v-else-if="entryError"><p role="alert">{{entryError}}</p><button class="primary" @click="directory">重试连接</button></template>
+  <button v-else-if="directEntry" class="primary" @click="directory">进入演练地图</button>
+  <template v-else><p>输入小程序里的工作台配对码，进入你的房间地图。</p>
+   <form @submit.prevent="landing()"><label for="pair">一次性配对码</label><input id="pair" v-model="code" required maxlength="14" autocomplete="off" placeholder="XXXX XXXX XXXX"><button class="primary" :disabled="busy">进入工作台</button></form>
+   <button v-if="demo" class="demo-link" :disabled="busy" @click="landing(true)">进入本机演练地图 ↗</button>
+   <p v-if="feedback" role="status">{{feedback}}</p>
+  </template></section></main>
  <main v-else class="workspace" @keydown.esc="dismiss">
   <FieldMap v-if="room" ref="map" :room="room" :selected="selected" :detail="detail" :focus-event="focusEvent" @pick="selectPlayer" @clear="dismiss"/>
   <div v-else class="map-empty">{{rooms.length?'正在读取场地…':'暂无可管理的房间'}}</div>

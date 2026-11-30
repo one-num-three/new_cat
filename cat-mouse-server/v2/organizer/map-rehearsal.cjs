@@ -59,6 +59,10 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
       if(req.body.action==='restart')return startRoom(room);
       throw Error('INVALID_COMMAND');
     }));
+    return {directEntry:{origin,hostSession(){
+      if(!ready)throw Error('REHEARSAL_STARTING');
+      return {roomId:rooms[0].id,hostId:host.id,token:host.token};
+    }}};
   }});
   async function upload(r,b,active,now){
     const pos=point(r.venue,b.x,b.y);
