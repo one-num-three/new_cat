@@ -9,16 +9,16 @@
     "pages/calibrate/calibrate"
   ],
   "window": {
-    "backgroundColor": "#fcf8ed",
+    "backgroundColor": "#a8d481",
     "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#fcf8ed",
+    "navigationBarBackgroundColor": "#7bc4ec",
     "navigationBarTitleText": "猫鼠行动",
     "navigationBarTextStyle": "black",
     "navigationStyle": "custom"
   },
   "permission": {
     "scope.userLocation": {
-      "desc": "用于对局中前后台位置同步，出局、退出或结束后停止"
+      "desc": "用于选点及对局前后台定位"
     }
   },
   "requiredPrivateInfos": [
@@ -36,7 +36,9 @@
   "usingComponents": {
     "location-signal": "/components/location-signal/location-signal",
     "nav-bar": "/components/nav-bar/nav-bar",
-    "pixel-action": "/components/pixel-action/pixel-action"
+    "pixel-action": "/components/pixel-action/pixel-action",
+    "map-icon": "/components/map-icon/map-icon",
+    "sdv-modal": "/components/sdv-modal/sdv-modal"
   },
   "subPackages": [
     {
@@ -46,7 +48,8 @@
         "pages/invite/invite",
         "pages/settings/settings",
         "pages/tracks/tracks",
-        "pages/share/share"
+        "pages/share/share",
+        "pages/history/history"
       ]
     },
     {
@@ -77,5 +80,26 @@
         "pages/open/open"
       ]
     }
-  ]
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": [
+        "field-editor"
+      ]
+    },
+    "pages/room/room": {
+      "network": "all",
+      "packages": [
+        "field-editor",
+        "venue-xuanwu"
+      ]
+    },
+    "pages/venue/venue": {
+      "network": "all",
+      "packages": [
+        "venue-maps"
+      ]
+    }
+  }
 }

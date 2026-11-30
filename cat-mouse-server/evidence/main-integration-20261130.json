@@ -1,0 +1,139 @@
+{
+  "date": "2026-11-30",
+  "repository": "one-num-three/new_cat",
+  "sourceCommits": {
+    "main": "fa2fe690d9bdde9d2a9d9bf60932e06ecc86122c",
+    "codex/general-native-map": "abaa8e64788496e26868a3b0929df5acd6755f5e",
+    "codex/team-vision-fog": "b1ec71a32ca6210303d0170a493b3d9c7178ee8b"
+  },
+  "environment": {
+    "node": "v22.17.1",
+    "postgres": "postgres (PostgreSQL) 17.12",
+    "network": "local loopback"
+  },
+  "nodeTest": {
+    "tests": 331,
+    "pass": 331,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "nativePostgres": {
+    "organizer": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "supply": {
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "build": {
+    "wxml": 27,
+    "wxss": 38,
+    "organizer": "vue-tsc --noEmit && vite build",
+    "organizerBundleSHA256": "5f71ad9b1ec3abe9b71329d3707d55463b65d1df4ffd5cf01b31469c1548009f",
+    "rawPackageBytes": {
+      "main": 1156125,
+      "campus3d": 1295716,
+      "field-editor": 26419,
+      "room-tools": 1407131,
+      "venue-maps": 1981959,
+      "venue-xuanwu": 805138
+    },
+    "mainBudgetBytes": 1500000,
+    "uploadVerified": false
+  },
+  "organizerRehearsal": [
+    {
+      "venue": "xuanwu-v4",
+      "playing": 20,
+      "fixes": 20,
+      "mapScope": "field"
+    },
+    {
+      "venue": "seu-jiulonghu-v1",
+      "playing": 10,
+      "fixes": 10,
+      "mapScope": "field"
+    }
+  ],
+  "load": {
+    "scope": "Same-host loopback load against an isolated PostgreSQL *_loadtest database; client and API share one Node process; not public network or device validation",
+    "databaseBackend": "PostgreSQL isolated test DB",
+    "rooms": 5,
+    "online": 60,
+    "locationIntervalTargetMs": 2000,
+    "locationRequests": 480,
+    "locationFailures": 0,
+    "locationP50Ms": 90,
+    "locationP95Ms": 149,
+    "snapshotRequests": 480,
+    "snapshotFailures": 0,
+    "snapshotP50Ms": 36,
+    "snapshotP95Ms": 44,
+    "wsReconnects": 18,
+    "wsErrors": 0,
+    "wsFrames": 1620,
+    "meanWsFrameBytes": 5336,
+    "observedWsOutboundMbps": 4.308,
+    "wsDeliveryObserved": 480,
+    "wsDeliveryP50Ms": 329,
+    "wsDeliveryP95Ms": 1013,
+    "httpSnapshotBodyBytes": 2667385,
+    "elapsedSec": 16.1,
+    "combinedProcessRssMiB": 107,
+    "measuredAt": "2026-11-30T09:03:25.950Z",
+    "sharedVisionEnabled": true,
+    "supplyZonesEnabled": true,
+    "phase": "CHASING",
+    "persistedTrackPoints": 2151,
+    "supplyAwards": 60,
+    "supplyUses": 60,
+    "httpSnapshotBodyMbps": 1.33,
+    "combinedBodyMbps": 5.64
+  },
+  "externalValidation": {
+    "server122": false,
+    "wechatTrial": false,
+    "mobileGpsCameraBackground": false
+  },
+  "validatedCodeCommit": "7f3e125dddc44e8369564d8ec3cb2b3acded13c4",
+  "organizerBrowser": {
+    "browser": "158.0.8127.88",
+    "directEntry": true,
+    "reusedOnReload": true,
+    "independentSessions": 2,
+    "existingRole": "referee",
+    "refereeEntryStatus": 403,
+    "refereeAddStatus": 403,
+    "added": "模拟玩家 01",
+    "firstBefore": 20,
+    "firstAfter": 21,
+    "second": 10,
+    "marked": true,
+    "status": "active",
+    "map": true,
+    "list": true,
+    "inspector": true,
+    "steps": 11,
+    "distinctTrackPoints": 5
+  },
+  "previousLoadSample": {
+    "code": "c3f8ddc514bd61844a7d7ee24cedcbd0eb72dd92",
+    "measuredAt": "2026-11-30T08:49:42.119Z",
+    "online": 60,
+    "observedWsOutboundMbps": 4.47,
+    "httpSnapshotBodyMbps": 1.33,
+    "combinedBodyMbps": 5.8
+  }
+}

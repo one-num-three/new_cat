@@ -1,23 +1,83 @@
 const venueCatalog=require('./venue-catalog');
 // Display-only projection: authority stays in authenticated server snapshots.
+let brightBaseline=null,brightReading=false;
+const brightHolders=new Set();
+function readThemeMode() {
+  try {
+    if (typeof wx !== 'undefined' && 'getStorageSync' in wx) {
+      const raw = wx.getStorageSync('sdvTheme');
+      if (raw === 'night' || raw === 'dusk') return raw;
+    }
+  } catch {}
+  return 'day';
+}
+function readNightMode() {
+  return readThemeMode() !== 'day';
+}
+function boostBrightness(ctx) {
+  if (!ctx || ctx.devPreview) return;
+  brightHolders.add(ctx);
+  if (typeof wx === 'undefined' || !('getScreenBrightness' in wx) || !('setScreenBrightness' in wx)) return;
+  if (brightBaseline !== null) {
+    try { wx.setScreenBrightness({ value: 0.9 }); } catch {}
+    return;
+  }
+  if (brightReading) return;
+  brightReading = true;
+  try {
+    wx.getScreenBrightness({
+      success: r => {
+        if (Number.isFinite(r?.value) && brightBaseline === null) brightBaseline = r.value;
+        if (brightHolders.size > 0 && brightBaseline !== null) {
+          try { wx.setScreenBrightness({ value: 0.9 }); } catch {}
+        }
+      },
+      fail: () => {},
+      complete: () => {
+        brightReading = false;
+        if (brightHolders.size === 0 && brightBaseline !== null) {
+          const v = brightBaseline;
+          brightBaseline = null;
+          try { wx.setScreenBrightness({ value: v }); } catch {}
+        }
+      }
+    });
+  } catch {
+    brightReading = false;
+  }
+}
+function restoreBrightness(ctx) {
+  brightHolders.delete(ctx);
+  if (brightHolders.size > 0 || brightReading || brightBaseline === null) return;
+  const v = brightBaseline;
+  brightBaseline = null;
+  if (Number.isFinite(v) && typeof wx !== 'undefined' && 'setScreenBrightness' in wx) {
+    try { wx.setScreenBrightness({ value: v }); } catch {}
+  }
+}
 function metrics() {
   let w={}, capsule={}, base={};
-  try { w=wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); capsule=wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : {}; base=wx.getAppBaseInfo ? wx.getAppBaseInfo() : {}; } catch {}
+  try { w=(wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}; } catch {}
+  try { capsule=(typeof wx !== 'undefined' && 'getMenuButtonBoundingClientRect' in wx && wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null) || {}; } catch {}
+  try { base=(typeof wx !== 'undefined' && 'getAppBaseInfo' in wx && wx.getAppBaseInfo ? wx.getAppBaseInfo() : null) || {}; } catch {}
   const statusHeight=w.statusBarHeight || 20;
-  const navHeight=capsule.bottom ? capsule.bottom+Math.max(4,capsule.top-statusHeight) : statusHeight+44;
-  return {navHeight,statusHeight,viewportHeight:w.windowHeight||844,viewportWidth:w.windowWidth||390,safeBottom:w.safeArea?Math.max(0,w.screenHeight-w.safeArea.bottom):0,fontScale:Math.min(1.3,Math.max(1,(base.fontSizeSetting||16)/16))};
+  const validCapsule=Number.isFinite(capsule.bottom) && Number.isFinite(capsule.top) && capsule.bottom > statusHeight && (capsule.height || (capsule.bottom - capsule.top)) >= 24;
+  const navHeight=validCapsule ? Math.max(statusHeight + 40, capsule.bottom + Math.max(4, capsule.top - statusHeight)) : statusHeight + 44;
+  const themeMode=readThemeMode();
+  return {navHeight,statusHeight,viewportHeight:w.windowHeight||844,viewportWidth:w.windowWidth||390,safeBottom:w.safeArea?Math.max(0,w.screenHeight-w.safeArea.bottom):0,fontScale:Math.min(1.3,Math.max(1,(base.fontSizeSetting||16)/16)),themeMode,nightMode:themeMode!=='day'};
 }
 function project(s,offline=false) {
   const m=s.match || {}, terminal=['FINISHED','CANCELLED'].includes(m.phase);
-  const live=!offline && !terminal && m.myStatus==='active' && m.phase==='CHASING';
+  const isReferee=!!s.isReferee;
+  const live=!offline && !terminal && !isReferee && m.myStatus==='active' && m.phase==='CHASING';
   const roster=s.roster || [];
   const mice=s.rules?.mice ?? roster.filter(p=>p.role==='mouse').length;
-  const state=terminal?(m.outcome==='cat_win'?'catWin':m.outcome==='mouse_win'?'mouseWin':'cancelled'):offline?'offline':m.myStatus==='joining'?'joining':m.myStatus==='left'?'left':m.phase==='PAUSED'?'paused':m.myStatus==='captured'?'captured':m.phase==='HIDING'?'hiding':m.myRole==='cat'?'cat':'mouse';
+  const state=terminal?(m.outcome==='cat_win'?'catWin':m.outcome==='mouse_win'?'mouseWin':'cancelled'):offline?'offline':isReferee?(m.phase==='PAUSED'?'paused':m.phase==='HIDING'?'hiding':'referee'):m.myStatus==='joining'?'joining':m.myStatus==='left'?'left':m.phase==='PAUSED'?'paused':m.myStatus==='captured'?'captured':m.phase==='HIDING'?'hiding':m.myRole==='cat'?'cat':'mouse';
   const scenes={hiding:'hiding-scene',paused:'paused-scene',offline:'offline-hero',catWin:'catwin-hero',mouseWin:'mousewin-hero',cancelled:'cancelled-hero'};
   const venueMapId=s.venue?.mapId||venueCatalog.DEFAULT_ID,image=venueCatalog.get(venueMapId);
   const art=scenes[state]?'/assets/pixel-v1/'+scenes[state]+'.png':'';
   // The uncalibrated v3 artwork is a public guide, never a geographic overlay.
-  return {uiState:state,venueMapId,venueName:image?.label||'场地地图',parkArt:image?.src||'',stateArt:art,roleArt:'/assets/pixel-v1/role-'+(m.myRole==='cat'?'cat':'mouse')+'.png',terminal,canScan:live&&m.myRole==='cat',canShowCode:live&&m.myRole==='mouse',canResume:!offline&&m.phase==='PAUSED'&&!!s.owner,canReplay:!offline&&terminal,initialMice:mice,resultSummary:terminal&&m.phase!=='CANCELLED'?'捕获 '+m.captured+' / '+mice+' 人'+(m.outcome==='mouse_win'?'，未达目标':''):'这局记录保留，下一轮使用新的对局',cats:roster.filter(p=>p.role==='cat'),mice:roster.filter(p=>p.role==='mouse')};
+  return {uiState:state,isReferee,venueMapId,venueName:image?.label||'场地地图',parkArt:image?.src||'',stateArt:art,roleArt:'/assets/pixel-v1/role-'+(m.myRole==='cat'?'cat':'mouse')+'.png',terminal,canScan:live&&m.myRole==='cat',canShowCode:live&&m.myRole==='mouse',canResume:!offline&&m.phase==='PAUSED'&&(!!s.owner||isReferee),canReplay:!offline&&terminal,canEmergencyControl:!offline&&!terminal&&!!s.owner&&!isReferee&&['HIDING','CHASING','PAUSED'].includes(m.phase),initialMice:mice,resultSummary:terminal&&m.phase!=='CANCELLED'?'捕获 '+m.captured+' / '+mice+' 人'+(m.outcome==='mouse_win'?'，未达目标':''):'这局记录保留，下一轮使用新的对局',cats:roster.filter(p=>p.role==='cat'),mice:roster.filter(p=>p.role==='mouse')};
 }
 function eventTime(at) {
   if(!Number.isFinite(at))return '—';
@@ -49,5 +109,5 @@ function locationSignal(sample,options={}){
   const level=accuracy<=5?4:accuracy<=10?3:accuracy<=25?2:1,tone=level>=3?'good':level===2?'fair':'weak';
   return {...base,level,tone,text:precision,detail:level+' / 4格，定位精度估计为'+precision+'，'+base.ageSeconds+'秒前更新。'+(accuracy>50?'超过50米，本次不用于准备和抓捕，请到开阔处等待稳定。':(sample.accepted===null?'本次正在同步。':'')+'数值越小越好；实际误差可能更大，准备和抓捕仍由服务端校验。')};
 }
-module.exports={metrics,project,eventTime,resize,locationSignal};
+module.exports={metrics,project,eventTime,resize,locationSignal,boostBrightness,restoreBrightness,readThemeMode};
 

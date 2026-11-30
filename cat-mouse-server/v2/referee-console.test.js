@@ -439,9 +439,160 @@ test('god-view always shows masked supply players with masked/maskKind flags whi
   }
 });
 
+test('referee can extend chasing time during chasing/paused and hits 30m cap', async () => {
+  const env = await setupServer();
+  try {
+    const newSession = async () => (await env.call('POST', '/api/v2/session/test', {})).data;
+    const ref = await newSession();
+    const p1 = await newSession();
+    const p2 = await newSession();
+    const venue = {
+      lat: 32, lng: 118, confirmed: true,
+      boundary: [
+        { lat: 31.998, lng: 117.998 },
+        { lat: 31.998, lng: 118.002 },
+        { lat: 32.002, lng: 118.002 },
+        { lat: 32.002, lng: 117.998 }
+      ]
+    };
+    const created = await env.call('POST', '/api/v2/rooms', {
+      total: 2, cats: 1, mice: 1, hostMode: 'referee',
+      venue, venueFormat: 'polygon-v1', nickname: '裁判'
+    }, ref.token);
+    assert.equal(created.status, 200);
+    const { roomId, code } = created.data;
+    const url = `/api/v2/rooms/${roomId}`;
+
+    for (const [u, name] of [[p1, '玩家1'], [p2, '玩家2']]) {
+      await env.call('POST', `/api/v2/rooms/${code}/join`, { nickname: name }, u.token);
+      await env.call('POST', url + '/location', {
+        lat: 32.0002, lng: 118.0002, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 1, coordinateSystem: 'gcj02'
+      }, u.token);
+      await env.call('POST', url + '/ready', { ready: true }, u.token);
+    }
+
+    await env.call('POST', url + '/start', {}, ref.token);
+
+    // Rejects during HIDING (60s hiding phase locked)
+    const hidingExtend = await env.call('POST', url + '/extend', { commandId: crypto.randomUUID(), minutes: 2 }, ref.token);
+    assert.equal(hidingExtend.status, 400);
+    assert.equal(hidingExtend.data.error, 'NOT_CHASING');
+
+    // Advance to CHASING
+    env.advanceNow(30000);
+    for (const u of [p1, p2]) await env.call('POST', url + '/location', { lat: 32.0003, lng: 118.0003, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 2, coordinateSystem: 'gcj02' }, u.token);
+    env.advanceNow(30000);
+    for (const u of [p1, p2]) await env.call('POST', url + '/location', { lat: 32.0003, lng: 118.0003, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 3, coordinateSystem: 'gcj02' }, u.token);
+
+    // Non-referee rejected
+    const p1Extend = await env.call('POST', url + '/extend', { commandId: crypto.randomUUID(), minutes: 2 }, p1.token);
+    assert.equal(p1Extend.status, 403);
+
+    // Referee extends +2 min during CHASING
+    const before = (await env.call('GET', url, undefined, ref.token)).data;
+    const cmd1 = crypto.randomUUID();
+    const ext1 = await env.call('POST', url + '/extend', { commandId: cmd1, minutes: 2 }, ref.token);
+    assert.equal(ext1.status, 200);
+    assert.equal(ext1.data.match.remainingMs, before.match.remainingMs + 120000);
+    assert.equal(ext1.data.notices[ext1.data.notices.length - 1].kind, 'extend');
+
+    // Idempotent replay does not double add
+    const extDup = await env.call('POST', url + '/extend', { commandId: cmd1, minutes: 2 }, ref.token);
+    assert.equal(extDup.status, 200);
+    assert.equal(extDup.data.match.remainingMs, ext1.data.match.remainingMs);
+
+    // Pause by referee and extend +5 min while paused
+    await env.call('POST', url + '/broadcast', { commandId: crypto.randomUUID(), preset: 'pause_hold' }, ref.token);
+    const paused = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal(paused.match.phase, 'PAUSED');
+    assert.equal(paused.match.resumePhase, 'CHASING');
+    const extPaused = await env.call('POST', url + '/extend', { commandId: crypto.randomUUID(), minutes: 5 }, ref.token);
+    assert.equal(extPaused.status, 200);
+    assert.equal(extPaused.data.match.remainingMs, paused.match.remainingMs + 300000);
+
+    // Cap at 30 minutes total (currently 7m added; add 5m x4 = 27m, then 5m fails EXTEND_LIMIT_REACHED)
+    for (let i = 0; i < 4; i++) {
+      const ok = await env.call('POST', url + '/extend', { commandId: crypto.randomUUID(), minutes: 5 }, ref.token);
+      assert.equal(ok.status, 200);
+    }
+    const overCap = await env.call('POST', url + '/extend', { commandId: crypto.randomUUID(), minutes: 5 }, ref.token);
+    assert.equal(overCap.status, 400);
+    assert.equal(overCap.data.error, 'EXTEND_LIMIT_REACHED');
+  } finally {
+    await env.cleanup();
+  }
+});
+
+test('participating owner can manage controls without god-view and receives private host safety alerts', async () => {
+  const env = await setupServer();
+  try {
+    const newSession = async () => (await env.call('POST', '/api/v2/session/test', {})).data;
+    const host = await newSession();
+    const p1 = await newSession();
+    const venue = {
+      lat: 32, lng: 118, confirmed: true,
+      boundary: [
+        { lat: 31.998, lng: 117.998 },
+        { lat: 31.998, lng: 118.002 },
+        { lat: 32.002, lng: 118.002 },
+        { lat: 32.002, lng: 117.998 }
+      ]
+    };
+    const created = await env.call('POST', '/api/v2/rooms', {
+      total: 2, cats: 1, mice: 1, hostMode: 'player',
+      venue, venueFormat: 'polygon-v1', nickname: '参战房主'
+    }, host.token);
+    assert.equal(created.status, 200);
+    const { roomId, code } = created.data;
+    const url = `/api/v2/rooms/${roomId}`;
+
+    await env.call('POST', `/api/v2/rooms/${code}/join`, { nickname: '越界测试鼠' }, p1.token);
+    await env.call('POST', url + '/location', { lat: 32.0002, lng: 118.0002, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 1, coordinateSystem: 'gcj02' }, host.token);
+    await env.call('POST', url + '/location', { lat: 32.0002, lng: 118.0002, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 1, coordinateSystem: 'gcj02' }, p1.token);
+    await env.call('POST', url + '/ready', { ready: true }, host.token);
+    await env.call('POST', url + '/ready', { ready: true }, p1.token);
+    await env.call('POST', url + '/start', {}, host.token);
+
+    // Advance to CHASING
+    env.advanceNow(30000);
+    await env.call('POST', url + '/location', { lat: 32.0003, lng: 118.0003, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 2, coordinateSystem: 'gcj02' }, host.token);
+    await env.call('POST', url + '/location', { lat: 32.0003, lng: 118.0003, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 2, coordinateSystem: 'gcj02' }, p1.token);
+    env.advanceNow(30000);
+    await env.call('POST', url + '/location', { lat: 32.0003, lng: 118.0003, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 3, coordinateSystem: 'gcj02' }, host.token);
+    await env.call('POST', url + '/location', { lat: 32.0003, lng: 118.0003, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 3, coordinateSystem: 'gcj02' }, p1.token);
+
+    // Participating owner can broadcast and extend time while godView remains false
+    const ext = await env.call('POST', url + '/extend', { commandId: crypto.randomUUID(), minutes: 2 }, host.token);
+    assert.equal(ext.status, 200);
+    assert.equal(ext.data.godView, false);
+    assert.equal(ext.data.allPositions, undefined);
+
+    const bcast = await env.call('POST', url + '/broadcast', { commandId: crypto.randomUUID(), preset: 'safety_boundary' }, host.token);
+    assert.equal(bcast.status, 200);
+
+    // Non-owner still blocked (403)
+    const p1Ext = await env.call('POST', url + '/extend', { commandId: crypto.randomUUID(), minutes: 2 }, p1.token);
+    assert.equal(p1Ext.status, 403);
+    const p1Rul = await env.call('POST', url + '/ruling', { commandId: crypto.randomUUID(), playerId: p1.id, action: 'to_cat' }, p1.token);
+    assert.equal(p1Rul.status, 403);
+
+    // Player goes out of bounds (> 50m outside polygon): host receives private host_boundary notice, player does NOT
+    env.advanceNow(15000);
+    await env.call('POST', url + '/location', { lat: 32.0003, lng: 118.0003, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 4, coordinateSystem: 'gcj02' }, host.token);
+    const outRes = await env.call('POST', url + '/location', { lat: 32.0028, lng: 118.0003, accuracy: 8, sampledAt: env.getNow(), sampleSeq: 4, coordinateSystem: 'gcj02' }, p1.token);
+    assert.equal(outRes.data.warning, 'OUTSIDE_VENUE');
+    const hostSnapOut = (await env.call('GET', url, undefined, host.token)).data;
+    const p1SnapOut = (await env.call('GET', url, undefined, p1.token)).data;
+    assert.ok(hostSnapOut.notices.some(n => n.kind === 'host_boundary' && n.text.includes('越界测试鼠')));
+    assert.equal(p1SnapOut.notices.some(n => n.kind === 'host_boundary'), false);
+  } finally {
+    await env.cleanup();
+  }
+});
+
 test('utils/v2.js exposes referee and supply client methods', () => {
   const v2 = require('../../utils/v2');
-  for (const fn of ['lobbySwap', 'becomeReferee', 'ruling', 'broadcast', 'supplySettings', 'supply', 'useSupply']) {
+  for (const fn of ['lobbySwap', 'becomeReferee', 'ruling', 'broadcast', 'extendTime', 'supplySettings', 'supply', 'useSupply']) {
     assert.equal(typeof v2[fn], 'function', `utils/v2.js must export ${fn}`);
   }
 });

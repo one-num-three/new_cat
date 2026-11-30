@@ -2,8 +2,8 @@
 
 ## 从哪里进入
 
-- 打开正式[活动工作台](https://seu-link.fit/catmouse/organizer/)，输入单独交付的运营密码即可查看所有活动房间，在地图左上切换。运营可以查看位置和轨迹、调整积分、广播和添加模拟玩家。房主和裁判可选「使用配对码」，输入小程序房间或对局页取得的两分钟有效配对码，进入各自的工作台。
-- 在地图左上切换本人管理的活动。点一个人查看轨迹、精度、最后有效定位、积分、微信运动步数、抓捕与被抓时间、道具状态。选抓捕记录可定位到留存的现场点。右侧个人加减分需要理由。
+- 在活动工作台，运营输入单独交付的运营密码，可在地图左上切换活动、查看位置与轨迹、调整积分、广播和添加模拟玩家。房主和裁判选择「使用配对码」，输入小程序房间或对局页生成的两分钟有效配对码，进入各自的工作台。 [活动工作台](https://seu-link.fit/catmouse/organizer/)
+- 参赛房主在手机和电脑上都按本队视野查看实时点位，比赛中可查看自己的轨迹、抓捕地点和道具详情。暂停或被捕时实时点位清空，被捕的房主仍可裁决自己。场外主持可查看全场轨迹、精度、最后有效定位、积分、步数、抓捕现场与道具状态。给个人加减分需要填写理由。
 - 从地图进入「主持台」可准备、开局、暂停、恢复、裁决、换规则、授权场外裁判、生成或撤销投屏，并导出赛后报告。授权场外裁判以专用裁判页面进入。投屏链接由主持台生成，投影浏览器只获取公开计分板。
 - 本机在 `cat-mouse-server` 运行 `npm ci`、`npm run organizer:demo`，直接打开[本机演练地图](http://127.0.0.1:4178/organizer/)。服务器演练经 SSH 转发后直接打开[服务器演练地图](http://127.0.0.1:4198/organizer/)。新浏览器会自动进入玄武湖或九龙湖模拟房间，刷新会沿用当前会话和所选房间。要以裁判身份演练，可从同一实例的 `/rehearsal/` 选择「进入场外裁判席」。
 - 双房演练的 `GET /api/v2/organizer/entry` 返回 `directEntry: true`。浏览器首次进入时，同源请求 `POST /api/v2/organizer/rehearsal-session`，传 JSON `{}` 和 `X-Organizer-Request: 1`，浏览器通过 HttpOnly Cookie 读取房间并订阅实时更新。演练使用独立数据库，默认玄武湖 20 人、九龙湖 10 人。
@@ -92,8 +92,8 @@ HTTPS 基址为 `https://seu-link.fit/catmouse`。表内路径均以该基址为
 | POST `/api/v2/staff/operator-pair` | 微信 Bearer，服务端显式配置的运营 UUID | 发放跨房间运营配对码。配置项 `ORGANIZER_OPERATOR_IDS`。 |
 | POST `/api/v2/organizer/login`、`/logout` | 一次性码或工作台 Cookie | 登录体 `{code}`，退出体为空对象。登录返回角色与到期时间，发放 HttpOnly、SameSite=Strict 的 `catmouse_desk`。HTTPS 使用 Secure。有效期最长 8 小时，受原微信会话到期时间限制。 |
 | GET `/api/v2/organizer/workspace` | 房主或指定运营 | 返回 `role,paired,rooms[]`。房主只见本人管理的房间。 |
-| GET `/api/v2/organizer/workspace/rooms/:id` | 同上，逐房授权 | `{id,venue,board,members,matchId,seq,at,…}`。成员的 `position` 是最后有效点。`quality` 含 `level,accuracy,at,accepted`。 |
-| GET `/api/v2/organizer/workspace/rooms/:id/players/:player?match=<matchId>&after=<ms>` | 同上 | `points[],captures[],steps,item`。传末点的 `at` 续读轨迹，历史抓捕含对方称呼、时间及可用现场点。步数或道具无数据时返回 null。 |
+| GET `/api/v2/organizer/workspace/rooms/:id` | 同上，逐房授权 | `mapScope=team` 时，成员的 `position` 来自本人的参赛快照，消失即清空。`mapScope=field` 时可返回最后有效点。`quality` 含 `level,accuracy,at,accepted`。WebSocket 遵守相同规则。 |
+| GET `/api/v2/organizer/workspace/rooms/:id/players/:player?match=<matchId>&after=<ms>` | 同上 | `points[],captures[],steps,item`。传末点的 `at` 续读轨迹。在场参与者查询其他成员时，轨迹为空，抓捕现场坐标和道具状态均为 null。 |
 | GET `/api/v2/organizer/workspace/rooms/:id/events` | 同上 | 最近 24 条裁决、改规、抓捕、广播和求助记录。 |
 | POST `/api/v2/organizer/workspace/rooms/:id/ruling` | 同上 | `{matchId,commandId,expectedSeq,team,playerId,delta,reason}`。省略 `playerId` 时仅调整阵营，指定时同步个人与阵营。 |
 | POST `/api/v2/organizer/workspace/rooms/:id/broadcast`、`/resolve` | 同上 | 广播体 `{matchId,commandId,text}`。处理求助体 `{matchId,commandId,playerId,requestId}`，匹配原求助 ID。 |

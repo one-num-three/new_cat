@@ -1,0 +1,1884 @@
+{
+  "model": "supply-v1",
+  "countPerArm": 600,
+  "firstSeed": 861000,
+  "scenarios": {
+    "compact": {
+      "nodes": 5,
+      "spacing": 42,
+      "seeking": 0.55
+    },
+    "wideBridges": {
+      "nodes": 7,
+      "spacing": 50,
+      "bridges": true,
+      "seeking": 0.55
+    },
+    "uncertainGps": {
+      "nodes": 5,
+      "spacing": 42,
+      "error": 18,
+      "drop": 0.16,
+      "seeking": 0.55
+    },
+    "everyoneSeeks": {
+      "nodes": 5,
+      "spacing": 42,
+      "seeking": 1
+    },
+    "noDetours": {
+      "nodes": 5,
+      "spacing": 42,
+      "seeking": 0
+    }
+  },
+  "totalGames": 10800,
+  "results": {
+    "compact": {
+      "off": {
+        "catWin": {
+          "mean": 0.49,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 188.90667,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 278.53667,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.7575,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.3175,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.48333,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "free": {
+        "catWin": {
+          "mean": 0.49333,
+          "pairedVsOff": {
+            "mean": 0.00333,
+            "ci95": [
+              -0.04815,
+              0.05482
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 194.32667,
+          "pairedVsOff": {
+            "mean": 5.42,
+            "ci95": [
+              -1.28156,
+              12.12156
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 268.93,
+          "pairedVsOff": {
+            "mean": -9.60667,
+            "ci95": [
+              -17.06178,
+              -2.15156
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.75333,
+          "pairedVsOff": {
+            "mean": -0.00417,
+            "ci95": [
+              -0.03166,
+              0.02333
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.33833,
+          "pairedVsOff": {
+            "mean": 0.02083,
+            "ci95": [
+              -0.01035,
+              0.05202
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.495,
+          "pairedVsOff": {
+            "mean": 0.01167,
+            "ci95": [
+              -0.03513,
+              0.05847
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 2.12167,
+          "pairedVsOff": {
+            "mean": 2.12167,
+            "ci95": [
+              2.10418,
+              2.13916
+            ]
+          }
+        }
+      },
+      "walking": {
+        "catWin": {
+          "mean": 0.86,
+          "pairedVsOff": {
+            "mean": 0.37,
+            "ci95": [
+              0.32471,
+              0.41529
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 156.91833,
+          "pairedVsOff": {
+            "mean": -31.98833,
+            "ci95": [
+              -39.98538,
+              -23.99129
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 174.07833,
+          "pairedVsOff": {
+            "mean": -104.45833,
+            "ci95": [
+              -113.42564,
+              -95.49103
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.72333,
+          "pairedVsOff": {
+            "mean": -0.03417,
+            "ci95": [
+              -0.06562,
+              -0.00271
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.55333,
+          "pairedVsOff": {
+            "mean": 0.23583,
+            "ci95": [
+              0.19937,
+              0.2723
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.77333,
+          "pairedVsOff": {
+            "mean": 0.29,
+            "ci95": [
+              0.23961,
+              0.34039
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.20333,
+          "pairedVsOff": {
+            "mean": 0.20333,
+            "ci95": [
+              0.18017,
+              0.2265
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.27333,
+          "pairedVsOff": {
+            "mean": 0.27333,
+            "ci95": [
+              0.24585,
+              0.30082
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.78167,
+          "pairedVsOff": {
+            "mean": 0.78167,
+            "ci95": [
+              0.7588,
+              0.80453
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.44521,
+          "pairedVsOff": {
+            "mean": 0.44521,
+            "ci95": [
+              0.42613,
+              0.46429
+            ]
+          }
+        }
+      },
+      "encounter": {
+        "catWin": {
+          "mean": 0.45667,
+          "pairedVsOff": {
+            "mean": -0.03333,
+            "ci95": [
+              -0.08578,
+              0.01911
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 204.41,
+          "pairedVsOff": {
+            "mean": 15.50333,
+            "ci95": [
+              8.39449,
+              22.61217
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 277.12333,
+          "pairedVsOff": {
+            "mean": -1.41333,
+            "ci95": [
+              -9.38031,
+              6.55364
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.71333,
+          "pairedVsOff": {
+            "mean": -0.04417,
+            "ci95": [
+              -0.07502,
+              -0.01331
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.34083,
+          "pairedVsOff": {
+            "mean": 0.02333,
+            "ci95": [
+              -0.01051,
+              0.05718
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.48167,
+          "pairedVsOff": {
+            "mean": -0.00167,
+            "ci95": [
+              -0.05449,
+              0.05115
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.14,
+          "pairedVsOff": {
+            "mean": 0.14,
+            "ci95": [
+              0.12005,
+              0.15995
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.22,
+          "pairedVsOff": {
+            "mean": 0.22,
+            "ci95": [
+              0.19587,
+              0.24413
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.775,
+          "pairedVsOff": {
+            "mean": 0.775,
+            "ci95": [
+              0.75084,
+              0.79916
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.42479,
+          "pairedVsOff": {
+            "mean": 0.42479,
+            "ci95": [
+              0.40755,
+              0.44203
+            ]
+          }
+        }
+      },
+      "blind": {
+        "catWin": {
+          "mean": 0.88333,
+          "pairedVsOff": {
+            "mean": 0.39333,
+            "ci95": [
+              0.34743,
+              0.43924
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 156.19,
+          "pairedVsOff": {
+            "mean": -32.71667,
+            "ci95": [
+              -40.47423,
+              -24.9591
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 174.18667,
+          "pairedVsOff": {
+            "mean": -104.35,
+            "ci95": [
+              -113.18204,
+              -95.51796
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.72917,
+          "pairedVsOff": {
+            "mean": -0.02833,
+            "ci95": [
+              -0.05995,
+              0.00328
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.54333,
+          "pairedVsOff": {
+            "mean": 0.22583,
+            "ci95": [
+              0.19007,
+              0.2616
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.78333,
+          "pairedVsOff": {
+            "mean": 0.3,
+            "ci95": [
+              0.2502,
+              0.3498
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.2075,
+          "pairedVsOff": {
+            "mean": 0.2075,
+            "ci95": [
+              0.18372,
+              0.23128
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.27667,
+          "pairedVsOff": {
+            "mean": 0.27667,
+            "ci95": [
+              0.24979,
+              0.30354
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.765,
+          "pairedVsOff": {
+            "mean": 0.765,
+            "ci95": [
+              0.74215,
+              0.78785
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.44104,
+          "pairedVsOff": {
+            "mean": 0.44104,
+            "ci95": [
+              0.42238,
+              0.4597
+            ]
+          }
+        }
+      },
+      "single": {
+        "catWin": {
+          "mean": 0.86,
+          "pairedVsOff": {
+            "mean": 0.37,
+            "ci95": [
+              0.32152,
+              0.41848
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 153.76333,
+          "pairedVsOff": {
+            "mean": -35.14333,
+            "ci95": [
+              -43.08536,
+              -27.20131
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 178.82333,
+          "pairedVsOff": {
+            "mean": -99.71333,
+            "ci95": [
+              -109.40003,
+              -90.02664
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.72,
+          "pairedVsOff": {
+            "mean": -0.0375,
+            "ci95": [
+              -0.06968,
+              -0.00532
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.56417,
+          "pairedVsOff": {
+            "mean": 0.24667,
+            "ci95": [
+              0.20946,
+              0.28387
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.78833,
+          "pairedVsOff": {
+            "mean": 0.305,
+            "ci95": [
+              0.25572,
+              0.35428
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.21833,
+          "pairedVsOff": {
+            "mean": 0.21833,
+            "ci95": [
+              0.19512,
+              0.24154
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.2575,
+          "pairedVsOff": {
+            "mean": 0.2575,
+            "ci95": [
+              0.23115,
+              0.28385
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.78917,
+          "pairedVsOff": {
+            "mean": 0.78917,
+            "ci95": [
+              0.76638,
+              0.81195
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.46021,
+          "pairedVsOff": {
+            "mean": 0.46021,
+            "ci95": [
+              0.44082,
+              0.47959
+            ]
+          }
+        }
+      }
+    },
+    "wideBridges": {
+      "off": {
+        "catWin": {
+          "mean": 0.18333,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 216.91167,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 316.18,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.61917,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.22833,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.33667,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "walking": {
+        "catWin": {
+          "mean": 0.47333,
+          "pairedVsOff": {
+            "mean": 0.29,
+            "ci95": [
+              0.23919,
+              0.34081
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 221.72,
+          "pairedVsOff": {
+            "mean": 4.80833,
+            "ci95": [
+              -3.26702,
+              12.88368
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 259.68,
+          "pairedVsOff": {
+            "mean": -56.5,
+            "ci95": [
+              -64.67211,
+              -48.32789
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.59833,
+          "pairedVsOff": {
+            "mean": -0.02083,
+            "ci95": [
+              -0.05657,
+              0.0149
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.45583,
+          "pairedVsOff": {
+            "mean": 0.2275,
+            "ci95": [
+              0.19129,
+              0.26371
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.62333,
+          "pairedVsOff": {
+            "mean": 0.28667,
+            "ci95": [
+              0.23073,
+              0.3426
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.1275,
+          "pairedVsOff": {
+            "mean": 0.1275,
+            "ci95": [
+              0.10858,
+              0.14642
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.3825,
+          "pairedVsOff": {
+            "mean": 0.3825,
+            "ci95": [
+              0.35354,
+              0.41146
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.53583,
+          "pairedVsOff": {
+            "mean": 0.53583,
+            "ci95": [
+              0.5081,
+              0.56357
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.32771,
+          "pairedVsOff": {
+            "mean": 0.32771,
+            "ci95": [
+              0.31276,
+              0.34265
+            ]
+          }
+        }
+      },
+      "encounter": {
+        "catWin": {
+          "mean": 0.19,
+          "pairedVsOff": {
+            "mean": 0.00667,
+            "ci95": [
+              -0.01823,
+              0.03156
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 216.53833,
+          "pairedVsOff": {
+            "mean": -0.37333,
+            "ci95": [
+              -1.65075,
+              0.90408
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 316.595,
+          "pairedVsOff": {
+            "mean": 0.415,
+            "ci95": [
+              -1.76625,
+              2.59625
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.62333,
+          "pairedVsOff": {
+            "mean": 0.00417,
+            "ci95": [
+              -0.01036,
+              0.01869
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.22083,
+          "pairedVsOff": {
+            "mean": -0.0075,
+            "ci95": [
+              -0.02408,
+              0.00908
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.33833,
+          "pairedVsOff": {
+            "mean": 0.00167,
+            "ci95": [
+              -0.02302,
+              0.02635
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.08333,
+          "pairedVsOff": {
+            "mean": 0.08333,
+            "ci95": [
+              0.06806,
+              0.09861
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.21333,
+          "pairedVsOff": {
+            "mean": 0.21333,
+            "ci95": [
+              0.18971,
+              0.23695
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.27417,
+          "pairedVsOff": {
+            "mean": 0.27417,
+            "ci95": [
+              0.2485,
+              0.29984
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.16687,
+          "pairedVsOff": {
+            "mean": 0.16687,
+            "ci95": [
+              0.15563,
+              0.17812
+            ]
+          }
+        }
+      }
+    },
+    "uncertainGps": {
+      "off": {
+        "catWin": {
+          "mean": 0.48333,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 199.82,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 268.47833,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.73333,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.33417,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.50333,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "walking": {
+        "catWin": {
+          "mean": 0.78333,
+          "pairedVsOff": {
+            "mean": 0.3,
+            "ci95": [
+              0.24872,
+              0.35128
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 186.05,
+          "pairedVsOff": {
+            "mean": -13.77,
+            "ci95": [
+              -22.06428,
+              -5.47572
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 191.10833,
+          "pairedVsOff": {
+            "mean": -77.37,
+            "ci95": [
+              -86.70776,
+              -68.03224
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.6425,
+          "pairedVsOff": {
+            "mean": -0.09083,
+            "ci95": [
+              -0.12374,
+              -0.05793
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.59,
+          "pairedVsOff": {
+            "mean": 0.25583,
+            "ci95": [
+              0.2204,
+              0.29127
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.78,
+          "pairedVsOff": {
+            "mean": 0.27667,
+            "ci95": [
+              0.22622,
+              0.32711
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.03833,
+          "pairedVsOff": {
+            "mean": 0.03833,
+            "ci95": [
+              0.02768,
+              0.04899
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.04167,
+          "pairedVsOff": {
+            "mean": 0.04167,
+            "ci95": [
+              0.03013,
+              0.05321
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.22167,
+          "pairedVsOff": {
+            "mean": 0.22167,
+            "ci95": [
+              0.1972,
+              0.24614
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.08313,
+          "pairedVsOff": {
+            "mean": 0.08313,
+            "ci95": [
+              0.07485,
+              0.0914
+            ]
+          }
+        }
+      },
+      "encounter": {
+        "catWin": {
+          "mean": 0.40333,
+          "pairedVsOff": {
+            "mean": -0.08,
+            "ci95": [
+              -0.13171,
+              -0.02829
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 221.575,
+          "pairedVsOff": {
+            "mean": 21.755,
+            "ci95": [
+              15.46251,
+              28.04749
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 281.57833,
+          "pairedVsOff": {
+            "mean": 13.1,
+            "ci95": [
+              6.21742,
+              19.98258
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.68583,
+          "pairedVsOff": {
+            "mean": -0.0475,
+            "ci95": [
+              -0.07893,
+              -0.01607
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.3275,
+          "pairedVsOff": {
+            "mean": -0.00667,
+            "ci95": [
+              -0.03742,
+              0.02409
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.47333,
+          "pairedVsOff": {
+            "mean": -0.03,
+            "ci95": [
+              -0.07547,
+              0.01547
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.00833,
+          "pairedVsOff": {
+            "mean": 0.00833,
+            "ci95": [
+              0.00321,
+              0.01346
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.02667,
+          "pairedVsOff": {
+            "mean": 0.02667,
+            "ci95": [
+              0.01709,
+              0.03624
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.1175,
+          "pairedVsOff": {
+            "mean": 0.1175,
+            "ci95": [
+              0.09887,
+              0.13613
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.04417,
+          "pairedVsOff": {
+            "mean": 0.04417,
+            "ci95": [
+              0.03801,
+              0.05033
+            ]
+          }
+        }
+      }
+    },
+    "everyoneSeeks": {
+      "off": {
+        "catWin": {
+          "mean": 0.49,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 188.90667,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 278.53667,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.7575,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.3175,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.48333,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "walking": {
+        "catWin": {
+          "mean": 0.98833,
+          "pairedVsOff": {
+            "mean": 0.49833,
+            "ci95": [
+              0.4575,
+              0.53917
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 111.79333,
+          "pairedVsOff": {
+            "mean": -77.11333,
+            "ci95": [
+              -84.78347,
+              -69.4432
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 104.15,
+          "pairedVsOff": {
+            "mean": -174.38667,
+            "ci95": [
+              -182.02832,
+              -166.74501
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.64167,
+          "pairedVsOff": {
+            "mean": -0.11583,
+            "ci95": [
+              -0.14937,
+              -0.0823
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.68,
+          "pairedVsOff": {
+            "mean": 0.3625,
+            "ci95": [
+              0.327,
+              0.398
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.87833,
+          "pairedVsOff": {
+            "mean": 0.395,
+            "ci95": [
+              0.34792,
+              0.44208
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.2325,
+          "pairedVsOff": {
+            "mean": 0.2325,
+            "ci95": [
+              0.20753,
+              0.25747
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.19167,
+          "pairedVsOff": {
+            "mean": 0.19167,
+            "ci95": [
+              0.16776,
+              0.21557
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.97,
+          "pairedVsOff": {
+            "mean": 0.97,
+            "ci95": [
+              0.95994,
+              0.98006
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.44458,
+          "pairedVsOff": {
+            "mean": 0.44458,
+            "ci95": [
+              0.42459,
+              0.46458
+            ]
+          }
+        }
+      },
+      "encounter": {
+        "catWin": {
+          "mean": 0.44333,
+          "pairedVsOff": {
+            "mean": -0.04667,
+            "ci95": [
+              -0.10298,
+              0.00965
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 213.40167,
+          "pairedVsOff": {
+            "mean": 24.495,
+            "ci95": [
+              16.02814,
+              32.96186
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 281.16833,
+          "pairedVsOff": {
+            "mean": 2.63167,
+            "ci95": [
+              -6.30921,
+              11.57254
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.705,
+          "pairedVsOff": {
+            "mean": -0.0525,
+            "ci95": [
+              -0.08618,
+              -0.01882
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.33333,
+          "pairedVsOff": {
+            "mean": 0.01583,
+            "ci95": [
+              -0.02007,
+              0.05174
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.50167,
+          "pairedVsOff": {
+            "mean": 0.01833,
+            "ci95": [
+              -0.03818,
+              0.07485
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.21083,
+          "pairedVsOff": {
+            "mean": 0.21083,
+            "ci95": [
+              0.1877,
+              0.23397
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.3775,
+          "pairedVsOff": {
+            "mean": 0.3775,
+            "ci95": [
+              0.34858,
+              0.40642
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.99917,
+          "pairedVsOff": {
+            "mean": 0.99917,
+            "ci95": [
+              0.99753,
+              1.0008
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.69354,
+          "pairedVsOff": {
+            "mean": 0.69354,
+            "ci95": [
+              0.67471,
+              0.71237
+            ]
+          }
+        }
+      }
+    },
+    "noDetours": {
+      "off": {
+        "catWin": {
+          "mean": 0.49,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 188.90667,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 278.53667,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.7575,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.3175,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.48333,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0,
+          "pairedVsOff": {
+            "mean": 0,
+            "ci95": [
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "walking": {
+        "catWin": {
+          "mean": 0.49167,
+          "pairedVsOff": {
+            "mean": 0.00167,
+            "ci95": [
+              -0.01099,
+              0.01433
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 188.86667,
+          "pairedVsOff": {
+            "mean": -0.04,
+            "ci95": [
+              -1.15437,
+              1.07437
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 276.71,
+          "pairedVsOff": {
+            "mean": -1.82667,
+            "ci95": [
+              -3.6207,
+              -0.03264
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.75583,
+          "pairedVsOff": {
+            "mean": -0.00167,
+            "ci95": [
+              -0.00733,
+              0.00399
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.31667,
+          "pairedVsOff": {
+            "mean": -0.00083,
+            "ci95": [
+              -0.00757,
+              0.00591
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.49167,
+          "pairedVsOff": {
+            "mean": 0.00833,
+            "ci95": [
+              -0.00344,
+              0.0201
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.045,
+          "pairedVsOff": {
+            "mean": 0.045,
+            "ci95": [
+              0.03264,
+              0.05736
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.0025,
+          "pairedVsOff": {
+            "mean": 0.0025,
+            "ci95": [
+              -0.00032,
+              0.00532
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.17333,
+          "pairedVsOff": {
+            "mean": 0.17333,
+            "ci95": [
+              0.15386,
+              0.19281
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.06021,
+          "pairedVsOff": {
+            "mean": 0.06021,
+            "ci95": [
+              0.05342,
+              0.067
+            ]
+          }
+        }
+      },
+      "encounter": {
+        "catWin": {
+          "mean": 0.49167,
+          "pairedVsOff": {
+            "mean": 0.00167,
+            "ci95": [
+              -0.01099,
+              0.01433
+            ]
+          }
+        },
+        "slowMouseSeconds": {
+          "mean": 188.86667,
+          "pairedVsOff": {
+            "mean": -0.04,
+            "ci95": [
+              -1.15437,
+              1.07437
+            ]
+          }
+        },
+        "fastMouseSeconds": {
+          "mean": 276.71,
+          "pairedVsOff": {
+            "mean": -1.82667,
+            "ci95": [
+              -3.6207,
+              -0.03264
+            ]
+          }
+        },
+        "slowMouseCaught": {
+          "mean": 0.75583,
+          "pairedVsOff": {
+            "mean": -0.00167,
+            "ci95": [
+              -0.00733,
+              0.00399
+            ]
+          }
+        },
+        "fastMouseCaught": {
+          "mean": 0.31667,
+          "pairedVsOff": {
+            "mean": -0.00083,
+            "ci95": [
+              -0.00757,
+              0.00591
+            ]
+          }
+        },
+        "slowCatSuccess": {
+          "mean": 0.49167,
+          "pairedVsOff": {
+            "mean": 0.00833,
+            "ci95": [
+              -0.00344,
+              0.0201
+            ]
+          }
+        },
+        "slowMouseReceived": {
+          "mean": 0.045,
+          "pairedVsOff": {
+            "mean": 0.045,
+            "ci95": [
+              0.03264,
+              0.05736
+            ]
+          }
+        },
+        "fastMouseReceived": {
+          "mean": 0.0025,
+          "pairedVsOff": {
+            "mean": 0.0025,
+            "ci95": [
+              -0.00032,
+              0.00532
+            ]
+          }
+        },
+        "catReceived": {
+          "mean": 0.17333,
+          "pairedVsOff": {
+            "mean": 0.17333,
+            "ci95": [
+              0.15386,
+              0.19281
+            ]
+          }
+        },
+        "usesPerPlayer": {
+          "mean": 0.06021,
+          "pairedVsOff": {
+            "mean": 0.06021,
+            "ci95": [
+              0.05342,
+              0.067
+            ]
+          }
+        }
+      }
+    }
+  }
+}

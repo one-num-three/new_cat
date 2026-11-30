@@ -1,1 +1,8 @@
-:host{display:inline-flex;align-items:center;justify-content:center;flex:none;pointer-events:none}.glyph{display:block;position:relative;flex:none}.pixelRun{position:absolute;height:8.33334%;background:currentColor}
+:host{display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;pointer-events:none;line-height:0}
+.glyph{display:block;position:relative;overflow:hidden;flex:none}
+
+/* Each SVG stacks two 24 × 24 frames. Only the square selected by the surface is visible. */
+.glyphArt{display:block;width:100%;height:200%;transform:translateY(var(--glyph-frame,0%))}
+.glyph--light .glyphArt{transform:translateY(-50%);filter:drop-shadow(0 1px 0 #554631)}
+.glyph--muted .glyphArt{filter:saturate(.7)}
+.glyph--locate.glyph--leaf .glyphArt{filter:hue-rotate(-40deg)}

@@ -7,7 +7,7 @@ const {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback
 const map=ref<InstanceType<typeof FieldMap>>(),panel=ref(''),query=ref(''),filter=ref('all'),code=ref(''),note=ref(''),message=ref(''),busy=ref(false),scoreDelta=ref(0);
 const password=ref(''),usingPair=ref(false),loginError=ref('');
 const usingPassword=computed(()=>passwordEntry.value&&!directEntry.value&&!usingPair.value);
-const rows=ref<{seq:number;at:number;kind:string;text?:string;member?:string;cat?:string;mouse?:string;reason?:string;delta?:number}[]>([]);
+const rows=ref<{seq:number;at:number;kind:string;text?:string;minutes?:number;member?:string;cat?:string;mouse?:string;reason?:string;delta?:number}[]>([]);
 let command='',stamp=0,requestRun=0,submittedNote:string|null=null;
 const addingIn=reactive(new Set<string>());
 const addCommands=new Map<string,string>();
@@ -67,7 +67,7 @@ function find(p:Member){selectPlayer(p.id);if(p.position)map.value?.center(p.pos
 function eventAt(e:Capture){if(e.position){focusEvent.value=e;map.value?.center(e.position);}}
 async function events(){const id=current.value,seq=++requestRun;if(!id)return;
  try{const data=await api<typeof rows.value>('organizer/workspace/rooms/'+id+'/events');if(id===current.value&&seq===requestRun)rows.value=data;}catch(e){if(id===current.value)feedback.value=reason(e);}}
-const eventName=(e:typeof rows.value[number])=>({BROADCAST:'广播 · '+e.text,SOS:e.member+' 发出求助',SOS_RESOLVED:e.member+' 的求助已处理',CAPTURE:e.cat+' 抓到 '+e.mouse,ROLE_CHANGE:'裁判调整 '+e.member+' 的身份',RULING:(e.member||'阵营')+' 调整 '+(e.delta??0)+' 分',RULE_CHANGE:'主持人更新规则',START:'开始本轮活动',CHASING:'进入追逐阶段',PAUSE:'活动暂停',RESUME:'继续活动',RESULT:'本轮结算'} as Record<string,string>)[e.kind]||e.kind;
+const eventName=(e:typeof rows.value[number])=>({EXTEND:'追逐加时 '+e.minutes+' 分钟',BECOME_REFEREE:e.member+' 退赛担任裁判',BROADCAST:'广播 · '+e.text,SOS:e.member+' 发出求助',SOS_RESOLVED:e.member+' 的求助已处理',CAPTURE:e.cat+' 抓到 '+e.mouse,ROLE_CHANGE:'裁判调整 '+e.member+' 的身份',RULING:(e.member||'阵营')+' 调整 '+(e.delta??0)+' 分',RULE_CHANGE:'主持人更新规则',START:'开始本轮活动',CHASING:'进入追逐阶段',PAUSE:'活动暂停',RESUME:'继续活动',RESULT:'本轮结算'} as Record<string,string>)[e.kind]||e.kind;
 watch(()=>room.value?.seq,()=>{if(panel.value==='events')void events();});
 watch(current,()=>{requestRun++;rows.value=[];panel.value='';note.value='';message.value='';scoreDelta.value=0;busy.value=false;});
 watch(()=>room.value?.matchId,()=>{scoreDelta.value=0;submittedNote=null;message.value='';});
@@ -135,7 +135,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
   <FieldMap v-if="room" ref="map" :room="room" :selected="selected" :detail="detail" :focus-event="focusEvent" @pick="selectPlayer" @clear="dismiss"/>
   <div v-else class="map-empty">{{rooms.length?'正在读取场地…':'暂无可管理的房间'}}</div>
   <header class="topbar"><div class="brand-pill"><span class="brand-symbol"><i></i><i></i></span><b>猫鼠行动</b><span class="divider"></span><button class="room-switch" @click="open('rooms')" :aria-expanded="panel==='rooms'">{{venueShort}} <span>⌄</span></button></div>
-   <div class="live-pill" :class="{waiting:status!=='实时'}"><i></i>{{status}}<span v-if="room">{{phases[room.board.phase]}}</span></div></header>
+   <div class="live-pill" :class="{waiting:status!=='实时'}"><i></i>{{status}}<span v-if="room">{{phases[room.board.phase]}}{{room.mapScope==='team'?' · 本队视野':''}}</span></div></header>
   <section v-if="panel==='rooms'" class="float room-menu"><div class="panel-title"><h2>切换房间</h2><button class="close" @click="panel=''">×</button></div><button v-for="r in rooms" :key="r.id" class="room-row" :class="{on:r.id===current}" @click="switchRoom(r.id)"><span><b>{{r.name||r.venueName}}</b><small>{{r.venueName}} · {{r.code}} · {{r.joined}} 人 · {{phases[r.phase]}}</small></span><strong>{{r.id===current?'✓':'›'}}</strong></button><button class="link-button" @click="logout">退出工作台</button></section>
   <button v-if="pendingSos.length&&!person" class="sos-alert" @click="find(pendingSos[0])">SOS · {{pendingSos[0].name}} 请求帮助</button>
   <aside v-if="person&&room" class="float inspector" aria-label="玩家详情"><div class="panel-title"><div class="person-title"><span class="small-team" :class="person.team||'lobby'"><span class="animal"><i></i></span></span><div><h2>{{person.name}} <span v-if="person.simulated" class="sim-tag">测试模拟</span></h2><small>{{team(person)}} · {{memberState(person)}}</small></div></div><button class="close" aria-label="关闭玩家详情" @click="dismiss">×</button></div>

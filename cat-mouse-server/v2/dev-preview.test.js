@@ -15,7 +15,7 @@ function page(name,preview,events){
   const wx={getStorageSync:()=>undefined,setStorageSync:fail('storage'),getLocation:fail('gps'),connectSocket:fail('socket'),scanCode:fail('camera'),request:fail('request'),navigateTo:x=>events.push(x.url),navigateBack:()=>events.push('back'),redirectTo:x=>events.push(x.url),reLaunch:x=>events.push(x.url)};
   const api={config:{mode:'local',localTestIdentities:false},session:fail('session'),room:fail('room'),create:fail('create'),join:fail('join'),ready:fail('ready'),start:fail('start'),pause:fail('pause'),resume:fail('resume'),cancel:fail('cancel'),leave:fail('leave'),token:fail('token')};
   const loc={start:fail('location-start'),once:fail('location-once'),stop:fail('location-stop')};
-  const requireMock=p=>p.includes('room-live')?require('../../utils/room-live'):p.includes('venue-boundary')?require('../../utils/venue-boundary'):p.includes('venue-catalog')?require('../../utils/venue-catalog'):p.includes('venue-resources')?require('../../utils/venue-resources'):p.includes('map-markers')?require('../../utils/map-markers'):p.includes('capture-flow')?require('../../utils/capture-flow'):p.includes('qr-protocol')?require('../../utils/qr-protocol'):p.includes('capture-proof')?require('../../utils/capture-proof'):p.includes('team-config')?require('../../utils/team-config'):p.includes('presentation')?require('../../utils/presentation'):p.includes('dev-preview')?preview:p.includes('location-v2')?loc:p.includes('snapshot-v2')?{...require('../../utils/snapshot-v2'),shouldApply:()=>true}:api;
+  const requireMock=p=>p.endsWith('/vision-fog')?require('../../utils/vision-fog'):p.endsWith('/native-map-camera')?require('../../utils/native-map-camera'):p.includes('room-live')?require('../../utils/room-live'):p.includes('venue-boundary')?require('../../utils/venue-boundary'):p.includes('venue-catalog')?require('../../utils/venue-catalog'):p.includes('venue-resources')?require('../../utils/venue-resources'):p.includes('map-markers')?require('../../utils/map-markers'):p.includes('capture-flow')?require('../../utils/capture-flow'):p.includes('qr-protocol')?require('../../utils/qr-protocol'):p.includes('capture-proof')?require('../../utils/capture-proof'):p.includes('team-config')?require('../../utils/team-config'):p.includes('presentation')?require('../../utils/presentation'):p.includes('dev-preview')?preview:p.includes('location-v2')?loc:p.includes('snapshot-v2')?{...require('../../utils/snapshot-v2'),shouldApply:()=>true}:api;
   vm.runInNewContext(source('pages/'+name+'/'+name+'.js'),{Page:x=>result=x,require:requireMock,wx,Date,Math,Number,Error,Promise,JSON,encodeURIComponent,setInterval:fail('interval'),clearInterval:()=>{},setTimeout:(fn,ms)=>{if(ms===220 && result.data.drawerClosing)return 1;return fail('timeout')();},clearTimeout:()=>{},console});
   result.setData=function(changes){Object.assign(this.data,changes);};
   return result;
@@ -72,8 +72,12 @@ test('pilot preview roster, captures, frozen clock and event sequence stay consi
     assert.equal(s.roster.length,8,item.id);assert.equal(s.roster.filter(p=>p.role==='cat').length,2,item.id);
     assert.equal(s.roster.filter(p=>p.status==='captured').length,s.match.captured,item.id);
     assert.equal(s.match.target,4);assert.equal(new Set(s.events.map(e=>e.seq)).size,s.events.length);
-    for(const p of s.visiblePositions)assert.equal(s.roster.find(r=>r.id===p.id).role,s.match.myRole);
-    if(item.id==='hiding'){assert.equal(s.match.captured,0);assert.equal(s.events.some(e=>e.kind==='CHASING'),false);}
+    for(const p of s.visiblePositions){
+      const role=s.roster.find(r=>r.id===p.id).role;
+      if(p.relation==='enemy'){assert.equal(item.id,'alert');assert.equal(role,'cat');}
+      else assert.equal(role,s.match.myRole);
+    }
+    if(item.id==='hiding'){assert.equal(s.match.hidingMs,60000);assert.equal(s.match.captured,0);assert.equal(s.events.some(e=>e.kind==='CHASING'),false);}
     if(item.id==='paused')assert.equal(s.match.remainingMs,285000);
   }
 });
@@ -82,10 +86,10 @@ test('room readiness controls explain waiting and never open a round early',asyn
   room.onLoad({devPreview:'ready'});await room.onShow();
   assert.equal(room.data.canStart,true);assert.equal(room.data.readyCount,8);
   await room.toggleReady();assert.equal(room.data.canStart,false);assert.equal(room.data.roster[0].ready,false);
-  assert.match(room.data.startHint,/1 人未准备/);await room.start();assert.deepEqual(events,[]);
-  room.applyRoom({roster:room.data.roster.slice(0,3)});assert.match(room.data.startHint,/5 位伙伴/);
+  assert.match(room.data.startHint,/1 人未就绪/);await room.start();assert.deepEqual(events,[]);
+  room.applyRoom({roster:room.data.roster.slice(0,3)});assert.match(room.data.startHint,/差 5 人/);
   room.applyRoom({roster:preview.roomData('ready').roster,owner:false});await room.start();assert.deepEqual(events,[]);
-  assert.match(source('pages/room/room.wxml'),/<pixel-action[^>]*bindaction="copy"/);
+  assert.match(source('pages/room/room.wxml'),/bindtap="copy"/);
 });
 test('map view labels and drawer distinguish frozen, captured and public venue state',()=>{
   const preview=fixture(),events=[];
@@ -93,7 +97,7 @@ test('map view labels and drawer distinguish frozen, captured and public venue s
   assert.equal(map.data.clock,'04:45');assert.equal(map.data.pauseReasonText,'组织者暂停');
   assert.equal(map.data.circles.length,1);assert.equal(map.data.circles[0].radius,200);
   map.toggleDrawer();assert.equal(map.data.drawer,true);map.closeDrawer();assert.equal(map.data.drawerClosing,true);map.drawerAnimationEnd();assert.equal(map.data.drawer,false);
-  map.onLoad({devPreview:'captured'});map.onShow();assert.equal(map.data.phaseText,'本轮出局');
+  map.onLoad({devPreview:'captured'});map.onShow();assert.equal(map.data.phaseText,'已核验');
   assert.equal(map.data.markers.length,1);assert.equal(map.data.nearbyCat,false);
   assert.match(source('pages/map/map.wxml'),/<scroll-view scroll-y class="drawerBody">/);
   assert.match(source('pages/map/map.wxml'),/class="drawerMask[^\"]*" bindtap="closeDrawer"/);

@@ -31,6 +31,7 @@ test('live reinforcements update the capture target, preserve identity and clock
  for(const [player,role]of Object.entries(originalRoles))assert.equal(expected.roster.find(p=>p.id===player).role,role);
  for(const a of people.slice(0,10)){
   const s=(await call('GET',url,undefined,a.token)).data;assert.deepEqual(common(s),common(expected));
+  assert.deepEqual(s.intel,[]);
   // Every actor is at the same coordinate, within the current rules' exact team sight range.
   assert.deepEqual(s.visiblePositions.map(p=>p.id).sort(),people.slice(0,10).map(p=>p.id).sort());
   for(const p of s.visiblePositions)assert.equal(p.relation==='enemy',s.roster.find(x=>x.id===p.id).role!==s.match.myRole);

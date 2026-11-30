@@ -1,5 +1,106 @@
-<view class="screen settingsScreen" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px"><nav-bar pinned="{{true}}" title="玩法设置" back="{{true}}" />
- <view class="pixelPaper settingsCard"><text class="settingsTitle">鼠队视野共享</text><view class="settingsSwitch"><text>{{mouseTeamVision?'已开启':'已关闭'}}</text><switch checked="{{mouseTeamVision}}" disabled="{{!editable || saving}}" bindchange="toggle" color="#477f60" aria-label="鼠队视野共享" /></view><text class="settingsCopy">开启：任一存活鼠发现120米内的猫，全体存活鼠可看到这只猫的地图标记。</text><text class="settingsCopy">关闭：维持本人附近有猫的预警，不展示猫的精确位置。</text><text class="settingsCopy">仅追逐阶段生效；失去视野或位置超过5秒未更新，猫标记移除。被捕、退出和暂停时不共享。</text><text class="settingsNote">视野由定位距离判断，不检测建筑遮挡。120米为试点参数，尚未验证平衡。</text></view>
- <view class="pixelPaper settingsCard"><text class="settingsTitle">赛后行动轨迹</text><text class="settingsCopy">本轮躲藏与追逐阶段，每2秒最多记录一个有效定位点；暂停、出局、退出和结束后不再记录。</text><text class="settingsCopy">每人可导出本人，房主可在结算后导出全员。轨迹保留7天；断网或定位缺失处留空，不补画路线。本人海报可含速度和时间对齐的近猫距离摘要，只标注本人点。</text></view>
- <text class="settingsNote">{{notice || '正在读取设置…'}}</text><button wx:if="{{editable}}" class="saveSettings" bindtap="save" disabled="{{saving || loading}}" loading="{{saving}}">保存设置</button><button wx:if="{{error}}" class="textButton" bindtap="load">重新读取</button><text wx:if="{{error}}" class="settingsError" role="alert">{{error}}</text>
+<view class="screen settingsScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
+  <nav-bar pinned="{{true}}" title="活动配置" back="{{true}}" appearance="{{themeMode}}" />
+
+  <view class="settingsWrap">
+    <view class="settingsCenter">
+      <view wx:if="{{supplySetup}}" class="sdvPaperCard settingsCard supplySettings">
+        <view class="supplySwitchRow">
+          <view class="supplyEmblem"><map-icon kind="bag" size="26" tone="teal" /></view>
+          <view class="supplySwitchLabel">
+            <text class="supplyTitle">使用道具</text>
+            <view class="supplyState"><text>{{saving?'保存中…':supplySetup.enabled?'已开启':'已关闭'}}</text><text wx:if="{{!saving}}" class="supplyModeLabel">{{supplySetup.enabled?'步行补给':'常规追逐'}}</text></view>
+          </view>
+          <switch class="supplyToggle" checked="{{supplyChecked}}" disabled="{{!canManageSupply || saving || loading || !supplySetup.siteCount}}" color="{{nightMode?'#397c70':'#287464'}}" bindchange="toggleSupply" aria-label="使用道具" />
+        </view>
+        <text class="settingsCopy">追逐时在补给圈内停稳 10 秒可领阵营道具。</text>
+        <block wx:if="{{canManageSupply}}">
+          <text wx:if="{{!supplySetup.siteCount}}" class="settingsNote">先步行登记第一处补给点后即可开启。</text>
+          <button wx:if="{{supplySetup.siteCount}}" class="siteDisclosure" bindtap="toggleSites" aria-expanded="{{sitesOpen}}">
+            <map-icon kind="pin" size="16" tone="teal" /><text>补给点（{{supplySetup.siteCount}}）</text>
+            <map-icon kind="{{sitesOpen?'chevronUp':'chevronDown'}}" size="14" tone="muted" />
+          </button>
+          <view wx:if="{{!supplySetup.siteCount || sitesOpen}}" class="sitePanel">
+            <map wx:if="{{supplyCircles.length}}" class="supplySurveyMap" latitude="{{supplyCenter.lat}}" longitude="{{supplyCenter.lng}}" include-points="{{supplyCircles}}" circles="{{supplyCircles}}" scale="16" />
+            <view wx:for="{{supplySetup.sites}}" wx:key="id" class="siteRow">
+              <text class="settingsCopy">步行点 {{index+1}}</text>
+              <button class="sdvBtn sdvBtnPaper sdvBtnSm" data-action="remove" data-site-id="{{item.id}}" bindtap="changeSupply" disabled="{{saving||loading}}" aria-label="移除步行点 {{index+1}}"><map-icon kind="trash" size="14" tone="danger" /><text>移除</text></button>
+            </view>
+            <button class="sdvBtn sdvBtnPaper sdvBtnSm siteAdd" data-action="addHere" bindtap="changeSupply" disabled="{{saving||loading||supplySetup.siteCount>=8}}"><map-icon kind="pin" size="16" tone="teal" /><text>{{supplySetup.siteCount>=8?'已登记 8 处':supplySetup.siteCount?'登记当前步行点':'登记第一处补给点'}}</text></button>
+          </view>
+          <text wx:if="{{supplyMessage}}" class="supplyFeedback" aria-live="polite">{{supplyMessage}}</text>
+        </block>
+        <text wx:else class="settingsNote">{{supplyLocked?'本局道具设置已锁定':'仅房主可更改此项'}}</text>
+      </view>
+      <view wx:if="{{error}}" class="settingsErrorBox" role="alert"><text class="sdvError settingsError">{{error}}</text><button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="load" disabled="{{loading||saving}}">重新读取</button></view>
+      <view wx:if="{{vision}}" class="sdvWoodCard settingsCard">
+        <view class="settingsCardHead">
+          <view class="sdvIconTitle">
+            <map-icon kind="eye" size="18" tone="leaf" />
+            <text>规则摘要</text>
+          </view>
+          <text class="sdvBadge {{vision.teamShare?'sdvBadgeGreen':'sdvBadgeGray'}}">{{vision.teamShare?'同队共享':'按距离'}}</text>
+        </view>
+        <view class="settingRuleRow">
+          <map-icon kind="eye" size="14" tone="leaf" />
+          <text class="settingsCopy">猫 {{vision.catM}}m / 鼠 {{vision.mouseM}}m {{vision.teamShare?'同队共享':'按距离'}}</text>
+        </view>
+        <view class="settingRuleRow">
+          <map-icon kind="clock" size="14" tone="amber" />
+          <text class="settingsCopy">{{hidingSeconds}}s躲藏 · 6分追逐 · 线索 > {{vision.clueBufferM}}m</text>
+        </view>
+        <view class="settingRuleRow">
+          <map-icon kind="route" size="14" tone="leaf" />
+          <text class="settingsCopy">每2s记录GPS · 保留7天</text>
+        </view>
+      </view>
+      <view wx:elif="{{loaded}}" class="sdvWoodCard settingsCard">
+        <view class="settingsCardHead">
+          <view class="sdvIconTitle">
+            <map-icon kind="eye" size="18" tone="leaf" />
+            <text>鼠队视野</text>
+          </view>
+          <text class="sdvBadge {{mouseTeamVision?'sdvBadgeGreen':'sdvBadgeGray'}}">{{mouseTeamVision?'共享':'独立'}}</text>
+        </view>
+
+        <view class="settingsSwitch">
+          <view class="switchLabelBox">
+            <text class="switchMain">{{mouseTeamVision?'120m 共享视野':'仅近距预警'}}</text>
+            <text wx:if="{{!editable}}" class="switchSub">仅组织者开局前可改</text>
+          </view>
+          <switch checked="{{mouseTeamVision}}" disabled="{{!editable || saving}}" bindchange="toggle" color="#4a943b" aria-label="鼠队视野共享" />
+        </view>
+
+        <text class="settingsCopy">开启：120m内猫位置全组共享（5s移除）</text>
+        <text class="settingsCopy">关闭：仅周边提醒，不显精确坐标</text>
+      </view>
+
+      <view wx:if="{{!vision}}" class="sdvPaperCard settingsCard">
+        <view class="sdvIconTitle">
+          <map-icon kind="route" size="18" tone="leaf" />
+          <text>轨迹记录</text>
+        </view>
+        <view class="settingRuleRow">
+          <map-icon kind="clock" size="14" tone="leaf" />
+          <text class="settingsCopy">每2s记录有效GPS · 保留7天</text>
+        </view>
+        <view class="settingRuleRow">
+          <map-icon kind="download" size="14" tone="leaf" />
+          <text class="settingsCopy">个人导本人 · 组织者导全员</text>
+        </view>
+      </view>
+
+      <text wx:if="{{notice}}" class="sdvNotice settingsBanner">{{notice}}</text>
+    </view>
+    <view class="meadowFooterStage meadowBleed14">
+      <image class="fenceMascot" src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" aria-hidden="true" />
+      <image class="sdvMeadowFooter" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
+    </view>
+  </view>
+
+  <view wx:if="{{editable}}" class="sdvStickyBar">
+    <button class="sdvBtn sdvBtnGreen" hover-class="sdvPressed" bindtap="save" disabled="{{saving || loading}}" loading="{{saving}}">
+      <map-icon kind="check" size="16" tone="light" />
+      <text>保存</text>
+    </button>
+  </view>
 </view>

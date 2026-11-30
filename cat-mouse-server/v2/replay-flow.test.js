@@ -29,7 +29,7 @@ test('terminal round clears all readiness; new locations alone cannot restart or
  try{await store.init();const service=new Service(store,{localTest:true,now:()=>now}),ids=[crypto.randomUUID(),crypto.randomUUID()];
   const room=await service.create(ids[0],{total:2,nickname:'host',venue:{lat:32,lng:118,radiusM:200,confirmed:true}});await service.join(room.roomId,ids[1],'player');
   const loc=async id=>service.location(room.roomId,id,{lat:32,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});
-  for(const id of ids){await loc(id);await service.ready(room.roomId,id,true);}const started=await service.start(room.roomId,ids[0]);now+=30000;for(const id of ids)await loc(id);
+  for(const id of ids){await loc(id);await service.ready(room.roomId,id,true);}const started=await service.start(room.roomId,ids[0]);for(let step=0;step<2;step++){now+=30000;for(const id of ids)await loc(id);}
   const view=await service.read(room.roomId,ids[0]),cat=view.roster.find(p=>p.role==='cat').id,mouse=view.roster.find(p=>p.role==='mouse').id;
   const proof=await service.token(room.roomId,mouse);await service.capture(room.roomId,cat,{commandId:crypto.randomUUID(),matchId:started.match.id,token:proof.token});
   const ended=await service.read(room.roomId,ids[0]);assert.ok(ended.roster.every(p=>p.ready===false),'previous readiness must not carry into another round');assert.equal(service.positions.size,0);

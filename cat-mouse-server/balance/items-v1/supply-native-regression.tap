@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: room credentials, roster, site consent, scoped receipts and venue revisions guard field setup
+ok 1 - room credentials, roster, site consent, scoped receipts and venue revisions guard field setup
+  ---
+  duration_ms: 385.1026
+  type: 'test'
+  ...
+# Subtest: four authenticated clients earn independently, privately consume tiers and still confirm a QR capture
+ok 2 - four authenticated clients earn independently, privately consume tiers and still confirm a QR capture
+  ---
+  duration_ms: 1148.5795
+  type: 'test'
+  ...
+# Subtest: rollback, disk restart, paused time, deadline and replay isolate durable and provisional state
+ok 3 - rollback, disk restart, paused time, deadline and replay isolate durable and provisional state
+  ---
+  duration_ms: 1000.1006
+  type: 'test'
+  ...
+# Subtest: reinforcement, lost GPS and delayed use commands cannot transfer or consume a later award
+ok 4 - reinforcement, lost GPS and delayed use commands cannot transfer or consume a later award
+  ---
+  duration_ms: 505.8011
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3296.9822

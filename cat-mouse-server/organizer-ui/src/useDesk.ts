@@ -18,7 +18,7 @@ export function useDesk(){
  function accept(state:Room,run:number){
    if(run!==epoch||state.id!==current.value||unmounted)return;
    if(room.value&&room.value.at>state.at)return;
-   if(room.value?.matchId!==state.matchId)pick('');
+   if(room.value?.matchId!==state.matchId||room.value?.mapScope!==state.mapScope)pick('');
    if(selected.value&&!state.members.some(p=>p.id===selected.value))pick('');
    room.value=state;lastMessage=Date.now();offset=state.at-lastMessage;
    status.value=ws?.readyState===WebSocket.OPEN?'实时':'同步中';

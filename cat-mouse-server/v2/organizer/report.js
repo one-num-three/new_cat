@@ -11,11 +11,13 @@ function ledgerRow(row, names) {
   switch (row.kind) {
     case 'START': return { ...result, rule: p.rule || null };
     case 'BROADCAST': return {...result,text:p.text};
+    case 'EXTEND': return {...result,minutes:p.minutes};
+    case 'BECOME_REFEREE': return {...result,member:who(p.playerId)};
     case 'SOS': case 'SOS_RESOLVED': return {...result,member:who(p.playerId)};
     case 'CAPTURE': return { ...result, cat: who(p.catId), mouse: who(p.mouseId), points: p.points ?? 1, revision: p.revision || 1 };
     case 'RULE_CHANGE':
     case 'RULING': {
-      if(row.kind==='RULING' && p.action) return {...result,kind:'ROLE_CHANGE',action:p.action,member:who(p.playerId),team:p.role,status:p.status};
+      if(row.kind==='RULING' && p.action) return {...result,kind:'ROLE_CHANGE',action:p.action,member:who(p.playerId),team:p.role,status:p.status,...(p.actor?{actorId:p.actor,by:who(p.actor)}:{})};
       const staff = { actorId: p.actor, operator: p.operator || who(p.actor), role: p.role, reason: p.reason };
       return row.kind === 'RULE_CHANGE' ? { ...result, ...staff, before:p.before, after:p.after }
         : { ...result, ...staff, team:p.team, delta:p.delta, ...(p.playerId?{playerId:p.playerId,member:who(p.playerId)}:{}) };

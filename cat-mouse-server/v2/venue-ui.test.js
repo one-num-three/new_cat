@@ -26,7 +26,7 @@ function pageFixture(name,overrides={}) {
   const api=new Proxy({config:{mode:'local'}},{get:(target,key)=>key in target?target[key]:forbidden('api.'+String(key))});
   vm.runInNewContext(read('pages/'+name+'/'+name+'.js'),{
     Page:value=>page=value,wx,Date,Math,Number,Error,Promise,JSON,encodeURIComponent,
-    require:p=>p.includes('location-scenarios')?require('../../utils/location-scenarios'):p.includes('room-live')?require('../../utils/room-live'):p.includes('venue-boundary')?require('../../utils/venue-boundary'):p.includes('venue-catalog')?require('../../utils/venue-catalog'):p.includes('venue-resources')?{ready:()=>true,ensure:()=>Promise.resolve()}:p.includes('map-markers')?require('../../utils/map-markers'):p.includes('capture-flow')?require('../../utils/capture-flow'):p.includes('qr-protocol')?require('../../utils/qr-protocol'):p.includes('capture-proof')?require('../../utils/capture-proof'):p.includes('presentation')?presentation:p.includes('location-v2')?(overrides.loc||new Proxy({},{get:(_,key)=>forbidden('location.'+String(key))})):p.includes('snapshot-v2')?{...require('../../utils/snapshot-v2'),shouldApply:()=>true}:p.includes('dev-preview')?(overrides.preview||{}):api,
+    require:p=>p.endsWith('/native-map-camera')?require('../../utils/native-map-camera'):p.endsWith('/vision-fog')?require('../../utils/vision-fog'):p.includes('location-scenarios')?require('../../utils/location-scenarios'):p.includes('room-live')?require('../../utils/room-live'):p.includes('venue-boundary')?require('../../utils/venue-boundary'):p.includes('venue-catalog')?require('../../utils/venue-catalog'):p.includes('venue-resources')?{ready:()=>true,ensure:()=>Promise.resolve()}:p.includes('map-markers')?require('../../utils/map-markers'):p.includes('capture-flow')?require('../../utils/capture-flow'):p.includes('qr-protocol')?require('../../utils/qr-protocol'):p.includes('capture-proof')?require('../../utils/capture-proof'):p.includes('presentation')?presentation:p.includes('location-v2')?(overrides.loc||new Proxy({},{get:(_,key)=>forbidden('location.'+String(key))})):p.includes('snapshot-v2')?{...require('../../utils/snapshot-v2'),shouldApply:()=>true}:p.includes('dev-preview')?(overrides.preview||{}):api,
     setTimeout:forbidden('setTimeout'),setInterval:forbidden('setInterval'),
     clearTimeout:forbidden('clearTimeout'),clearInterval:forbidden('clearInterval')
   });
@@ -100,6 +100,18 @@ test('map display toggle changes only artMode and never restarts server or locat
   assert.equal(f.page.locationRunning,true);assert.equal(f.page.pollTimer,31);assert.equal(f.page.clockTimer,32);assert.equal(f.page.socket,socket);assert.deepEqual(f.effects,[]);
 });
 
+test('WeChat rebinding the same image after a GPS fix preserves a panned and zoomed artwork scene',()=>{
+ const f=componentFixture({autoTour:false,osmReference:true});f.ready();const c=f.instance;
+ c.zoomIn();c.onTouchStart({touches:[{clientX:165,clientY:180}]});
+ c.onTouchMove({touches:[{clientX:100,clientY:195}]});c.onTouchEnd({touches:[]});
+ const previous=plain(c._camera),serial=c._imageSerial;
+ c.data.geoData={vision:{radiusM:200,centers:[{lat:32.0719,lng:118.79328}]},points:[],regions:[]};
+ f.definition.observers['imageId,src'].call(c,c.data.imageId,c.data.src);
+ c._overlays();assert.equal(c._imageSerial,serial);assert.deepEqual(plain(c._camera),previous);
+ assert.match(decodeURIComponent(c.data.visionMask),/<path fill="black" d="M/);
+ c.data.geoData={points:[],regions:[]};c._overlays();assert.equal(c.data.visionMask,'');
+});
+
 test('map defaults to the approved image without inventing uncalibrated positions',()=>{
  const f=pageFixture('map');f.page.devPreview=true;f.page.data.devPreview=true;f.page.toggleMapMode();
  assert.equal(f.page.data.artMode,false);assert.deepEqual(f.effects,[]);
@@ -119,7 +131,9 @@ test('actual developer map cases use the approved illustration without timers, s
     f.page.onLoad({devPreview:item.id});f.page.onShow();
     assert.equal(f.page.data.devPreview,true,item.id);assert.equal(f.page.data.artMode,true,item.id);
     assert.equal(f.page.data.parkArt,asset,item.id);const before=plain(f.page.data);
-    f.page.toggleMapMode();assert.equal(f.page.data.artMode,false);assert.deepEqual({...plain(f.page.data),artMode:true},before,item.id);
+    f.page.toggleMapMode();assert.equal(f.page.data.artMode,false);assert.deepEqual({...plain(f.page.data),nativePolygons:before.nativePolygons,artMode:true},before,item.id);
+    const fog=require('../../utils/vision-fog'),vision=before.geoData?.vision;
+    assert.deepEqual(plain(f.page.data.nativePolygons),plain([...fog.nativeFog(vision),...fog.nativePixels(vision,fog.nativeWindow(before)),...(before.venuePolygons||[])]),item.id);
     assert.equal(f.page.locationRunning,undefined,item.id);assert.deepEqual(f.effects,[],item.id);
   }
 });
