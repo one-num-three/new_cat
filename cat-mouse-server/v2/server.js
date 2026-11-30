@@ -9,15 +9,18 @@ const maps=require('./map-catalog'),qr=require('../shared/qr-protocol');
 const tracks=require('./tracks');
 const steps=require('./organizer/steps');
 const {startMotion}=require('./organizer/simulated-motion');
+const operatorPassword=require('./organizer/operator-password');
 async function createServer(options = {}) {
   const env = options.env || process.env;
   if (env.NODE_ENV === 'production' && !env.DATABASE_URL) throw new Error('DATABASE_URL_REQUIRED');
   const localTest = env.NODE_ENV === 'test' && env.ENABLE_LOCAL_TEST_IDENTITIES === 'true';
   if (localTest && env.HOST && !['127.0.0.1','localhost','::1'].includes(env.HOST)) throw new Error('LOCAL_TEST_MUST_BIND_LOOPBACK');
-  const store = new Store({ url: env.DATABASE_URL, dataDir: env.DATA_DIR || './data' }); await store.init();
   const operatorIds=(env.ORGANIZER_OPERATOR_IDS || '').split(',').map(id=>id.trim().toLowerCase()).filter(Boolean);
   if(operatorIds.some(id=>!isUuid(id)))throw Error('INVALID_OPERATOR_IDS');
-  const service = new Service(store, { localTest, now: options.now, operatorIds }); await service.recover();await tracks.purge(store,service.now());await store.purgeExpired(service.now());
+  const passwordOperator=operatorPassword.readConfig(env,operatorIds);
+  const store = new Store({ url: env.DATABASE_URL, dataDir: env.DATA_DIR || './data' }); await store.init();
+  await operatorPassword.dropRetired(store,passwordOperator);
+  const service = new Service(store, { localTest, now: options.now, operatorIds,passwordOperatorId:passwordOperator?.actorId }); await service.recover();await tracks.purge(store,service.now());await store.purgeExpired(service.now());
   const app = express(); app.disable('x-powered-by'); app.set('trust proxy', 'loopback, linklocal, uniquelocal'); app.use(express.json({ limit: '16kb' }));
   app.use((err, _req, res, next) => { if (!err) return next(); const tooLarge = err.type === 'entity.too.large' || err.status === 413; res.status(tooLarge ? 413 : 400).json({ error: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON' }); });
   app.use((req,res,next)=>{req.requestId=crypto.randomUUID();res.set('X-Request-Id',req.requestId);if(req.path.startsWith('/api/')){res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');}const started=Date.now();res.on('finish',()=>{if(env.NODE_ENV==='test' || res.statusCode<400 && (req.method==='GET' || req.path.endsWith('/location')))return;console.log(JSON.stringify({requestId:req.requestId,method:req.method,path:req.path,status:res.statusCode,elapsedMs:Date.now()-started}));});next();});
@@ -29,9 +32,10 @@ async function createServer(options = {}) {
   app.get('/api/v2/maps',(_,res)=>res.json(maps.list()));
   const route = fn => async (req, res) => { try { res.json(await fn(req, res)); } catch (e) { const raw = e.code || e.message || 'INTERNAL',code=/^[A-Z0-9_]+$/.test(raw)?raw:'INTERNAL'; if(code==='INTERNAL'&&env.NODE_ENV!=='test')console.error(JSON.stringify({requestId:req.requestId,error:e?.code||e?.name||'Error',message:String(e?.message||'').slice(0,160)})); res.status(code === 'UNAUTHENTICATED' ? 401 : code === 'FORBIDDEN' || code === 'NOT_MEMBER' ? 403 : code === 'RATE_LIMITED' ? 429 : code === 'INTERNAL' ? 500 : 400).json({ error: code }); } };
   const auth = async req => { const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1]; const id = await store.session(token); if (!id) { const e = new Error('UNAUTHENTICATED'); e.code = 'UNAUTHENTICATED'; throw e; } service.touch(id); return id; };
-  app.get('/api/v2/organizer/entry', (_req,res) => res.json({rehearsal:!!(localTest && options.rehearsal)}));
-  if (localTest && options.rehearsal) options.rehearsal(app,route);
-  const workspaceStreams=require('./organizer/routes').register({app,store,service,auth,route,rateLimit,simulation:localTest?options.simulation:null});
+  const rehearsal=!!(localTest && options.rehearsal);
+  const directEntry=rehearsal?options.rehearsal(app,route)?.directEntry:null;
+  app.get('/api/v2/organizer/entry', (_req,res) => res.json({rehearsal,...(directEntry?{directEntry:true}:{}),...(passwordOperator?{passwordEntry:true}:{})}));
+  const workspaceStreams=require('./organizer/routes').register({app,store,service,auth,route,rateLimit,directEntry,passwordOperator,production:env.NODE_ENV==='production',simulation:localTest?options.simulation:null});
   app.post('/api/v2/session/test', route(async req => { if (!localTest) throw new Error('FORBIDDEN'); return store.createSession(); }));
   app.post('/api/v2/session/wechat', route(async req => {
     rateLimit('wx:' + (req.ip || 'unknown'), 120, 60000);

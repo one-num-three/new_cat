@@ -3,8 +3,10 @@ import {computed,reactive,ref,watch} from 'vue';
 import FieldMap from './FieldMap.vue';
 import {useDesk,reason} from './useDesk';
 import {api,ApiError,phases,qualityNames,age,memberState,team,time,type Capture,type Member} from './types';
-const {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,serverClock,loading,pick,choose,login,enterDemo,logout,refresh,pullDetail,directory}=useDesk();
+const {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,directEntry,passwordEntry,entryError,serverClock,loading,pick,choose,login,loginPassword,enterDemo,logout,refresh,pullDetail,directory}=useDesk();
 const map=ref<InstanceType<typeof FieldMap>>(),panel=ref(''),query=ref(''),filter=ref('all'),code=ref(''),note=ref(''),message=ref(''),busy=ref(false),scoreDelta=ref(0);
+const password=ref(''),usingPair=ref(false),loginError=ref('');
+const usingPassword=computed(()=>passwordEntry.value&&!directEntry.value&&!usingPair.value);
 const rows=ref<{seq:number;at:number;kind:string;text?:string;minutes?:number;member?:string;cat?:string;mouse?:string;reason?:string;delta?:number}[]>([]);
 let command='',stamp=0,requestRun=0,submittedNote:string|null=null;
 const addingIn=reactive(new Set<string>());
@@ -69,7 +71,23 @@ const eventName=(e:typeof rows.value[number])=>({EXTEND:'追逐加时 '+e.minute
 watch(()=>room.value?.seq,()=>{if(panel.value==='events')void events();});
 watch(current,()=>{requestRun++;rows.value=[];panel.value='';note.value='';message.value='';scoreDelta.value=0;busy.value=false;});
 watch(()=>room.value?.matchId,()=>{scoreDelta.value=0;submittedNote=null;message.value='';});
-async function landing(demoMode=false){if(busy.value)return;busy.value=true;try{if(demoMode)await enterDemo();else await login(code.value.trim().replace(/\s/g,'').toUpperCase());code.value='';}catch(e){feedback.value=reason(e);}finally{busy.value=false;}}
+function clearLogin(){password.value='';code.value='';loginError.value='';feedback.value='';}
+function switchLogin(){clearLogin();usingPair.value=!usingPair.value;}
+watch(signed,()=>{clearLogin();usingPair.value=false;});
+async function landing(demoMode=false){
+ if(busy.value)return;
+ const withPassword=usingPassword.value&&!demoMode;
+ busy.value=true;loginError.value='';feedback.value='';
+ try{
+   if(demoMode)await enterDemo();
+   else if(withPassword){
+     const request=loginPassword(password.value);
+     password.value='';
+     await request;
+   }else{await login(code.value.trim().replace(/\s/g,'').toUpperCase());code.value='';}
+ }catch(e){loginError.value=withPassword&&e instanceof Error?e.message:reason(e);}
+ finally{busy.value=false;}
+}
 function scoring(n:number){scoreDelta.value=n;note.value='';submittedNote=null;command=crypto.randomUUID();stamp=room.value!.seq;}
 async function commitScore(){
  const s=room.value,p=person.value,n=scoreDelta.value;if(!s||!p||!n||busy.value||!note.value.trim())return;
@@ -99,9 +117,20 @@ let feedbackTimer:ReturnType<typeof setTimeout>;
 watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=>{feedback.value='';},5500);});
 </script>
 <template>
- <main v-if="!signed" class="landing"><section class="entry"><div class="wordmark"><span class="brand-dot">猫</span>猫鼠行动</div><h1>现场主持台</h1><p>输入小程序里的工作台配对码，进入你的房间地图。</p>
-  <form @submit.prevent="landing()"><label for="pair">一次性配对码</label><input id="pair" v-model="code" required maxlength="14" autocomplete="off" placeholder="XXXX XXXX XXXX"><button class="primary" :disabled="busy||loading">进入工作台</button></form>
-  <button v-if="demo" class="demo-link" :disabled="busy" @click="landing(true)">进入本机演练地图 ↗</button><p role="status">{{feedback}}</p></section></main>
+ <main v-if="!signed" class="landing"><section class="entry"><div class="wordmark"><span class="brand-dot">猫</span>猫鼠行动</div><h1>{{directEntry?'演练主持地图':usingPassword?'活动运营工作台':'现场主持台'}}</h1>
+  <p v-if="loading" role="status">{{directEntry?'正在进入演练地图…':'正在连接工作台…'}}</p>
+  <template v-else-if="entryError"><p role="alert">{{entryError}}</p><button class="primary" @click="directory">重试连接</button></template>
+  <button v-else-if="directEntry" class="primary" @click="directory">进入演练地图</button>
+  <template v-else><p>{{usingPassword?'输入运营密码，可查看和管理全部活动房间。':'输入小程序里的工作台配对码，进入你的房间地图。'}}</p>
+   <form @submit.prevent="landing()">
+    <template v-if="usingPassword"><label for="password">运营密码</label><input id="password" v-model="password" type="password" autocomplete="current-password" required></template>
+    <template v-else><label for="pair">一次性配对码</label><input id="pair" v-model="code" required maxlength="14" autocomplete="off" placeholder="XXXX XXXX XXXX"></template>
+    <button class="primary" :disabled="busy">{{busy?'正在登录…':'进入工作台'}}</button>
+   </form>
+   <button v-if="passwordEntry" class="demo-link" :disabled="busy" @click="switchLogin">{{usingPassword?'使用配对码':'使用运营密码'}}</button>
+   <button v-if="demo" class="demo-link" :disabled="busy" @click="landing(true)">进入本机演练地图 ↗</button>
+   <p v-if="loginError" role="alert">{{loginError}}</p><p v-else-if="feedback" role="status">{{feedback}}</p>
+  </template></section></main>
  <main v-else class="workspace" @keydown.esc="dismiss">
   <FieldMap v-if="room" ref="map" :room="room" :selected="selected" :detail="detail" :focus-event="focusEvent" @pick="selectPlayer" @clear="dismiss"/>
   <div v-else class="map-empty">{{rooms.length?'正在读取场地…':'暂无可管理的房间'}}</div>

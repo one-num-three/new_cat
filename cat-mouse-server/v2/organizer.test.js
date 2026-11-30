@@ -464,3 +464,109 @@ test('idle lobby bots wake from organizer and player views, and native PostgreSQ
     assert.ok(other.fresh(result.playerId,roomId),'standby took over after primary released its lock');
   }finally{await standby.close();}
 });
+
+test('a clean browser directly opens the two-room rehearsal with an isolated, renewable host cookie',async t=>{
+  const listener=require('node:net').createServer();
+  await new Promise((resolve,reject)=>listener.once('error',reject).listen(0,'127.0.0.1',resolve));
+  const port=listener.address().port;
+  await new Promise(resolve=>listener.close(resolve));
+  const {createExercise}=require('./organizer/map-rehearsal.cjs');
+  const ex=await createExercise({port,counts:[4,4],autoCapture:false});
+  t.after(()=>ex.close());
+  const origin=ex.origin, room=ex.rooms[0].id;
+  const startUrl=origin+root+'rehearsal-session';
+  const headers={'Content-Type':'application/json','X-Organizer-Request':'1',Origin:origin};
+  const post=(h=headers,body={})=>fetch(startUrl,{method:'POST',headers:h,body:JSON.stringify(body)});
+  assert.deepEqual(await (await fetch(origin+root+'entry')).json(),{rehearsal:true,directEntry:true});
+  assert.equal((await fetch(origin+root+'workspace')).status,401);
+  for(const bad of [{...headers,Origin:'https://example.test'},{...headers,Origin:''},{...headers,'X-Organizer-Request':'0'},{...headers,'Content-Type':'text/plain'}]){
+    const response=await post(bad);
+    assert.equal(response.status,403);assert.equal(response.headers.get('set-cookie'),null);
+  }
+  const wrongHost=await new Promise((resolve,reject)=>{
+    const req=require('node:http').request(startUrl,{method:'POST',headers:{...headers,Host:'elsewhere.invalid'}},res=>{
+      res.resume();resolve(res.statusCode);
+    });req.on('error',reject);req.end('{}');
+  });
+  assert.equal(wrongHost,403);
+  assert.equal((await post(headers,{room:ex.rooms[1].id,role:'operator'})).status,400);
+  const paired=(await ex.call('/api/v2/rooms/'+room+'/organizer/pair','POST',{},ex.host)).data;
+  const cookies=await Promise.all(Array.from({length:3},async()=>{
+    const response=await post();
+    assert.equal(response.status,200);
+    const body=await response.json();
+    assert.deepEqual(Object.keys(body).sort(),['expiresAt','role']);
+    assert.equal(body.role,'host');
+    assert.ok(body.expiresAt>Date.now()+7*3600000&&body.expiresAt<=Date.now()+8*3600000);
+    const cookie=response.headers.get('set-cookie');
+    assert.match(cookie,/^catmouse_desk=[\w-]{43}; HttpOnly; SameSite=Strict; Max-Age=\d+$/);
+    return cookie.split(';')[0];
+  }));
+  assert.equal(new Set(cookies).size,3);
+  const reused=await post({...headers,Cookie:cookies[0]});
+  assert.equal(reused.status,200);assert.equal(reused.headers.get('set-cookie'),null);
+  const refereePair=(await ex.call('/api/v2/rooms/'+room+'/organizer/pair','POST',{},ex.official)).data;
+  const referee=await ex.call(root+'login','POST',{code:refereePair.code});
+  const blocked=await post({...headers,Cookie:referee.cookie});
+  assert.equal(blocked.status,403);assert.equal(blocked.headers.get('set-cookie'),null);
+  assert.equal((await ex.call(root+'state','GET',undefined,null,referee.cookie)).data.role,'referee');
+  for(const cookie of cookies){
+    const state=(await ex.call(root+'workspace','GET',undefined,null,cookie)).data;
+    assert.equal(state.paired,room);
+    assert.deepEqual(state.rooms.map(r=>r.id).sort(),ex.rooms.map(r=>r.id).sort());
+  }
+  assert.equal((await ex.call(root+'login','POST',{code:paired.code})).data.role,'host');
+  const ws=new WebSocket(origin.replace('http:','ws:')+root+'live?room='+room,{headers:{Cookie:cookies[0],Origin:origin}});
+  try{
+    const frame=await new Promise((resolve,reject)=>{
+      const limit=setTimeout(()=>reject(Error('missing direct-entry ROOM frame')),6000);
+      ws.once('error',e=>{clearTimeout(limit);reject(e);});
+      ws.once('message',data=>{clearTimeout(limit);resolve(JSON.parse(data));});
+    });
+    assert.equal(frame.type,'ROOM');assert.equal(frame.room.id,room);
+    const expired=new Promise((resolve,reject)=>{
+      const limit=setTimeout(()=>reject(Error('expired WebSocket remained open')),6000);
+      ws.once('close',code=>{clearTimeout(limit);resolve(code);});
+    });
+    await ex.ctx.store.query('UPDATE organizer_access SET expires_at=0 WHERE digest=$1',[require('./store').hash(cookies[0].split('=')[1])]);
+    assert.equal(await expired,1008);
+  }finally{ws.terminate();}
+  assert.equal((await fetch(origin+root+'workspace',{headers:{Cookie:cookies[0]}})).status,401);
+  const renewed=await post({...headers,Cookie:cookies[0]});
+  assert.equal(renewed.status,200);assert.ok(renewed.headers.get('set-cookie'));
+  await ex.ctx.store.query('UPDATE rooms SET owner_id=$2 WHERE id=$1',[room,ex.official.id]);
+  try{
+    const noOwner=await post();
+    assert.equal(noOwner.status,403);assert.equal(noOwner.headers.get('set-cookie'),null);
+  }finally{await ex.ctx.store.query('UPDATE rooms SET owner_id=$2 WHERE id=$1',[room,ex.host.id]);}
+  const parentExpiry=Date.now()+60000;
+  await ex.ctx.store.query('UPDATE sessions SET expires_at=$2 WHERE user_id=$1',[ex.host.id,parentExpiry]);
+  assert.equal((await (await post()).json()).expiresAt,parentExpiry);
+  await ex.ctx.store.deleteSession(ex.host.token);
+  const revoked=await post();
+  assert.equal(revoked.status,400);assert.equal(revoked.headers.get('set-cookie'),null);
+  assert.equal((await fetch(origin+root+'workspace',{headers:{Cookie:cookies[1]}})).status,401);
+  let status=revoked.status;
+  for(let n=0;n<31&&status!==429;n++)status=(await post()).status;
+  assert.equal(status,429);
+});
+
+test('ordinary server and legacy rehearsal omit direct entry',async()=>{
+  const database=process.env.ORGANIZER_TEST_DATABASE_URL;
+  const configurations=[
+    {env:{NODE_ENV:database?'production':'development',DATABASE_URL:database,DATA_DIR:'memory://',ENABLE_LOCAL_TEST_IDENTITIES:'true'},
+      rehearsal(){throw Error('production invoked rehearsal hook');},flag:false},
+    {env:{NODE_ENV:'test',HOST:'127.0.0.1',ENABLE_LOCAL_TEST_IDENTITIES:'true',DATA_DIR:'memory://'},rehearsal(){},flag:true}
+  ];
+  for(const {env,rehearsal,flag} of configurations){
+    const ctx=await createServer({env,rehearsal});
+    try{
+      await new Promise((resolve,reject)=>ctx.server.once('error',reject).listen(0,'127.0.0.1',resolve));
+      const origin='http://127.0.0.1:'+ctx.server.address().port;
+      assert.deepEqual(await (await fetch(origin+root+'entry')).json(),{rehearsal:flag});
+      const res=await fetch(origin+root+'rehearsal-session',{method:'POST',headers:{'Content-Type':'application/json','X-Organizer-Request':'1',Origin:origin},body:'{}'});
+      assert.equal(res.status,404);assert.equal(res.headers.get('set-cookie'),null);
+      assert.equal((await fetch(origin+root+'workspace')).status,401);
+    }finally{await ctx.close();}
+  }
+});
