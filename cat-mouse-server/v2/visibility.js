@@ -29,32 +29,24 @@ function containsClue(clue,position){
  return distance(position,{lat:clue.cellLat,lng:clue.cellLng})<=clue.radiusM;
 }
 
-function rangeSight(match, viewer, positions, now, vision) {
- const sight={exact:[],intel:[],nearby:false};
- const origin=positions.get(viewer.id),isCat=viewer.role==='cat';
- if(viewer.status!=='active'||!['HIDING','CHASING'].includes(match.phase)||(isCat&&match.phase==='HIDING')||(!origin&&!vision.teamShare))return sight;
- const range=isCat?vision.catM:vision.mouseM;
- const active=match.participants.filter(p=>p.status==='active');
- const team=active.filter(p=>p.role===viewer.role).map(p=>positions.get(p.id));
- const observers=vision.teamShare?team.filter(Boolean):[];
- const clues=isCat?new Map((match.intel||[]).map(clue=>[clue.id,clue])):null;
- const canShowClue=isCat&&team.every(Boolean);
- for(const p of active){
-  if(p.role===viewer.role||masked(match,p.id,now))continue;
-  const pos=positions.get(p.id);if(!pos)continue;
-  const nearby=!!origin&&distance(origin,pos)<=range;
-  if(nearby||observers.some(observer=>distance(observer,pos)<=range)){
-   if(!isCat&&nearby)sight.nearby=true;
-   sight.exact.push({id:p.id,role:p.role,relation:'enemy',visibility:vision.teamShare?'team':'local',lat:pos.lat,lng:pos.lng});
-   continue;
+ function rangeSight(match, viewer, positions, now, vision) {
+  const sight={exact:[],intel:[],nearby:false};
+  const origin=positions.get(viewer.id),isCat=viewer.role==='cat';
+  const share=isCat?(vision.catTeamShare??!!vision.teamShare):(vision.mouseTeamShare??!!vision.teamShare);
+  if(viewer.status!=='active'||!['HIDING','CHASING'].includes(match.phase)||(isCat&&match.phase==='HIDING')||(!origin&&!share))return sight;
+  const range=isCat?vision.catM:vision.mouseM;
+  const active=match.participants.filter(p=>p.status==='active');
+  const team=active.filter(p=>p.role===viewer.role).map(p=>positions.get(p.id));
+  const observers=share?team.filter(Boolean):[];
+  for(const p of active){
+   if(p.role===viewer.role||masked(match,p.id,now))continue;
+   const pos=positions.get(p.id);if(!pos)continue;
+   const nearby=!!origin&&distance(origin,pos)<=range;
+   if(nearby||observers.some(observer=>distance(observer,pos)<=range)){
+    if(!isCat&&nearby)sight.nearby=true;
+    sight.exact.push({id:p.id,role:p.role,relation:'enemy',visibility:share?'team':'local',lat:pos.lat,lng:pos.lng});
+   }
   }
-  if(!canShowClue||team.some(cat=>distance(cat,pos)<=vision.clueBufferM))continue;
-  const clue=clues.get(p.id);
-  if(clue&&clue.expiresAt>now&&containsClue(clue,pos)){
-   const {cellLat,cellLng,radiusM,expiresAt}=clue;
-   sight.intel.push({cellLat,cellLng,radiusM,expiresAt});
-  }
+  return sight;
  }
- return sight;
-}
 module.exports={mouseSight,RANGE_M,makeClue,containsClue,rangeSight};

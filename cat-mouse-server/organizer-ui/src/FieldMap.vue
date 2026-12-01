@@ -8,7 +8,7 @@ import {team,memberState,qualityNames,time,type Room,type Detail,type Place,type
 import catMarker from './assets/cat-marker.png';
 import mouseMarker from './assets/mouse-marker.png';
 import lobbyMarker from './assets/lobby-marker.png';
-const props=defineProps<{room:Room;selected:string;detail:Detail|null;focusEvent:Capture|null}>();
+const props=defineProps<{room:Room;selected:string;detail:Detail|null;focusEvent:Capture|null;showTrack?:boolean}>();
 const emit=defineEmits<{pick:[id:string];clear:[]}>();
 const el=ref<HTMLDivElement>(),base=ref<HTMLCanvasElement>(),geography=ref<HTMLCanvasElement>(),overlay=ref<HTMLCanvasElement>();
 const size=reactive({w:1,h:1}),cam=reactive({cx:0,cy:0,scale:1});
@@ -167,8 +167,8 @@ function draw(){
  if(ring.length){
   line(ring);ctx.closePath();
   ctx.fillStyle='rgba(45,106,79,.10)';ctx.fill();
-  ctx.setLineDash([8,6]);ctx.strokeStyle='#2d6a4f';ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);
-  for(const pt of ring){const v=pixel(pt);ctx.beginPath();ctx.arc(v.x,v.y,3.5,0,Math.PI*2);ctx.fillStyle='#fffdf4';ctx.fill();ctx.strokeStyle='#2d6a4f';ctx.lineWidth=1.8;ctx.stroke();}
+  ctx.setLineDash([8,6]);ctx.strokeStyle='#357a38';ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);
+  for(const pt of ring){const v=pixel(pt);ctx.beginPath();ctx.arc(v.x,v.y,3.5,0,Math.PI*2);ctx.fillStyle='#fffdf4';ctx.fill();ctx.strokeStyle='#357a38';ctx.lineWidth=1.8;ctx.stroke();}
  }
  const sz=props.room.supplyZone;
  if(sz){
@@ -191,7 +191,7 @@ function draw(){
    const v=pixel(selected.position),radius=Math.min(180,Math.max(13,selected.position.accuracy*cam.scale));
    ctx.beginPath();ctx.arc(v.x,v.y,radius,0,Math.PI*2);ctx.fillStyle='rgba(222,146,40,.11)';ctx.fill();ctx.strokeStyle='rgba(193,128,40,.45)';ctx.lineWidth=1;ctx.stroke();
  }
- if(!d)return;
+ if(!d||!props.showTrack)return;
  const segments:Place[][]=[];let last:typeof d.points[number]|undefined;
  for(const q of d.points){if(!last||last.segment!==q.segment||q.at-last.at>12000)segments.push([]);segments.at(-1)!.push(q);last=q;}
  const ink=selected?.team==='mouse'?'#227d60':'#dc7d24';
@@ -211,7 +211,7 @@ watch(vectorId,async id=>{
  try{const res=await fetch('./venues/'+id+'.json');if(!res.ok)return;const data=await res.json();if(serial===run){shapes.value=data.features;known.value=true;}}catch{/* 离线时仍显示边界和真实坐标。 */}
 },{immediate:true});
 watch([()=>cam.cx,()=>cam.cy,()=>cam.scale,()=>size.w,()=>size.h,shapes,ready,viewKey],()=>{terrain();streetMap();draw();},{flush:'post'});
-watch(()=>[props.detail,props.room,props.selected,props.focusEvent],draw,{flush:'post'});
+watch(()=>[props.detail,props.room,props.selected,props.focusEvent,props.showTrack],draw,{flush:'post'});
 watch([viewKey,provider],()=>{
  fitted.value='';cancelTiles();data.clear();failed.clear();vectorPoints.clear();
  void nextTick(fit);
@@ -221,12 +221,12 @@ onMounted(()=>{observer=new ResizeObserver(([entry])=>{size.w=entry.contentRect.
 onUnmounted(()=>{disposed=true;run++;observer?.disconnect();cancelTiles();if(tileRedrawTimer!==undefined)cancelAnimationFrame(tileRedrawTimer);if(zoomTimer!==undefined)window.clearTimeout(zoomTimer);});
 </script>
 <template>
- <div ref="el" class="field-map" :class="{moving:dragging||zooming}" aria-label="本房间实时地图" @pointerdown="start" @pointermove="move" @pointerup="end" @pointercancel="end" @wheel.prevent="wheel">
+ <div ref="el" class="field-map" :class="{moving:dragging||zooming}" aria-label="本房间实时地图" @pointerdown="start" @pointermove="move" @pointerup="end" @pointercancel="end" @wheel.prevent="wheel" @dragstart.prevent>
    <canvas ref="base" class="map-layer"></canvas>
    <canvas v-if="vectorMode" ref="geography" class="native-tiles map-layer" aria-label="自定义场地地理底图" :data-visible="tiles.length" :data-ready="ready"></canvas>
    <canvas ref="overlay" class="map-layer"></canvas>
-   <button v-for="{m,x,y} in pins" :key="m.id" class="map-pin" :class="[m.team||'lobby',{chosen:m.id===selected,distress:!!m.sos,muted:!m.online||m.status==='captured'||m.status==='left',weak:['poor','stale'].includes(m.quality.level)||m.outside}]" :style="{left:x+'px',top:y+'px'}" :aria-label="m.name+(m.simulated?'，测试模拟':'')+'，'+team(m)+'，'+memberState(m)+'，定位'+qualityNames[m.quality.level]" :aria-pressed="m.id===selected" :data-player="m.id" @click.stop="$event.detail===0&&emit('pick',m.id)">
-     <span class="pin-body"><img class="pin-sprite" :src="m.team==='cat'?catMarker:m.team==='mouse'?mouseMarker:lobbyMarker" alt="" /></span>
+   <button v-for="{m,x,y} in pins" :key="m.id" class="map-pin" :class="[m.team||'lobby',{chosen:m.id===selected,distress:!!m.sos,muted:!m.online||m.status==='captured'||m.status==='left',weak:['poor','stale'].includes(m.quality.level)||m.outside}]" :style="{left:x+'px',top:y+'px'}" :aria-label="m.name+(m.simulated?'，测试模拟':'')+'，'+team(m)+'，'+memberState(m)+'，定位'+qualityNames[m.quality.level]" :aria-pressed="m.id===selected" :data-player="m.id" @dragstart.prevent @click.stop="$event.detail===0&&emit('pick',m.id)">
+     <span class="pin-body"><img class="pin-sprite" :src="m.team==='cat'?catMarker:m.team==='mouse'?mouseMarker:lobbyMarker" alt="" draggable="false" /></span>
      <span v-if="m.simulated||m.id===selected||m.outside||cam.scale>1.4&&pins.length<=30" class="pin-label"><span v-if="m.id===selected||m.outside||cam.scale>1.4&&pins.length<=30">{{m.name}}</span><span v-if="m.simulated" class="pin-sim">测试模拟</span></span>
    </button>
    <div class="map-credit">

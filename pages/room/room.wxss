@@ -7,151 +7,23 @@
 .sdvNight.sdvDeepNight .supplyRoomNote{color:#cfc3af;border-color:#4a392a}
 .sdvNight.sdvDeepNight .roomSupplyState{color:#84b89f}
 
-page{
-  height:100%;
-  overflow:hidden;
-}
-
-.roomScreen{
-  --vw:100vw;
-  --vh:100vh;
-  box-sizing:border-box;
-  width:var(--vw,100vw);
-  height:var(--vh,100vh);
-  min-height:0;
-  display:flex;
-  flex-direction:column;
-  padding-top:var(--nav-height,64px);
-  padding-bottom:0;
-  color:#332012;
-  font-family:CatMouseFusionUI,ParkReplicaUI,"PingFang SC","Microsoft YaHei",sans-serif;
-  overflow:hidden;
-}
-
-.createContent,.readyContent{
-  flex:1;
-  min-height:0;
-  padding:0;
-  display:flex;
-  flex-direction:column;
-  gap:0;
-  overflow:hidden;
-  box-sizing:border-box;
-}
-
-.createBody,.readyBody{
-  flex:1;
-  min-height:0;
-  width:100%;
-  display:flex;
-  flex-direction:column;
-  box-sizing:border-box;
-  overflow:hidden;
-}
-
-.createBody{
-  padding:10rpx 22rpx 12rpx;
-  gap:10rpx;
-  justify-content:flex-start;
-  overflow-y:auto;
-  -webkit-overflow-scrolling:touch;
-}
-
-.readyBody{
-  padding:8rpx 20rpx 8rpx;
-  gap:8rpx;
-}
-
-.createHeroCard,.readyHeroCard{
-  flex:none;
-  min-height:0;
-  display:flex;
-  flex-direction:column;
-  padding:0;
-  overflow:hidden;
-}
-
-.createHeroMedia{
-  flex:0 1 auto;
-  min-height:38px;
-  max-height:calc((var(--vh,100vh) - var(--nav-height,64px)) * 0.11);
-  overflow:hidden;
-  display:flex;
-  align-items:center;
-}
-
-.readyMapCard{
-  flex:none;
-  padding:6rpx 10rpx 8rpx;
-  display:flex;
-  flex-direction:column;
-  gap:6rpx;
-}
-
-.readyMapHeader{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8rpx;
-  padding:2rpx 4rpx;
-}
-
-.readyMapTitleWrap{
-  display:flex;
-  align-items:center;
-  gap:6rpx;
-  flex:1;
-  min-width:0;
-}
-
-.readyMapName{
-  font-size:calc(24rpx * var(--font-scale,1));
-  color:#3b1d0b;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.readyMapMetaWrap{
-  display:flex;
-  align-items:center;
-  gap:6rpx;
-  flex:none;
-}
-
-.readyMapSummary{
-  font-size:calc(20rpx * var(--font-scale,1));
-  color:#5e3616;
-  white-space:nowrap;
-}
-
-.readyMapAction{
-  padding:1rpx 8rpx;
-  background:#ffdba3;
-  border:1.5px solid #a64d0b;
-  color:#7a3303;
-  font-size:calc(19rpx * var(--font-scale,1));
-  line-height:1.25;
-  white-space:nowrap;
-}
-
-.readyMapFrame{
-  position:relative;
-  width:100%;
-  height:112px;
-  background:#d4ebba;
-  border:2px solid #4f2710;
-  box-shadow:inset 0 2px 0 #fff9e8,0 2px 0 #cfa96c;
-  overflow:hidden;
-  box-sizing:border-box;
-}
-
-.readyVenueMap{
-  width:100%;
-  height:100%;
-  display:block;
-}
-
+page{height:100%;overflow:hidden}
+.roomScreen{--vw:100vw;--vh:100vh;box-sizing:border-box;width:var(--vw,100vw);height:var(--vh,100vh);min-height:0;display:flex;flex-direction:column;padding-top:var(--nav-height,64px);padding-bottom:0;color:#332012;font-family:CatMouseFusionUI,ParkReplicaUI,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+.createContent,.readyContent{flex:1;min-height:0;padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden;box-sizing:border-box}
+.createBody,.readyBody{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}
+.createBody{padding:10rpx 22rpx 12rpx;gap:10rpx;justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.readyBody{padding:6rpx 18rpx 6rpx;gap:6rpx}
+.createHeroCard,.readyHeroCard{flex:none;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.createHeroMedia{flex:0 1 auto;min-height:38px;max-height:calc((var(--vh,100vh) - var(--nav-height,64px)) * 0.11);overflow:hidden;display:flex;align-items:center}
+.readyMapCard{flex:none;padding:4rpx 8rpx 6rpx;display:flex;flex-direction:column;gap:4rpx}
+.readyMapHeader{display:flex;align-items:center;justify-content:space-between;gap:8rpx;padding:2rpx 4rpx}
+.readyMapTitleWrap{display:flex;align-items:center;gap:6rpx;flex:1;min-width:0}
+.readyMapName{font-size:calc(24rpx * var(--font-scale,1));color:#3b1d0b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.readyMapMetaWrap{display:flex;align-items:center;gap:6rpx;flex:none}
+.readyMapSummary{font-size:calc(20rpx * var(--font-scale,1));color:#5e3616;white-space:nowrap}
+.readyMapAction{padding:1rpx 8rpx;background:#ffdba3;border:1.5px solid #a64d0b;color:#7a3303;font-size:calc(19rpx * var(--font-scale,1));line-height:1.25;white-space:nowrap}
+.readyMapFrame{position:relative;width:100%;height:96px;background:#d4ebba;border:2px solid #4f2710;box-shadow:inset 0 2px 0 #fff9e8,0 2px 0 #cfa96c;overflow:hidden;box-sizing:border-box}
+.readyVenueMap{width:100%;height:100%;display:block}
 .readyMapPlaceholder{
   width:100%;
   height:100%;
@@ -183,8 +55,30 @@ page{
 }
 
 .inviteCard,.ruleSummaryCard{
-  padding:6rpx 12rpx;
-  gap:6rpx;
+  padding:5rpx 10rpx;
+  gap:5rpx;
+}
+
+.inviteActionRow{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+.inviteActionBtn{
+  flex:1 1 0;
+  width:auto!important;
+  min-width:0;
+  min-height:34px!important;
+  height:34px;
+  padding:2px 6px!important;
+  gap:4px;
+  font-size:calc(13px * var(--font-scale,1))!important;
+  white-space:nowrap;
+}
+
+.invitePairBtn{
+  flex:1.25 1 0;
 }
 
 .createBody .stepCard{
@@ -201,7 +95,7 @@ page{
 .venueStepCard .venuePreviewRow{
   flex:none;
   min-height:0;
-  align-items:stretch;
+  align-items:center;
 }
 
 .createParamBar{
@@ -264,136 +158,27 @@ page{
   opacity:1;
 }
 
-.hostModeRefActive{
-  background:#fff4d4;
-  box-shadow:inset 0 0 0 2px #d97917;
-}
-
-.hostModePlayerActive{
-  background:#eef8df;
-  box-shadow:inset 0 0 0 2px #3b7d2c;
-}
-
-.hostModeHead{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:6rpx;
-}
-
-.hostModeTitle{
-  font-size:calc(23rpx * var(--font-scale,1));
-  line-height:1.2;
-  color:#3b1d0b;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-
-.hostModeCheck{
-  flex:none;
-  width:16px;
-  height:16px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:#e8d8b7;
-  border:1.5px solid #8a6d43;
-}
-
-.hostModeCheck.isChecked{
-  background:#4a943b;
-  border-color:#2c6122;
-}
-
-.hostModeRefActive .hostModeCheck.isChecked{
-  background:#d97917;
-  border-color:#7a3303;
-}
-
-.hostModeDesc{
-  font-size:calc(18rpx * var(--font-scale,1));
-  line-height:1.2;
-  color:#5e4c3c;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-
-.inviteBadgeGroup{
-  display:flex;
-  align-items:center;
-  gap:6rpx;
-  flex:none;
-}
-
-.stepHeader,.inviteTopRow,.rosterHeading,.summaryHead{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10rpx;
-  flex-wrap:wrap;
-}
-
-.teamInputs{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:12rpx;
-}
-
-.teamField{
-  min-width:0;
-}
-
-.teamFieldHead{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:5rpx;
-  margin-bottom:4rpx;
-  min-height:26rpx;
-}
-
-.teamFieldIcon{
-  width:28rpx;
-  height:28rpx;
-  flex:none;
-  image-rendering:pixelated;
-}
-
-.teamFieldTitle{
-  font-size:calc(24rpx * var(--font-scale,1));
-  color:#3b1d0b;
-  white-space:nowrap;
-}
-
-.teamFieldSub{
-  font-size:calc(20rpx * var(--font-scale,1));
-  color:#7c522b;
-  white-space:nowrap;
-}
-
-.teamInputBox{
-  position:relative;
-  width:100%;
-  height:34px;
-}
-
-.teamInputBox input{
-  width:100%;
-  height:34px;
-  border:2px solid #4f2710;
-  border-radius:0;
-  background:#fff3d6;
-  box-shadow:inset 0 2px 0 #d1b482,inset 0 -2px 0 #fff9e8;
-  text-align:center;
-  font-family:CatMouseFusionUI,ParkReplicaUI,sans-serif;
-  font-weight:400;
-  font-size:18px;
-  color:transparent;
-}
-
+.hostModeRefActive{background:#fff4d4;box-shadow:inset 0 0 0 2px #d97917}
+.hostModePlayerActive{background:#eef8df;box-shadow:inset 0 0 0 2px #3b7d2c}
+.hostModeHead{display:flex;align-items:center;justify-content:space-between;gap:6rpx}
+.hostModeTitle{font-size:calc(23rpx * var(--font-scale,1));line-height:1.2;color:#3b1d0b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hostModeCheck{flex:none;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e8d8b7;border:1.5px solid #8a6d43}
+.hostModeCheck.isChecked{background:#4a943b;border-color:#2c6122}
+.hostModeRefActive .hostModeCheck.isChecked{background:#d97917;border-color:#7a3303}
+.hostModeDesc{font-size:calc(18rpx * var(--font-scale,1));line-height:1.2;color:#5e4c3c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inviteBadgeGroup{display:flex;align-items:center;gap:6rpx;flex:none}
+.stepHeader,.inviteTopRow,.rosterHeading,.summaryHead{display:flex;align-items:center;justify-content:space-between;gap:10rpx;flex-wrap:wrap}
+.teamInputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12rpx}
+.teamField{min-width:0}
+.teamFieldHead{display:flex;align-items:center;justify-content:center;gap:5rpx;margin-bottom:4rpx;min-height:26rpx}
+.teamFieldIcon{width:28rpx;height:28rpx;flex:none;image-rendering:pixelated}
+.teamFieldTitle{font-size:calc(24rpx * var(--font-scale,1));color:#3b1d0b;white-space:nowrap}
+.teamFieldSub{font-size:calc(20rpx * var(--font-scale,1));color:#7c522b;white-space:nowrap}
+.teamInputBox{position:relative;width:100%;height:34px}
+.teamInputBox input{width:100%;height:34px;border:2px solid #4f2710;border-radius:0;background:#fff3d6;box-shadow:inset 0 2px 0 #d1b482,inset 0 -2px 0 #fff9e8;text-align:center;font-family:CatMouseFusionUI,ParkReplicaUI,sans-serif;font-weight:400;font-size:18px;color:transparent}
 .teamInputBox input.editing{color:#332012}
+.teamReadOnlyBox{border:2px dashed #7b532e;background:#f3e1ba;box-sizing:border-box}
+.teamReadOnlyBox .teamValue{color:#5e3616}
 
 .teamInputBox .teamValue{
   position:absolute;
@@ -523,123 +308,26 @@ page{
   font-size:16px;
 }
 
-.targetInputBox .teamValue{
-  line-height:24px;
-  font-size:16px;
-}
-
-.targetResetBtn{
-  min-height:28px;
-  padding:2px 6px;
-  font-size:calc(20rpx * var(--font-scale,1));
-  white-space:nowrap;
-}
-
+.targetInputBox .teamValue{line-height:24px;font-size:16px}
+.targetResetBtn{min-height:28px;padding:2px 6px;font-size:calc(20rpx * var(--font-scale,1));white-space:nowrap}
 .roomInlineError,.roomError{flex:none;margin:0}
 .permLinkBtn{flex:none}
-
 .venueDropdown{display:block;width:100%}
-
-.venueDropInner{
-  display:flex;
-  align-items:center;
-  gap:8rpx;
-  min-height:32px;
-  padding:3px 10px;
-  background:#fff3d6;
-  border:2px solid #7b3c14;
-  border-radius:0;
-  box-shadow:inset 0 2px 0 #d9bc88,0 2px 0 #cfa96c;
-  box-sizing:border-box;
-}
-
-.venueDropValue{
-  flex:1;
-  min-width:0;
-  font-size:calc(26rpx * var(--font-scale,1));
-  color:#3b1d0b;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.venueDropArrow{
-  flex:none;
-  font-size:calc(24rpx * var(--font-scale,1));
-  color:#3b1d0b;
-}
-
-.venuePreviewRow{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12rpx;
-}
-
-.venueState{
-  flex:1;
-  min-width:0;
-  display:flex;
-  align-items:flex-start;
-  gap:10rpx;
-}
-
-.locationPinBadge{
-  flex:none;
-  width:24px;
-  height:24px;
-  margin-top:2rpx;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:#fff3d6;
-  border:2px solid #7b3c14;
-  border-radius:0;
-  box-shadow:inset 0 1px 0 #fff9e8,0 1px 0 #cfa96c;
-}
-
-.locationPinBadge.confirmed{
-  background:#4a943b;
-  border-color:#2c6122;
-  box-shadow:inset 0 1px 0 #82cf6f,0 1px 0 #9bc97b;
-}
-
+.venueDropInner{display:flex;align-items:center;gap:8rpx;min-height:32px;padding:3px 10px;background:#fff3d6;border:2px solid #7b3c14;border-radius:0;box-shadow:inset 0 2px 0 #d9bc88,0 2px 0 #cfa96c;box-sizing:border-box}
+.venueDropValue{flex:1;min-width:0;font-size:calc(26rpx * var(--font-scale,1));color:#3b1d0b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.venueDropArrow{flex:none;font-size:calc(24rpx * var(--font-scale,1));color:#3b1d0b}
+.venuePreviewRow{display:flex;align-items:center;justify-content:space-between;gap:12rpx}
+.venueState{flex:1;min-width:0;display:flex;align-items:flex-start;gap:10rpx}
+.locationPinBadge{flex:none;width:24px;height:24px;margin-top:2rpx;display:flex;align-items:center;justify-content:center;background:#fff3d6;border:2px solid #7b3c14;border-radius:0;box-shadow:inset 0 1px 0 #fff9e8,0 1px 0 #cfa96c}
+.locationPinBadge.confirmed{background:#4a943b;border-color:#2c6122;box-shadow:inset 0 1px 0 #82cf6f,0 1px 0 #9bc97b}
 .venueStateCopy{min-width:0;flex:1}
 .venueTitle{display:block;font-size:calc(27rpx * var(--font-scale,1));line-height:1.35;color:#332012}
 .venueHint{display:block;margin-top:2rpx;font-size:calc(22rpx * var(--font-scale,1));line-height:1.35;color:#5e4c3c;overflow-wrap:anywhere}
-
-.venueRangeBtn{
-  width:auto!important;
-  flex:none;
-  margin:0!important;
-  align-self:center;
-  gap:6px;
-  min-height:32px;
-  padding:2px 10px;
-}
-
-.roomCornerBtn{
-  width:28px!important;
-  min-width:28px;
-  height:28px;
-  min-height:28px;
-}
-
-.venueGuide{
-  position:relative;
-  flex:0 0 100px;
-  min-width:0;
-  padding:5rpx;
-  background:#fff2d4;
-  border:2px solid #b58447;
-  border-radius:0;
-  box-shadow:inset 0 2px 0 #fff9e8,0 2px 0 #e2be7b;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-}
-
+.venueRangeBtn{width:auto!important;flex:none;margin:0!important;align-self:center;gap:6px;min-height:32px;padding:2px 10px}
+.roomCornerBtn{width:28px!important;min-width:28px;height:28px;min-height:28px}
+.venueGuide{position:relative;flex:0 0 100px;min-width:0;padding:5rpx;background:#fff2d4;border:2px solid #b58447;border-radius:0;box-shadow:inset 0 2px 0 #fff9e8,0 2px 0 #e2be7b;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.venueMapPreviewFrame{width:100%;height:156rpx;margin-top:4rpx;border:2px solid #7b3c14;background:#fff2d4;box-shadow:inset 0 2px 0 #fff9e8;overflow:hidden;box-sizing:border-box}
+.venueMapPreviewFrame .venueGuideImage,.venueMapPreviewFrame .createVenueMap{display:block;width:100%;height:100%;min-height:0;max-height:none;flex:none}
 .venueGuideImage{display:block;width:100%;height:100%;min-height:76rpx;max-height:108rpx}
 .createVenueMap{flex:1 1 32%;min-width:72px;height:108rpx}
 .venueGuideLoading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6rpx;height:100%;min-height:76rpx;font-size:22rpx;color:#5e3616;text-align:center}
@@ -758,7 +446,7 @@ page{
 }
 
 .ruleMetricsGrid.ruleMetricsTwo{
-  grid-template-columns:1.35fr 1fr;
+  grid-template-columns:1fr 1fr;
 }
 
 .ruleMetricSep{
@@ -1363,7 +1051,9 @@ page{
   .teamInputBox .teamValue{line-height:24px;font-size:16px}
   .venueStepCard{min-height:0;max-height:none}
   .venueRangeBtn{min-height:26px}
+  .venueMapPreviewFrame{height:120rpx}
   .venueGuideImage,.venueGuideLoading{min-height:54rpx;max-height:80rpx}
+  .venueMapPreviewFrame .venueGuideImage{min-height:0;max-height:none}
   .rosterCard{min-height:82px;padding:4rpx 10rpx;gap:3rpx}
   .rosterScroll{min-height:38px}
   .playerCard{min-height:58rpx;padding:3rpx 6rpx}

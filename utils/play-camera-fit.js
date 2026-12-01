@@ -11,9 +11,12 @@ function fit(points,width,height,maxScale,minScale=0){
   return {x:(left+right)/2,y:(top+bottom)/2,scale:Math.max(minScale,Math.min(maxScale,width/Math.max(1e-9,right-left),height/Math.max(1e-9,bottom-top)))};
 }
 function initialNative(points,width,height){
-  const b=fit(points.map(p=>world(p,0)),Math.max(80,width*.72),Math.max(100,height*.52),2**19,2**3);
+  const isOutline=points.length>=3;
+  const b=fit(points.map(p=>world(p,0)),Math.max(80,width*(isOutline?.84:.72)),Math.max(100,height*(isOutline?.62:.52)),2**19,2**3);
   if(!b)return {};
-  return {mapScale:Math.floor(Math.log2(b.scale)),latitude:Math.atan(Math.sinh(Math.PI*(1-2*b.y/256)))*180/Math.PI,longitude:b.x/256*360-180};
+  const rawScale=Math.floor(Math.log2(b.scale));
+  const mapScale=isOutline?Math.min(18,Math.max(14,rawScale)):rawScale;
+  return {mapScale,latitude:Math.atan(Math.sinh(Math.PI*(1-2*b.y/256)))*180/Math.PI,longitude:b.x/256*360-180};
 }
 // Keep an established view briefly, then accelerate and settle without overshoot.
 const ENTRY_MS=760;

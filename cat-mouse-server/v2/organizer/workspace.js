@@ -29,7 +29,7 @@ async function roomSnapshot(store,service,room){
     const valid=fix&&(fix.venueRevision||0)===revision&&(!m||(!ended(m)&&fix.receivedAt>=m.startedAt-5000)||(ended(m)&&!part));
     const outside=service.outside.get(key);
     const shown=valid?fix:null;
-    return {id:p.id,name:p.nickname,simulated:p.simulated===true,team:part?.role||null,status:part?.status||'lobby',ready:p.ready,
+    return {id:p.id,name:p.nickname,simulated:p.simulated===true,team:!m||ended(m)?(s.lobbyRoles?.[p.id]||part?.role||null):(part?.role||null),status:part?.status||'lobby',ready:p.ready,
       online:now-(service.lastSeen.get(p.id)||0)<=15000,outside:!!outside&&(outside.venueRevision||0)===revision,
       score:m?.playerScores?.[p.id]||0,sos:!ended(m)&&m?.helpRequests?.[p.id]||null,position:position(shown)};
   });
@@ -147,6 +147,18 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
     rateLimit('map-write:'+access.actor,60,60000);
     const actor=access.platform?room.owner_id:access.actor;
     return service.extendTime(room.id,actor,req.body,{allowTen:true});
+  }));
+  app.post(prefix+'/rooms/:id/finish',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,30,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    return service.finishNow(room.id,actor,req.body);
+  }));
+  app.post(prefix+'/rooms/:id/lobby-swap',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('map-write:'+access.actor,80,60000);
+    const actor=access.platform?room.owner_id:access.actor;
+    return service.lobbySwap(room.id,actor,req.body);
   }));
   app.post(prefix+'/rooms/:id/judge',route(async req=>{
     const access=await identity(req),room=await permitted(access,req.params.id);

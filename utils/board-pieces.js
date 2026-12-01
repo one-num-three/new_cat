@@ -66,11 +66,13 @@ function person(p,member,myRole,myId,godView,mine,venue,heading,ordinal) {
 
 function scene(snapshot,myId,localQuality,previous,ordinals=new Map()) {
   const {match,venue}=snapshot, referee=!!snapshot.isReferee;
-  const godView=referee && snapshot.godView===true && !['CANCELLED','FINISHED'].includes(match.phase);
+  const activeRound=!['CANCELLED','FINISHED'].includes(match.phase);
+  const godView=(referee || match.myStatus==='captured') && snapshot.godView===true && activeRound;
   const playing=!referee && match.myStatus==='active' && ['HIDING','CHASING'].includes(match.phase);
-  const source=godView?snapshot.allPositions:playing?snapshot.visiblePositions:[];
+  const capturedAntiCheat=!referee && match.myStatus==='captured' && !godView && activeRound;
+  const source=godView?snapshot.allPositions:(playing||capturedAntiCheat)?snapshot.visiblePositions:[];
   const visible=(Array.isArray(source)?source:[]).filter(p=>p?.id && valid(p));
-  const mine=playing ? visible.find(p=>p.id===myId) : null;
+  const mine=!referee ? (godView?(Array.isArray(snapshot.allPositions)?snapshot.allPositions:[]):visible).find(p=>p?.id===myId) : null;
   const now=Number.isFinite(snapshot.serverTime)?snapshot.serverTime:Date.now();
   const course=motion(mine,localQuality,previous,now);
   const members=new Map((snapshot.roster||[]).map(member=>[member.id,member]));

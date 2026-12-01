@@ -61,7 +61,7 @@
             </button>
             <text wx:if="{{inviteHint}}" class="inviteLandingHint">{{inviteHint}}</text>
             <view class="cardAction">
-              <pixel-action class="pixelControl" skin="/assets/pixel-v1/button-home-join.png" label="{{code?'加入活动':'扫码加入'}}" tone="orange" dynamic="{{!code}}" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="joinOrScan" />
+              <pixel-action class="pixelControl" skin="/assets/pixel-v1/button-home-join.png" label="{{code?'加入房间':'扫码加入'}}" tone="orange" dynamic="{{!code}}" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="joinOrScan" />
             </view>
           </view>
         </view>
@@ -73,7 +73,7 @@
 
       <text wx:if="{{error}}" class="sdvError homeError" role="alert">{{error}}</text>
 
-      <view class="sdvPaperCard signpostBar">
+      <view class="sdvWoodCard signpostBar">
         <view class="signpostRow">
           <button class="signpostLink" hover-class="sdvPressed" bindtap="openVenue">
             <map-icon kind="map" size="14" tone="muted" />

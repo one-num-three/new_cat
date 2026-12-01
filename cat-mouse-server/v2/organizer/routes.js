@@ -170,10 +170,15 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
   app.get(prefix+'/state', authorized(async (room, actor, _req, role) => {
     const s = room.state, m = s.match;
     if(s.members.some(p=>p.simulated))service.updates.emit('simulationAudience',room.id);
-    const roster = s.members.map(p => ({
-      id:p.id, name:p.nickname, simulated:p.simulated===true, role:p.id === room.owner_id ? 'host' : s.referees?.includes(p.id) ? 'referee' : 'player',
-      isReferee:service.isReferee(s,p.id), ready:p.ready, fresh:!!service.fresh(p.id,room.id,s.venueRevision||0), status:m?.participants.find(a => a.id===p.id)?.status || null
-    }));
+    const isEnded = !m || ['FINISHED','CANCELLED'].includes(m.phase);
+    const roster = s.members.map(p => {
+      const mp = m?.participants.find(a => a.id === p.id);
+      const team = isEnded ? (s.lobbyRoles?.[p.id] || mp?.role || null) : (mp?.role || null);
+      return {
+        id:p.id, name:p.nickname, simulated:p.simulated===true, role:p.id === room.owner_id ? 'host' : s.referees?.includes(p.id) ? 'referee' : 'player',
+        team, isReferee:service.isReferee(s,p.id), ready:p.ready, fresh:!!service.fresh(p.id,room.id,s.venueRevision||0), status:mp?.status || null
+      };
+    });
     const screen = role === 'host' ? (await store.query('SELECT digest FROM organizer_screens WHERE room_id=$1 AND owner_id=$2 AND expires_at>$3',[room.id,actor,service.now()])).rows[0] : null;
     return {
       role, roomId:room.id, code:room.code, version:s.version, matchId:m?.id || null, seq:m?.eventSeq || 0,
@@ -186,6 +191,7 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
     };
   }));
   app.put(prefix+'/teams', authorized((room,actor,req) => service.setTeams(room.id,actor,req.body), true));
+  app.post(prefix+'/lobby-swap', authorized((room,actor,req) => service.lobbySwap(room.id,actor,req.body), true));
   app.put(prefix+'/referee', authorized((room,actor,req) => setReferee(service,room.id,actor,req.body), true));
   app.post(prefix+'/control/:action', authorized((room,actor,req) => {
     const action = req.params.action;

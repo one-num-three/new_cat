@@ -38,6 +38,8 @@
     $('add-simulated').disabled=locked;
     $('resume').disabled=locked||state.roster.some(p=>p.status==='active'&&!p.fresh);
     for(const id of ['ruling-form','rule-form'])for(const c of $(id).elements)c.disabled=locked||!live(b.phase);
+    const ruleHint=$('rule-hint');
+    if(ruleHint)ruleHint.textContent=live(b.phase)?'新规则从下一次核验起生效，已入账的积分保留。':'当前未在进行中，请在开局后或下一轮准备阶段修改。';
   }
   function renderRoster(){
     const key=JSON.stringify([state.role,state.roster,state.officials,state.board.phase]);
@@ -50,10 +52,19 @@
     };
     $('roster').replaceChildren(...state.roster.map(p=>{
       const row=element('div'),info=element('div');row.className='roster-item';
-      info.append(element('strong',p.name),element('small',[p.simulated?'测试模拟':'',roles[p.role],live(state.board.phase)?statuses[p.status]:(p.ready?'已就绪':'未准备'),p.fresh?'定位有效':'等待定位'].filter(Boolean).join(' · ')));
+      const teamLabel=p.isReferee?'':p.team==='cat'?'猫队':p.team==='mouse'?'鼠队':'';
+      info.append(element('strong',p.name),element('small',[p.simulated?'测试模拟':'',teamLabel,roles[p.role],live(state.board.phase)?statuses[p.status]:(p.ready?'已就绪':'未准备'),p.fresh?'定位有效':'等待定位'].filter(Boolean).join(' · ')));
       row.append(info);
-      if(state.role==='host'&&p.role!=='host'&&(!live(state.board.phase)||p.status!=='left')){
-        row.append(appoint(p,p.role!=='referee',p.role==='referee'?'撤销裁判':'设为裁判'));
+      if(state.role==='host'){
+        if(!live(state.board.phase)&&!p.isReferee){
+          const targetRole=p.team==='cat'?'mouse':'cat';
+          const swap=element('button',p.team==='cat'?'设为鼠':'设为猫');
+          swap.onclick=()=>submit(job('lobby-swap','POST',{playerId:p.id,targetRole,expectedVersion:state.version},'已调整为'+(targetRole==='cat'?'猫队':'鼠队')));
+          row.append(swap);
+        }
+        if(p.role!=='host'&&(!live(state.board.phase)||p.status!=='left')){
+          row.append(appoint(p,p.role!=='referee',p.role==='referee'?'撤销裁判':'设为裁判'));
+        }
       } return row;
     }));
     $('officials').replaceChildren(...state.officials.map(p=>{
@@ -77,9 +88,11 @@
     const b=state.board, running=live(b.phase), host=state.role==='host';
     $('login').hidden=true;$('desk').hidden=false;
     document.querySelectorAll('[data-host]').forEach(e=>e.hidden=!host);
-    text('role',roles[state.role]);text('room-code',state.code);text('phase',outcomes[b.outcome]||phases[b.phase]);
+    text('role',roles[state.role]);text('room-code',state.code);
+    const ended=['FINISHED','CANCELLED'].includes(b.phase);
+    text('phase',ended?phases[b.phase]:(outcomes[b.outcome]||phases[b.phase]));
     text('phase-hint',b.phase==='LOBBY'?'成员到齐并完成定位准备后可开局。':b.phase==='PAUSED'?(reasons[state.pauseReason]||'等待主持人恢复活动。'):
-      running?'本轮按第 '+b.revision+' 版规则计分。':'已结算，可在赛后复盘中查看记录。');
+      running?'本轮按第 '+b.revision+' 版规则计分。':(outcomes[b.outcome]?outcomes[b.outcome]+'，':'')+'已结算，可在赛后复盘中查看记录。');
     text('sync','已同步 '+time(b.serverTime));$('sync').classList.remove('stale');
     text('ready',b.ready+' / '+b.capacity);text('progress',b.captured+' / '+b.target);text('multiplier',b.capturePoints+' 分');
     text('cat-score',b.score.cat);text('mouse-score',b.score.mouse);renderClock();

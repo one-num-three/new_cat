@@ -1,6 +1,6 @@
 'use strict';
 
-const stroke='#565698';
+const stroke='#357a38';
 const shade='#29264B33';
 function artMask(lines,width,height){
   if(!lines.length)return '';
@@ -10,13 +10,14 @@ function artMask(lines,width,height){
 }
 // Native map polygons do not support holes. Fill the exterior between pairs of
 // boundary intersections in latitude bands, including indentations in concave areas.
-function nativeShade(ring,window){
-  if(!window||!ring||ring.length<3)return [];
-  const {count,left,right,top,bottom}=window;
-  const lat=y=>Math.atan(Math.sinh(Math.PI*(1-2*y/count)))*180/Math.PI;
-  const west=Math.max(-180,Math.min(left/count*360-180,...ring.map(p=>p.longitude)));
-  const east=Math.min(180,Math.max(right/count*360-180,...ring.map(p=>p.longitude)));
-  const ys=[...new Set([lat(top),lat(bottom),...ring.map(p=>p.latitude)])].sort((a,b)=>a-b);
+function nativeShade(ring,_window){
+  if(!ring||ring.length<3)return [];
+  const lats=ring.map(p=>p.latitude), lngs=ring.map(p=>p.longitude);
+  const west=Math.max(-180,Math.min(...lngs)-2);
+  const east=Math.min(180,Math.max(...lngs)+2);
+  const south=Math.max(-85,Math.min(...lats)-2);
+  const north=Math.min(85,Math.max(...lats)+2);
+  const ys=[...new Set([south,north,...lats])].sort((a,b)=>a-b);
   const polys=[];
   const strip=(a,b,c,d,lo,hi)=>{
     if(Math.max(b-a,c-d)<1e-9)return;
@@ -24,7 +25,7 @@ function nativeShade(ring,window){
   };
   for(let i=1;i<ys.length;i++){
     const lo=ys[i-1],hi=ys[i],mid=(lo+hi)/2;
-    if(hi<=lat(bottom)||lo>=lat(top))continue;
+    if(hi<=south||lo>=north)continue;
     const edges=[];
     for(let j=0;j<ring.length;j++){
       const a=ring[j],b=ring[(j+1)%ring.length];

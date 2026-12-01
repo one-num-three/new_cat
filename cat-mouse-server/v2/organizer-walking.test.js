@@ -3,6 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {walkersFor,terrainFor,walkerForMember}=require('./organizer/walking-routes.cjs');
+const {decideIntent}=require('./organizer/simulated-motion');
 const {outsideDistance}=require('../shared/venue-boundary');
 const sites=[
   {mapId:'xuanwu-v4',lat:32.0715232,lng:118.793971,radiusM:145,count:20},
@@ -80,4 +81,71 @@ for(const venue of sites)test(venue.mapId+' simulated pedestrians walk on open g
     assert.ok(walker.advance(60).metres<8.1,'long gaps cause a catch-up jump');
   }
   t.diagnostic(JSON.stringify({people:venue.count,seconds:600,offRoadPc:Math.round(100*offRoad/samples),restingPersonSeconds:rests,maxMetresPerSecond:+maxSpeed.toFixed(2),curvingSamples:curves}));
+});
+
+test('walker chase closes distance and flee increases separation within boundary',()=>{
+  const venue={mapId:'native',lat:31,lng:119,radiusM:320};
+  const terrain=terrainFor(venue);
+  const chaser=walkerForMember(terrain,'chase-bot',{lat:31,lng:119});
+  const target=terrain.coordinate({x:140,y:80});
+  const startProj=chaser.position;
+  const startChaseDist=Math.hypot(140-startProj.x,80-startProj.y);
+  for(let i=0;i<24;i++){
+    const p=chaser.advance(1.5,{x:140,y:80,mode:'chase'});
+    assert.ok(terrain.allows(p));
+    assert.equal(outsideDistance(venue,terrain.coordinate(p)),0);
+  }
+  const endChaseDist=Math.hypot(140-chaser.position.x,80-chaser.position.y);
+  assert.ok(endChaseDist<startChaseDist-40,'chaser should close gap toward target');
+  assert.ok(target.lat>0);
+
+  const runner=walkerForMember(terrain,'flee-bot',{lat:31,lng:119});
+  const threat={x:runner.position.x-10,y:runner.position.y-10};
+  const startFleeDist=Math.hypot(runner.position.x-threat.x,runner.position.y-threat.y);
+  for(let i=0;i<24;i++){
+    const p=runner.advance(1.5,{x:threat.x,y:threat.y,mode:'flee'});
+    assert.ok(terrain.allows(p));
+    assert.equal(outsideDistance(venue,terrain.coordinate(p)),0);
+  }
+  const endFleeDist=Math.hypot(runner.position.x-threat.x,runner.position.y-threat.y);
+  assert.ok(endFleeDist>startFleeDist+40,'runner should gain distance away from threat');
+});
+
+test('decideIntent locks chase/flee within sight, returns null out of sight, and respects cloak',()=>{
+  const venue={mapId:'native',lat:31,lng:119,radiusM:600};
+  const terrain=terrainFor(venue);
+  const now=1_700_000_000_000;
+  const entry={revision:1,terrain};
+  const cat={id:'cat-1',role:'cat',status:'active'};
+  const mouseNear={id:'mouse-1',role:'mouse',status:'active'};
+  const mouseFar={id:'mouse-2',role:'mouse',status:'active'};
+  const pos=new Map([
+    ['cat-1',terrain.coordinate({x:0,y:0})],
+    ['mouse-1',terrain.coordinate({x:150,y:0})],
+    ['mouse-2',terrain.coordinate({x:420,y:0})]
+  ]);
+  const service={fresh:(id)=>pos.get(id)||null};
+  const room={id:'room-1'};
+  const baseMatch={id:'match-1',phase:'CHASING',rulesVersion:'pilot-0.5',participants:[cat,mouseNear,mouseFar]};
+
+  const catChase=decideIntent({member:{id:'cat-1'},part:cat,match:baseMatch,room,entry,service,now});
+  assert.equal(catChase?.mode,'chase');
+  assert.equal(catChase?.targetId,'mouse-1');
+
+  const mouseFlee=decideIntent({member:{id:'mouse-1'},part:mouseNear,match:baseMatch,room,entry,service,now});
+  assert.equal(mouseFlee?.mode,'flee');
+
+  const farMouseFlee=decideIntent({member:{id:'mouse-2'},part:mouseFar,match:{...baseMatch,participants:[cat,mouseFar]},room,entry,service,now});
+  assert.equal(farMouseFlee,null);
+
+  const noSightCat=decideIntent({member:{id:'cat-1'},part:cat,match:{...baseMatch,participants:[cat,mouseFar]},room,entry,service,now});
+  assert.equal(noSightCat,null);
+
+  const cloakedMatch={
+    ...baseMatch,
+    endsAt:now+350000,
+    supply:{chaseMs:360000,wallets:{'mouse-1':{effectUntil:25000}}}
+  };
+  const cloakedCat=decideIntent({member:{id:'cat-1'},part:cat,match:cloakedMatch,room,entry,service,now});
+  assert.equal(cloakedCat,null,'cloaked mouse should not be detected by bot cat');
 });

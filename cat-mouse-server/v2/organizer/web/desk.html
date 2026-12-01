@@ -69,10 +69,10 @@
         <div id="judge-summary" class="strip"></div>
         <div class="columns judge-cols">
           <section class="card"><h2>登记裁决</h2><p>选择阵营及加减分。填 0 分可单独记录一次判定。</p>
-            <form id="ruling-form"><div class="field-row"><label>阵营<select name="team"><option value="cat">猫队</option><option value="mouse">鼠队</option></select></label><label>加减分（−20 至 20）<input type="number" name="delta" value="1" min="-20" max="20" required></label></div>
+            <form id="ruling-form"><div class="field-row"><label>阵营<select name="team"><option value="cat">猫队</option><option value="mouse">鼠队</option></select></label><label>加减分（−20 至 20）<input type="number" name="delta" min="-20" max="20" placeholder="如 +1 或 -1" required></label></div>
               <label>裁决理由<textarea name="reason" maxlength="120" required placeholder="写明判定依据，留存于本轮记录"></textarea></label><button class="primary">记录裁决</button></form>
           </section>
-          <section class="card" data-host><h2>切换本轮规则</h2><p>新规则从下一次核验起生效，已入账的积分保留。</p>
+          <section class="card" data-host><h2>切换本轮规则</h2><p id="rule-hint">新规则从下一次核验起生效，已入账的积分保留。</p>
             <form id="rule-form"><div class="field-row"><label>捕鼠目标<input name="target" type="number" min="1" max="59" required></label><label>每次抓捕得分<select name="capturePoints"><option value="1">1 分</option><option value="2">2 分</option><option value="3">3 分</option></select></label></div>
               <label>变更理由<textarea name="reason" maxlength="120" required placeholder="说明本次现场调整的原因"></textarea></label><button>发布规则变更</button></form></section>
         </div>

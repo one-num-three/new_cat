@@ -776,4 +776,18 @@ test('workspace exposes full host/referee match controls (start, extend, judge, 
   assert.equal(withSupply.supplyZone.closesAt - withSupply.supplyZone.openedAt, 120000);
   assert.equal(typeof withSupply.supplyZone.lat, 'number');
   assert.equal(typeof withSupply.supplyZone.lng, 'number');
+
+  // Cancel started2 so room returns to pre-match lobby, then verify desk and workspace lobby-swap
+  await f.call(wp + '/cancel', 'POST', await guard(), f.desk);
+  await waitRoom(r => r.board.phase === 'CANCELLED');
+  const deskLobby = await f.call(root + 'state', 'GET', undefined, f.desk);
+  const lobbyMouse = deskLobby.roster.find(r => !r.isReferee && r.team === 'mouse');
+  assert.ok(lobbyMouse);
+  await f.call(root + 'lobby-swap', 'POST', { playerId: lobbyMouse.id, targetRole: 'cat', expectedVersion: deskLobby.version }, f.desk);
+  const afterDeskSwap = await f.call(root + 'state', 'GET', undefined, f.desk);
+  assert.equal(afterDeskSwap.roster.find(r => r.id === lobbyMouse.id).team, 'cat');
+  const wpLobby = await f.call(wp, 'GET', undefined, f.desk);
+  assert.equal(wpLobby.members.find(m => m.id === lobbyMouse.id).team, 'cat');
+  await f.call(wp + '/lobby-swap', 'POST', { playerId: lobbyMouse.id, targetRole: 'mouse', expectedVersion: wpLobby.version }, f.desk);
+  assert.equal((await f.call(wp, 'GET', undefined, f.desk)).members.find(m => m.id === lobbyMouse.id).team, 'mouse');
 });

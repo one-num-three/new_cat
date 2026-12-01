@@ -87,14 +87,15 @@
     "pages/index/index": {
       "network": "all",
       "packages": [
-        "field-editor"
+        "field-editor",
+        "room-tools"
       ]
     },
     "pages/room/room": {
       "network": "all",
       "packages": [
         "field-editor",
-        "venue-xuanwu"
+        "room-tools"
       ]
     },
     "pages/venue/venue": {

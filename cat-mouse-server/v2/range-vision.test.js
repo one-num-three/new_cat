@@ -20,16 +20,15 @@ test('pilot-0.4 retains per-player boundaries and anonymous circles for existing
  const sight=id=>rangeSight(match,participants.find(p=>p.id===id),positions,1000,RANGE_VISION);
  assert.equal(sight(c1.id).intel.length,0);
  assert.deepEqual(sight(mouse.id).exact.map(p=>p.id),[c2.id]);
- positions.set(c2.id,north(200.01));
- assert.equal(sight(mouse.id).exact.length,0);
- assert.equal(sight(c1.id).intel.length,1);
- assert.deepEqual(Object.keys(sight(c1.id).intel[0]).sort(),['cellLat','cellLng','expiresAt','radiusM']);
- positions.set(c1.id,north(-299.99));
- assert.deepEqual(sight(c1.id).exact.map(p=>p.id),[mouse.id]);
- assert.equal(sight(c1.id).intel.length,0);
- positions.set(c1.id,north(-300.01));
- assert.equal(sight(c1.id).exact.length,0);
- assert.equal(sight(c1.id).intel.length,1);
+  positions.set(c2.id,north(200.01));
+  assert.equal(sight(mouse.id).exact.length,0);
+  assert.equal(sight(c1.id).intel.length,0);
+  positions.set(c1.id,north(-299.99));
+  assert.deepEqual(sight(c1.id).exact.map(p=>p.id),[mouse.id]);
+  assert.equal(sight(c1.id).intel.length,0);
+  positions.set(c1.id,north(-300.01));
+  assert.equal(sight(c1.id).exact.length,0);
+  assert.equal(sight(c1.id).intel.length,0);
  positions.delete(c2.id);
  assert.equal(sight(c1.id).intel.length,0,'a cat without a current fix blocks coarse hints');
  positions.set(c2.id,north(350));
@@ -159,14 +158,12 @@ test('HTTP and WebSocket share sights within each team and replace precise point
   assert.deepEqual(mouseWire.intel,[]);
   now+=4500;await publish(340);
   const first=await read(catA);
-  assert.equal(first.intel.length,1);
+  assert.equal(first.intel.length,0);
   assert.deepEqual(enemies(first),[nearA.id]);
-  assert.ok(distance(origin,center(first.intel[0]))>24);
-  assert.ok(distance(origin,center(first.intel[0]))<first.intel[0].radiusM);
   const wire=await socketSnapshot(base,roomId,catB.token);
-  assert.deepEqual(wire.intel,first.intel);
+  assert.deepEqual(wire.intel,[]);
   assert.deepEqual(enemyPoints(wire),enemyPoints(first));
-  assert.deepEqual((await read(catA)).intel,first.intel);
+  assert.deepEqual((await read(catA)).intel,[]);
   now+=5001;await locate(catA,-350,id);await locate(mouse,0,id);
   assert.deepEqual(enemies(await read(mouse)),[],'an expired teammate must stop sharing a cat');
   assert.deepEqual((await socketSnapshot(base,roomId,catA.token)).intel,[]);
@@ -174,15 +171,13 @@ test('HTTP and WebSocket share sights within each team and replace precise point
   assert.deepEqual(enemies(await read(catB)),[nearA.id],'an active teammate may receive an authorized spot without a fresh self fix');
   assert.deepEqual(enemies(await read(mouse)),[catA.id]);
   await locate(catB,340,id);
-  assert.deepEqual((await socketSnapshot(base,roomId,catA.token)).intel,first.intel);
+  assert.deepEqual((await socketSnapshot(base,roomId,catA.token)).intel,[]);
   now+=4500;
   const moved={...origin,lng:origin.lng+145/6371000*180/Math.PI/Math.cos(origin.lat*Math.PI/180)};
   await locate(catA,-350,id);await locate(catB,340,id);await locate(nearA,-210,id);await locate(mouse,moved,id);
   const updated=await read(catA);
-  assert.notDeepEqual(updated.intel,first.intel);
-  assert.equal(updated.intel.length,1);
-  assert.ok(distance(moved,center(updated.intel[0]))>24&&distance(moved,center(updated.intel[0]))<updated.intel[0].radiusM);
-  assert.deepEqual((await read(catB)).intel,updated.intel);
+  assert.equal(updated.intel.length,0);
+  assert.deepEqual((await read(catB)).intel,[]);
   assert.equal((await call('POST',url+'/cancel',host,{})).status,200);
   assert.deepEqual((await read(catA)).intel,[]);
   assert.deepEqual((await read(mouse)).visiblePositions,[]);
@@ -196,4 +191,38 @@ test('pilot version extends the next round without mutating frozen legacy timing
  assert.equal(nextRoundRules(RULES).version,'pilot-0.5');
  assert.equal(visionFor('pilot-0.4'),RANGE_VISION);
  assert.equal(visionFor('pilot-0.5'),TEAM_RANGE_VISION);
+});
+
+test('rangeSight supports both, cat-only, mouse-only and neither team share modes',()=>{
+ const match={phase:'CHASING',participants:[
+  {id:'cat1',role:'cat',status:'active'},
+  {id:'cat2',role:'cat',status:'active'},
+  {id:'mouse1',role:'mouse',status:'active'},
+  {id:'mouse2',role:'mouse',status:'active'}
+ ]};
+ const positions=new Map([
+  ['cat1',north(-350)],
+  ['cat2',north(340)],
+  ['mouse1',north(0)],
+  ['mouse2',north(-210)]
+ ]);
+ const ids=(viewer,vision)=>rangeSight(match,viewer,positions,1000,vision).exact.map(p=>p.id);
+ const vBoth={...TEAM_RANGE_VISION,catTeamShare:true,mouseTeamShare:true};
+ assert.deepEqual(ids(match.participants[1],vBoth),['mouse2']);
+ assert.deepEqual(ids(match.participants[2],vBoth),['cat1']);
+
+ const vCatOnly={...TEAM_RANGE_VISION,catTeamShare:true,mouseTeamShare:false};
+ assert.deepEqual(ids(match.participants[1],vCatOnly),['mouse2'],'cat2 sees mouse2 via cat1');
+ assert.deepEqual(ids(match.participants[2],vCatOnly),[],'mouse1 does not receive mouse2 sight');
+ assert.deepEqual(ids(match.participants[3],vCatOnly),['cat1'],'mouse2 still sees cat1 locally');
+
+ const vMouseOnly={...TEAM_RANGE_VISION,catTeamShare:false,mouseTeamShare:true};
+ assert.deepEqual(ids(match.participants[1],vMouseOnly),[],'cat2 does not receive cat1 sight');
+ assert.deepEqual(ids(match.participants[2],vMouseOnly),['cat1'],'mouse1 sees cat1 via mouse2');
+
+ const vNone={...TEAM_RANGE_VISION,catTeamShare:false,mouseTeamShare:false};
+ assert.deepEqual(ids(match.participants[1],vNone),[]);
+ assert.deepEqual(ids(match.participants[2],vNone),[]);
+ assert.deepEqual(ids(match.participants[0],vNone),['mouse2']);
+ assert.deepEqual(ids(match.participants[3],vNone),['cat1']);
 });

@@ -4,7 +4,18 @@ const RANGE_VISION = Object.freeze({ version:'range-v1', catM:300, mouseM:200, c
 const TEAM_VISION_RULE_VERSION = 'pilot-0.5';
 const TEAM_RANGE_VISION = Object.freeze({ ...RANGE_VISION, version:'range-team-v1', teamShare:true });
 const visionFor = version => version === TEAM_VISION_RULE_VERSION ? TEAM_RANGE_VISION : version === RANGE_RULE_VERSION ? RANGE_VISION : null;
-const nextRoundRules = rules => ({ ...rules, version:TEAM_VISION_RULE_VERSION, hidingMs:60000, vision:TEAM_RANGE_VISION });
+const nextRoundRules = rules => {
+  const vision = { ...TEAM_RANGE_VISION, ...(rules.customVision || {}) };
+  const catShare = vision.catTeamShare ?? !!vision.teamShare;
+  const mouseShare = vision.mouseTeamShare ?? !!vision.teamShare;
+  vision.teamShare = !!(catShare || mouseShare);
+  return {
+    ...rules,
+    version: TEAM_VISION_RULE_VERSION,
+    hidingMs: Number.isInteger(rules.customHidingMs) ? rules.customHidingMs : 60000,
+    vision
+  };
+};
 const catsFor = n => n <= 8 ? 2 : 3;
 const targetFor = mice => Math.ceil(mice * .6);
 function preset(n, localTest = false, teams) {

@@ -105,7 +105,7 @@
 .supplySurveyMap{width:100%;height:160px}
 .settingsCard{padding:8px 10px;gap:7px}
 .supplySettings{gap:9px}
-.supplySwitchRow,.siteDisclosure,.siteRow{display:flex;align-items:center;gap:10px}
+.supplySwitchRow,.siteDisclosure,.siteRow,.spectateRow{display:flex;align-items:center;gap:10px}
 .supplyEmblem{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none;background:#d4ebba;border:2px solid #2c6122;box-shadow:inset 0 2px 0 #ecf7df,0 2px 0 #9bc97b}
 .supplySwitchLabel{flex:1;min-width:0}
 .supplyTitle,.supplyState{display:block;line-height:1.4}
@@ -123,6 +123,27 @@
 .siteRow{justify-content:space-between}
 .supplySettings button.sdvBtn{margin:0;min-height:36px;white-space:normal}
 .siteAdd{width:100%}
+.stepperBlock{padding:8px 10px;background:#fff3d6;border:2px solid #b58447;border-radius:0;box-shadow:inset 0 2px 0 #fff9e8;display:flex;flex-direction:column;gap:6px}
+.stepperRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stepperMeta{flex:1;min-width:0}
+.stepperTitle{display:block;font-size:calc(15px * var(--font-scale,1));font-weight:700;color:#332012;line-height:1.3}
+.stepperSub{display:block;font-size:calc(11px * var(--font-scale,1));color:#6b4e35;line-height:1.35;margin-top:2px}
+.stepperCtrl{flex:none;display:flex;align-items:center;gap:6px}
+.stepSquareBtn{width:34px!important;min-width:34px;min-height:32px!important;height:32px;padding:0!important;margin:0!important}
+.stepperValueBox{min-width:64px;height:32px;padding:0 6px;display:flex;align-items:center;justify-content:center;background:#fffbf0;border:2px solid #7b3c14;border-radius:0;box-shadow:inset 0 2px 0 #d1b482;box-sizing:border-box}
+.stepperValue{font-size:calc(14px * var(--font-scale,1));font-weight:700;color:#3b1d0b;white-space:nowrap}
+.quickPresetRow{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
+.quickPresetBtn{min-height:28px!important;padding:2px 8px!important;margin:0!important;font-size:calc(12px * var(--font-scale,1))!important}
+.shareModeGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:2px}
+.shareModeBtn{width:100%!important;min-height:32px!important;padding:4px 6px!important;margin:0!important;font-size:calc(12px * var(--font-scale,1))!important}
+.sdvNight .stepperBlock{background:#4d3826;border-color:#a36a35;box-shadow:none}
+.sdvNight .stepperTitle,.sdvNight .stepperValue{color:#faecd0}
+.sdvNight .stepperSub{color:#d5c8b2}
+.sdvNight .stepperValueBox{background:#3b2b1d;border-color:#a36a35;box-shadow:none}
+.settingsScreen.sdvNight.sdvDeepNight .stepperBlock{background:#1d1814;border-color:#4a392a}
+.settingsScreen.sdvNight.sdvDeepNight .stepperValueBox{background:#14100d;border-color:#4a392a}
+.settingsScreen.sdvNight.sdvDeepNight .stepperTitle,.settingsScreen.sdvNight.sdvDeepNight .stepperValue{color:#cfc3af}
+.settingsScreen.sdvNight.sdvDeepNight .stepperSub{color:#8f8474}
 .sdvNight .supplyEmblem{background:#283e3b;border-color:#678982;box-shadow:none}
 .sdvNight .siteDisclosure{background:#4d3826;border-color:#a36a35;box-shadow:none;color:#faecd0}
 .sdvNight .supplyState,.sdvNight .supplyFeedback{color:#b2d9c6}

@@ -2,7 +2,7 @@
   <nav-bar pinned="{{true}}" title="{{readonly?'活动场地范围':'集合点与活动范围'}}" back="{{true}}" preview="{{devPreview}}" appearance="{{themeMode}}" />
 
   <view class="editorTopBar">
-    <view class="sdvPaperCard editorHeading">
+    <view class="sdvWoodCard editorHeading">
       <view class="fieldPicker" hover-class="sdvPressed" bindtap="openMapSheet" aria-label="选择场地地图">
         <view class="fieldNamePill">
           <text class="fieldName">{{venueName}}</text>
@@ -14,7 +14,7 @@
   </view>
 
   <view class="fieldMap">
-    <map id="fieldMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{scale}}" markers="{{markers}}" polygons="{{polygons}}" polyline="{{polyline}}" circles="{{circles}}" enable-scroll="{{true}}" enable-zoom="{{true}}" show-location="{{readonly}}" bindregionchange="mapMoved" bindtap="tapMap" bindmarkertap="tapMarker" bindcallouttap="tapMarker" />
+    <map id="fieldMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{scale}}" markers="{{markers}}" polygons="{{polygons}}" polyline="{{polyline}}" circles="{{circles}}" enable-scroll="{{true}}" enable-zoom="{{true}}" show-location="{{readonly}}" bindregionchange="mapMoved" bindtap="tapMap" bindpoitap="tapMap" bindmarkertap="tapMarker" bindcallouttap="tapMarker" />
     <view wx:if="{{loading || initialLocating}}" class="mapLoading">
       <text>{{initialLocating?'定位中…':'读取中…'}}</text>
     </view>
@@ -38,13 +38,16 @@
 
       <view wx:if="{{!readonly}}" class="editorTools">
         <button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="undo" disabled="{{!canUndo || busy || !editable}}" aria-label="撤销">
-          <map-icon kind="undo" size="16" tone="ink" />
+          <map-icon kind="undo" size="15" tone="ink" />
+          <text>撤销</text>
         </button>
-        <button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="clear" disabled="{{!points.length || busy || !editable}}" aria-label="重画">
-          <map-icon kind="trash" size="16" tone="ink" />
+        <button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="promptClear" disabled="{{!points.length || busy || !editable}}" aria-label="清空顶点">
+          <map-icon kind="trash" size="15" tone="ink" />
+          <text>清空</text>
         </button>
         <button class="sdvBtn sdvBtnWood sdvBtnSm" hover-class="sdvPressed" bindtap="locate" disabled="{{busy || !editable}}" aria-label="定位">
-          <map-icon kind="locate" size="16" tone="ink" />
+          <map-icon kind="locate" size="15" tone="ink" />
+          <text>定位</text>
         </button>
       </view>
 
@@ -57,7 +60,7 @@
         <text class="errorText">{{error}}</text>
         <view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view>
       </view>
-      <view wx:if="{{!readonly && validation}}" class="sdvError fieldError" role="status">
+      <view wx:if="{{!readonly && validation}}" class="{{(points.length<3 || !meeting)?'sdvNotice':'sdvError'}} fieldError" role="status">
         <text class="errorText">{{validation}}</text>
       </view>
       <button wx:if="{{needSetting}}" class="sdvBtn sdvBtnBlue sdvBtnSm permLinkBtn" hover-class="sdvPressed" bindtap="openPermSettings">去开启定位权限</button>
@@ -93,5 +96,18 @@
     bindselect="onSelectMapItem"
     bindcancel="closeMapSheet"
     bindclose="closeMapSheet"
+  />
+  <sdv-modal
+    visible="{{clearConfirmOpen}}"
+    mode="dialog"
+    title="清空全部顶点？"
+    content="将清除已选边界顶点，之后可重新点选。"
+    confirmText="确认清空"
+    cancelText="取消"
+    confirmTone="red"
+    fontScale="{{fontScale}}"
+    bindconfirm="confirmClear"
+    bindcancel="cancelClear"
+    bindclose="cancelClear"
   />
 </view>

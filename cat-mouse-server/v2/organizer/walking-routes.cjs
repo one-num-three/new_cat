@@ -100,8 +100,48 @@ function walker(terrain, start, home, random) {
   let pace = 1.25, stopAfter = false, legs = 0;
   const normal = between(random,.95,1.6), phase = random()*TAU;
   const legal = p => terrain.allows(p) && (!home || distance(home,p)<31);
+  function currentHeading() {
+    if (!leg) return heading;
+    const a = leg.points[index-1], b = leg.points[index];
+    return a && b ? angleTo(a, b) : heading;
+  }
+  function desiredAngle(intent) {
+    const mode = intent.mode || 'chase';
+    return mode === 'flee' || mode === 'scatter'
+      ? angleTo(intent, position)
+      : angleTo(position, intent);
+  }
   function choose(intent) {
-    const aim = intent && random()<.6 ? angleTo(position,intent) : heading;
+    if (intent) {
+      const mode = intent.mode || 'chase';
+      const desired = desiredAngle(intent);
+      const targetDist = mode === 'chase' ? distance(position, intent) : 30;
+      if (mode === 'chase' && targetDist < 0.8) return false;
+      const tiers = [
+        { tries: 16, spread: 0.42, minLen: mode === 'chase' ? Math.min(8, Math.max(2, targetDist)) : 14, maxLen: mode === 'chase' ? Math.min(24, Math.max(8, targetDist)) : 30 },
+        { tries: 14, spread: 1.2, minLen: mode === 'chase' ? Math.min(6, Math.max(2, targetDist)) : 10, maxLen: mode === 'chase' ? Math.min(20, Math.max(6, targetDist)) : 24 },
+        { tries: 15, spread: Math.PI, minLen: 4, maxLen: 12 }
+      ];
+      for (const tier of tiers) {
+        for (let i = 0; i < tier.tries; i++) {
+          const bearing = desired + between(random, -tier.spread, tier.spread);
+          const lo = Math.min(tier.minLen, tier.maxLen), hi = Math.max(tier.minLen, tier.maxLen);
+          const length = mode === 'chase' ? Math.min(targetDist, between(random, lo, hi)) : between(random, lo, hi);
+          if (length < 1.5) continue;
+          const initial = tier.spread <= 0.42 ? heading : bearing;
+          const candidate = legFrom(position, initial, bearing, length, random, legal);
+          if (!candidate) continue;
+          leg = { ...candidate, mode }; index = 1; travelled = 0; legs++;
+          pace = mode === 'chase' ? between(random, 3.0, 4.1)
+            : mode === 'flee' ? between(random, 2.7, 3.7)
+            : between(random, 2.2, 3.1);
+          stopAfter = false;
+          return true;
+        }
+      }
+      return false;
+    }
+    const aim = heading;
     for(let i=0;i<40;i++) {
       const spread = i<15 ? 1.24 : Math.PI;
       const turn = between(random,-spread,spread);
@@ -112,8 +152,8 @@ function walker(terrain, start, home, random) {
       if (speed>.25 && (i>=28 || Math.abs(angleDiff(bearing,heading))>1.65)) continue;
       const candidate = legFrom(position,initial,bearing,length,random,legal);
       if (!candidate) continue;
-      leg=candidate; index=1; travelled=0; legs++;
-      pace = intent ? between(random,1.45,2.35) : normal*between(random,.83,1.17);
+      leg={...candidate, mode:null}; index=1; travelled=0; legs++;
+      pace = normal*between(random,.83,1.17);
       stopAfter = legs%4===0 || random()<.28;
       return true;
     }
@@ -121,8 +161,24 @@ function walker(terrain, start, home, random) {
   }
   function step(dt,intent) {
     age+=dt;
+    if (intent) {
+      rest = 0;
+      const mode = intent.mode || 'chase';
+      if (leg) {
+        const remainingNow = leg.total - travelled;
+        const drift = Math.abs(angleDiff(currentHeading(), desiredAngle(intent)));
+        if (leg.mode !== mode || remainingNow > 24 || drift > 0.65) {
+          heading = currentHeading();
+          leg = null;
+        }
+      }
+    }
     if(rest>0){rest-=dt;speed=0;return 0;}
-    if(!leg && !choose(intent)){speed=0;rest=between(random,.5,1.5);heading+=between(random,-1.3,1.3);return 0;}
+    if(!leg && !choose(intent)){
+      speed=0;
+      if(intent){heading=desiredAngle(intent);return 0;}
+      rest=between(random,.5,1.5);heading+=between(random,-1.3,1.3);return 0;
+    }
     const remaining = leg.total-travelled;
     const cruise = pace*(1+.07*Math.sin(age*.44+phase)+.035*Math.sin(age*.15+phase));
     const target = stopAfter ? Math.min(cruise, Math.sqrt(Math.max(0,2*.85*remaining))) : cruise;

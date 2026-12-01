@@ -1,7 +1,7 @@
 // All positions are GCJ-02. The server has already removed unauthorized players.
 const RAD = Math.PI / 180;
 const METRES = 6371000 * RAD;
-const STEPS = 48;
+const STEPS = 64;
 const pixels = require('./fog-pixels');
 const valid = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lng) && Math.abs(p.lat) < 85 && Math.abs(p.lng) <= 180;
 
@@ -13,7 +13,10 @@ function coverage(snapshot, viewerId) {
   const centers = [];
   if (m.myRole === 'cat' && m.phase === 'HIDING') return {radiusM, centers};
   const eligible = new Set([viewerId]);
-  if (rules.teamShare === true) {
+  const share = m.myRole === 'cat'
+    ? (rules.catTeamShare !== undefined ? !!rules.catTeamShare : !!rules.teamShare)
+    : (rules.mouseTeamShare !== undefined ? !!rules.mouseTeamShare : !!rules.teamShare);
+  if (share) {
     for (const p of snapshot.roster || []) if (p.role === m.myRole && p.status === 'active') eligible.add(p.id);
   }
   const seen = new Set();
@@ -121,7 +124,7 @@ function shadeCell(cell, center, radius) {
   return pieces;
 }
 
-function nativeFog(vision, tint=pixels.colors.veil) {
+function nativeFog(vision, tint='#1d2c4054') {
   if (!vision) return [];
   const shade=vertices=>nativePolygon(vertices,tint);
   const {centers,radiusM}=vision, tiles=[];

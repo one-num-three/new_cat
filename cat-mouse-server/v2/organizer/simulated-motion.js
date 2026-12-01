@@ -1,13 +1,65 @@
 'use strict';
 
+const crypto=require('node:crypto');
 const {terrainFor,walkerForMember}=require('./walking-routes.cjs');
+const {distance,visionFor,RANGE_VISION}=require('../rules');
+const {masked}=require('../supply-zones');
 const steps=require('./steps');
 
 const memberFilter='[{"simulated":true,"simulationDriver":"server"}]';
 const drives=p=>p.simulated===true&&p.simulationDriver==='server';
 const moving=phase=>phase==='HIDING'||phase==='CHASING';
 const isLive=m=>m&&!['FINISHED','CANCELLED'].includes(m.phase);
-const expected=new Set(['NOT_MEMBER','ROOM_NOT_FOUND','TRACKING_STOPPED','MATCH_CHANGED','IN_PROGRESS','CAPTURED','LEFT_MATCH','STALE_LOCATION','INVALID_LOCATION']);
+const expected=new Set(['NOT_MEMBER','ROOM_NOT_FOUND','TRACKING_STOPPED','MATCH_CHANGED','IN_PROGRESS','CAPTURED','LEFT_MATCH','STALE_LOCATION','INVALID_LOCATION','NOT_CHASING','ALREADY_CAPTURED','TOKEN_UNAVAILABLE']);
+const CAPTURE_DISTANCE_M=15;
+
+// Compute pursuit / evasion / scatter intent strictly from the simulated player's team sight.
+function decideIntent({member,part,match,room,entry,service,now}) {
+  if(!match||!moving(match.phase)||!part||part.status!=='active')return null;
+  const mine=service.fresh(member.id,room.id,entry.revision);
+  if(!mine)return null;
+  if(match.phase==='HIDING'){
+    if(part.role==='mouse'){
+      const rel=entry.terrain.project(mine);
+      if(Math.hypot(rel.x,rel.y)<120)return {x:0,y:0,mode:'scatter'};
+    }
+    return null;
+  }
+  const vision=match.vision||visionFor(match.rulesVersion)||RANGE_VISION;
+  const active=(match.participants||[]).filter(p=>p.status==='active');
+  const share=part.role==='cat'?(vision.catTeamShare??!!vision.teamShare):(vision.mouseTeamShare??!!vision.teamShare);
+  const teamPositions=share
+    ?active.filter(p=>p.role===part.role).map(p=>service.fresh(p.id,room.id,entry.revision)).filter(Boolean)
+    :[mine];
+  if(part.role==='cat'){
+    let best=null,bestPos=null,bestDist=Infinity;
+    for(const p of active){
+      if(p.role!=='mouse'||masked(match,p.id,now))continue;
+      const pos=service.fresh(p.id,room.id,entry.revision);
+      if(!pos)continue;
+      const inSight=distance(mine,pos)<=vision.catM||teamPositions.some(obs=>distance(obs,pos)<=vision.catM);
+      if(!inSight)continue;
+      const d=distance(mine,pos);
+      if(d<bestDist){bestDist=d;best=p;bestPos=pos;}
+    }
+    return bestPos?{...entry.terrain.project(bestPos),mode:'chase',targetId:best.id}:null;
+  }
+  if(part.role==='mouse'){
+    let sumX=0,sumY=0,sumW=0;
+    for(const p of active){
+      if(p.role!=='cat'||masked(match,p.id,now))continue;
+      const pos=service.fresh(p.id,room.id,entry.revision);
+      if(!pos)continue;
+      const inSight=distance(mine,pos)<=vision.mouseM||teamPositions.some(obs=>distance(obs,pos)<=vision.mouseM);
+      if(!inSight)continue;
+      const w=1/Math.max(10,distance(mine,pos));
+      const rel=entry.terrain.project(pos);
+      sumX+=rel.x*w;sumY+=rel.y*w;sumW+=w;
+    }
+    return sumW>0?{x:sumX/sumW,y:sumY/sumW,mode:'flee'}:null;
+  }
+  return null;
+}
 
 // Only the two standalone, loopback-only exercise launchers call this on their own fixtures.
 async function markRehearsalMembers(service,roomId,ownerId,ids){
@@ -84,7 +136,8 @@ function startMotion(service, store, log=console.error) {
     if(match&&!['active','joining'].includes(part?.status))return;
     const bot=await hydrate(room,entry,member,match);
     const at=service.now(),dt=Math.max(0,at-bot.at)/1000;
-    const point=moving(match?.phase)?bot.walker.advance(dt):{...bot.walker.position,metres:0};
+    const intent=decideIntent({member,part,match,room,entry,service,now:at});
+    const point=moving(match?.phase)?bot.walker.advance(dt,intent):{...bot.walker.position,metres:0};
     bot.at=at;
     const fix={...entry.terrain.coordinate(point),coordinateSystem:'gcj02',accuracy:bot.weakUntil>at?76:6,sampledAt:at,sampleSeq:at};
     if(match)fix.matchId=match.id;
@@ -96,6 +149,16 @@ function startMotion(service, store, log=console.error) {
       return;
     }
     if(!moving(match.phase))return;
+    if(match.phase==='CHASING'&&part?.role==='cat'&&part?.status==='active'&&intent?.mode==='chase'&&intent.targetId){
+      const catCoord=entry.terrain.coordinate(point);
+      const mousePos=service.fresh(intent.targetId,room.id,entry.revision);
+      if(mousePos&&distance(catCoord,mousePos)<=CAPTURE_DISTANCE_M){
+        try{
+          const tok=await service.token(room.id,intent.targetId);
+          await service.capture(room.id,member.id,{matchId:match.id,token:tok.token,commandId:crypto.randomUUID()});
+        }catch{}
+      }
+    }
     const day=steps.dayInChina(at);
     if(day!==bot.day){bot.day=day;bot.metres=0;}
     bot.metres+=point.metres;
@@ -108,7 +171,7 @@ function startMotion(service, store, log=console.error) {
   async function update() {
     const now=service.now();
     for(const [id,seen] of audience)if(now-seen.at>idleMs)audience.delete(id);
-    const {rows}=await store.query("SELECT id,state->'members' AS members,state->'venue' AS venue,state->'venueRevision' AS revision,state->'match'->>'id' AS match_id,state->'match'->>'phase' AS phase,state->'match'->'participants' AS participants FROM rooms WHERE state->'members' @> $1::jsonb",[memberFilter]);
+    const {rows}=await store.query("SELECT id,state->'members' AS members,state->'venue' AS venue,state->'venueRevision' AS revision,state->'match' AS match FROM rooms WHERE state->'members' @> $1::jsonb",[memberFilter]);
     if(!rows.length){rooms.clear();return;}
     if(stopped||!await lead())return;
     const ids=new Set(rows.map(r=>r.id));
@@ -122,7 +185,7 @@ function startMotion(service, store, log=console.error) {
       }
       const members=row.members.filter(drives), present=new Set(members.map(p=>p.id));
       for(const id of entry.bots.keys())if(!present.has(id))entry.bots.delete(id);
-      const snapshot=row.match_id?{id:row.match_id,phase:row.phase,participants:row.participants}:null;
+      const snapshot=row.match?.id?row.match:null;
       for(const member of members){
         if(stopped||(!store.embedded&&!leader))return;
         // Lobby, post-match and paused rooms can sleep once their first sample
@@ -152,4 +215,4 @@ function startMotion(service, store, log=console.error) {
     rooms.clear();
   }};
 }
-module.exports={startMotion,markRehearsalMembers};
+module.exports={startMotion,markRehearsalMembers,decideIntent};
