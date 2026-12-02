@@ -691,7 +691,12 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
 
     // Shared vision check: mouse sees nearby cat with visibility:'team'
     assert.equal(mice[0].map.data.nearbyCat, true);
-    assert.ok(mice[0].map.data.markers.length >= 2);
+    const sharedPoints = mice[0].map.data.geoData.points.filter(p => p.piece.kind === 'cat' && p.piece.shared);
+    assert.ok(sharedPoints.length >= 1, 'a nearby cat appears in the authorized team-vision projection');
+    // Nearby pieces can be grouped into a single marker; each stays reachable
+    // through the group's keys instead of requiring one marker per player.
+    assert.ok(mice[0].map.data.markers.length >= 1);
+    assert.ok(mice[0].map.nativePieces.groups.some(g => sharedPoints.some(p => g.keys.includes(p.piece.key))));
 
     // 5. Emergency pause & host resume
     await mice[0].map.emergency();
@@ -741,7 +746,7 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
     hostTracks.onShow();
     await waitUntil(() => hostTracks.data.loaded === true);
     assert.equal(hostTracks.data.loaded, true);
-    assert.equal(hostTracks.data.canPoster, false); // native-gcj02-v1 uses tracks without poster
+    assert.equal(hostTracks.data.canPoster, true); // current native maps support track posters
     assert.equal(hostTracks.data.players.length, 7);
     assert.ok(hostTracks.data.pointCount >= 7);
     await hostTracks.exportFile({ currentTarget: { dataset: { format: 'csv' } } });

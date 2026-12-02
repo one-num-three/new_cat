@@ -20,8 +20,9 @@ test('native arrows, cloak and countdown use the authorized self anchor and rest
   const s=raw('cloak'),m=role('mouse'),p=fix(118.8,5),fx=items.frame(items.sync(s,m,p,null,0,board.distance),500);
   const points=board.scene({match:m,roster:[],visiblePositions:[{...p,id:'me',heading:45}],serverTime:100,venue:p},'me').points;
   const paint=f=>items.native(board.native(points,17,500,new Map()),f);
-  const shown=paint(fx).find(x=>x.id===1);assert.equal(shown.iconPath,'/assets/item-tokens/ghost.png');assert.match(shown.label.content,/6s/);
-  assert.doesNotMatch(paint(null).find(x=>x.id===1).iconPath,/ghost/);
+  const shown=paint(fx).find(x=>x.id===1);assert.equal(shown.iconPath,'/assets/board-pieces/fix-cloak.png');assert.match(shown.label.content,/6s/);
+  assert.equal(shown.rotate,0);assert.deepEqual(shown.anchor,{x:.5,y:.5});
+  const restored=paint(null).find(x=>x.id===1);assert.match(restored.iconPath,/fix-course\.png$/);assert.equal(restored.rotate,45);
   assert.deepEqual(items.native({markers:[],groups:[]},fx),[]);
   assert.equal(items.inventory(raw('cloak'),role('cat')),null);
   for(const m of ['cat','mouse']){

@@ -53,6 +53,7 @@ def run(browser, origin):
     page.goto(origin+"/organizer/")
     page.locator("#pair").fill(code)
     page.get_by_role("button",name="进入房间中控台").click()
+    page.locator(".active-room").filter(has_text="签到联测").click()
     expect(page.locator(".phase-tag")).to_contain_text("准备入场")
     expect(page.locator(".lobby-actions")).to_contain_text("1 / 4")
     page.get_by_role("button",name="添加模拟玩家").click()

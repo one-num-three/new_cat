@@ -31,118 +31,93 @@
   color:#332012;
 }
 
+/* Settlement uses the original character artwork as the centrepiece. */
 .terminalScroll{
   height:calc(var(--vh) - var(--nav-height));
   padding-bottom:0;
+  background:#f2f3df;
 }
-
 .terminalWrap{
   min-height:100%;
-  padding:10px 14px 0;
+  padding:14px 14px 0;
   display:flex;
   flex-direction:column;
-  gap:9px;
+  gap:12px;
   box-sizing:border-box;
 }
-
-.terminalWrap .sdvMeadowFooter{
-  margin-top:auto;
-}
-
+.terminalWrap .sdvMeadowFooter{margin-top:auto}
 .summaryHeroCard{
   overflow:hidden;
-  padding:0;
+  padding:17px 16px 0;
+  border:2px solid #d4dfbb;
+  border-radius:18px;
+  background:linear-gradient(180deg,#fdfbea 0%,#eaf4d5 100%);
+  box-shadow:0 4px 0 rgba(104,133,77,.13);
 }
-
-.resultHero,
-.state-catWin .resultHero,
-.state-mouseWin .resultHero,
-.state-cancelled .resultHero{
-  display:block;
-  width:100%;
-  aspect-ratio:750 / 278!important;
-  height:auto!important;
-  image-rendering:pixelated;
+.resultScene-catWin{background:linear-gradient(180deg,#fff9e5 0%,#edf4d7 100%)}
+.resultScene-cancelled{background:linear-gradient(180deg,#fdf8eb 0%,#f1ead5 100%)}
+.resultHeroHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.resultHeroCopy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.resultEyebrow{font-size:calc(11px * var(--font-scale));line-height:1.3;color:#70815c;letter-spacing:1px}
+.resultHeroTitle{font-size:calc(26px * var(--font-scale));line-height:1.2;font-weight:700;color:#315b2e}
+.resultScene-catWin .resultHeroTitle{color:#9b561c}
+.resultScene-cancelled .resultHeroTitle{color:#795f48}
+.resultHeroSubtitle{font-size:calc(12px * var(--font-scale));line-height:1.45;color:#748163}
+.resultStatus{flex:none;margin-top:2px;padding:5px 9px;border:1px solid #c4d7aa;border-radius:20px;background:#f9fdec;color:#567548;font-size:calc(11px * var(--font-scale));line-height:1.2}
+.resultHero{display:block;width:100%}
+.resultSceneImage{height:190px;margin:4px auto 0}
+.resultCancelledImage{height:auto;margin:12px auto 0;border-radius:10px}
+.resultArtFallback{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;min-height:96px;margin:8px 0;color:#748163;font-size:calc(12px * var(--font-scale))}
+.resultHeroFoot{display:flex;align-items:center;gap:7px;min-width:0;padding:10px 0 12px;border-top:1px solid rgba(119,153,89,.25);font-size:calc(12px * var(--font-scale));line-height:1.35;color:#627750}
+.resultHeroFoot>text{min-width:0;overflow-wrap:anywhere}
+.resultHeroFootDot{flex:none;width:7px;height:7px;border-radius:50%;background:#83a867}
+.resultHeroPeople{margin-left:auto;white-space:nowrap;color:#81916f}
+.terminalWrap .resultStats,.terminalWrap .resultMapCard,.terminalWrap .trackResultCard{
+  padding:15px;
+  border:1px solid #e0dfca;
+  border-image:none;
+  border-radius:16px;
+  background:#fffdf3;
+  box-shadow:0 3px 0 rgba(105,120,80,.08);
 }
-
-.summaryPlank{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  padding:7px 12px;
-  border:0;
-  border-top:2px solid #4f2710;
-  border-radius:0;
-}
-
-.summaryPlankTitle{
-  font-size:calc(17px * var(--font-scale));
-  color:#24451c;
-}
-
-.resultStats{
-  padding:10px 12px;
-  display:flex;
-  flex-direction:column;
-  gap:9px;
-}
-
-.resultStats{display:flex;flex-direction:column;gap:8px}
-.myOutcomeBar{padding:6px 10px;border:2px solid #7b3c14;background:#fff2d4;color:#3b1d0b;font-size:calc(14px * var(--font-scale));text-align:center;line-height:1.3}
-.myOutcomeWin{background:#d4ebba;border-color:#2c6122;color:#24451c}
-.myOutcomeLose{background:#ffecc2;border-color:#a64d0b;color:#7a3303}
-.myOutcomeRef{background:#f5dcab;border-color:#7b3c14;color:#5e3616}
-.sdvNight .myOutcomeBar{background:#4d3826;border-color:#a36a35;color:#faecd0}
-.sdvNight .myOutcomeWin{background:#29472c;border-color:#599c4a;color:#dff5d4}
-.sdvNight .myOutcomeLose{background:#523a24;border-color:#d98a38;color:#ffd269}
-.resultMetricMine{grid-column:1 / -1;background:#fff3d6;border-color:#a64d0b}
-.sdvNight .resultMetricMine{background:#4d3826;border-color:#d98a38}
-.resultVictoryBanner{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid #7b3c14;border-radius:0;background:#fff2d4;box-shadow:inset 0 2px 0 #fff9e8,0 2px 0 #cfa96c}
-.victory-catWin{background:#ffecc2;border-color:#a64d0b;box-shadow:inset 0 2px 0 #fff7e0,0 2px 0 #d9a75f}
-.victory-mouseWin{background:#d4ebba;border-color:#35692a;box-shadow:inset 0 2px 0 #ecf7df,0 2px 0 #9bc97b}
-.victory-cancelled{background:#f5dcab;border-color:#7b3c14;box-shadow:inset 0 2px 0 #fff0cf,0 2px 0 #cfa96c}
-.victoryMascot{width:34px;height:34px;flex:none;image-rendering:pixelated}
-.victoryCopy{flex:1;min-width:0}
-.victoryTitle{display:block;font-size:calc(16px * var(--font-scale));line-height:1.25;color:#2c6122}
-.victory-catWin .victoryTitle{color:#a64d0b}
-.victory-cancelled .victoryTitle{color:#5e3616}
-.resultReason{display:block;margin-top:2px;text-align:left;font-size:calc(12px * var(--font-scale));line-height:1.35;color:#5e4c3c}
-.victoryMedal{flex:none;display:inline-flex;align-items:center;gap:3px;padding:4px 8px;background:#ffdba3;border:2px solid #a64d0b;border-radius:0;box-shadow:inset 0 1px 0 #fff0d1;font-size:calc(12px * var(--font-scale));color:#7a3303;line-height:1.2}
-.resultGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.resultMetric{padding:10px 8px;background:#d4ebba;border:2px solid #35692a;border-radius:0;box-shadow:inset 0 2px 0 #ecf7df,inset 0 -2px 0 #9bc97b,0 2px 0 #cfa96c;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:4px}
-.resultMetricSky{background:#f5dcab;border-color:#7b3c14;box-shadow:inset 0 2px 0 #fff0cf,inset 0 -2px 0 #d9b678,0 2px 0 #cfa96c}
+.resultStats{display:flex;flex-direction:column;gap:13px}
+.myOutcomeBar{padding:10px 12px;border:1px solid #d6dfc2;border-radius:10px;background:#f1f7e6;color:#466538;font-size:calc(13px * var(--font-scale));line-height:1.4}
+.myOutcomeWin{background:#edf7df;border-color:#c5dda6;color:#37662e}
+.myOutcomeLose{background:#fff4df;border-color:#efd7ad;color:#8b5b2d}
+.myOutcomeRef{background:#f6f2e5;border-color:#e1d8c2;color:#75634e}
+.resultSectionHeading{display:flex;align-items:center;gap:7px;font-size:calc(15px * var(--font-scale));line-height:1.3;color:#3e5936;font-weight:700}
+.resultSectionMark{width:4px;height:15px;border-radius:3px;background:#83aa64}
+.resultSectionCaption{margin-left:auto;font-size:calc(11px * var(--font-scale));font-weight:400;color:#9ba68e}
+.resultGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.resultMetric{min-width:0;padding:12px 8px;border:1px solid #e0eacd;border-radius:10px;background:#f5f9eb;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.resultMetricSky{background:#fff8e8;border-color:#f0e4c9}
+.resultMetricMine{grid-column:1 / -1;background:#fff8e8;border-color:#f0e4c9}
 .statIconHead{display:flex;align-items:center;justify-content:center;gap:4px}
-.statLabel{display:block;font-size:calc(12px * var(--font-scale));color:#5e4c3c}
-.statValue{display:inline-flex;align-items:baseline;justify-content:center;gap:3px;font-size:calc(26px * var(--font-scale));line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
-.statDenom{font-size:calc(16px * var(--font-scale));color:#5e4c3c}
-.statVenue{display:block;font-size:calc(14px * var(--font-scale));line-height:1.35;color:#3b1d0b;overflow-wrap:anywhere}
-.resultMapCard,.trackResultCard{padding:6px 8px;display:flex;flex-direction:column;gap:10px}
-.resultMap{height:180px;overflow:hidden;border:2px solid #3b1c0a;border-radius:0}
+.statLabel{display:block;font-size:calc(12px * var(--font-scale));color:#77886b}
+.statValue{display:inline-flex;align-items:baseline;justify-content:center;gap:3px;font-size:calc(25px * var(--font-scale));line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.statDenom{font-size:calc(15px * var(--font-scale));color:#849178}
+.statVenue{display:block;font-size:calc(14px * var(--font-scale));line-height:1.35;color:#4c5e3f;overflow-wrap:anywhere}
+.resultMapCard,.trackResultCard{display:flex;flex-direction:column;gap:10px}
+.resultMap{height:180px;overflow:hidden;border:1px solid #d7e0cb;border-radius:10px}
 .trackResultActions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.resultActions{display:flex;flex-direction:column;gap:14px}
-
-.resultSubActions{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:14px;
-}
-
-.waitingHost{
-  text-align:center;
-  display:block;
-  padding:10px;
-  font-size:calc(14px * var(--font-scale));
-  color:#5e4c3c;
-}
-
-.recordNote{
-  text-align:center;
-  display:block;
-  font-size:12px;
-  line-height:1.4;
-  color:#5e4c3c;
-}
+.resultActions{display:flex;flex-direction:column;gap:12px;padding:2px 0}
+.resultSubActions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.waitingHost{display:block;padding:10px;text-align:center;font-size:calc(14px * var(--font-scale));color:#718064}
+.recordNote{display:block;text-align:center;font-size:12px;line-height:1.4;color:#718064}
+/* Keep the illustration readable in dusk and night modes. */
+.mapPage.sdvNight .terminalScroll{background:#1f2922}
+.mapPage.sdvNight .summaryHeroCard{border-color:#53684d;background:linear-gradient(180deg,#364332 0%,#273e2e 100%)}
+.mapPage.sdvNight .resultHeroTitle,.mapPage.sdvNight .resultScene-catWin .resultHeroTitle{color:#f2dfad}
+.mapPage.sdvNight .resultEyebrow,.mapPage.sdvNight .resultHeroSubtitle,.mapPage.sdvNight .resultHeroFoot,.mapPage.sdvNight .resultHeroPeople{color:#cfddc1}
+.mapPage.sdvNight .resultStatus{background:#324b34;border-color:#718f64;color:#e3f2d8}
+.mapPage.sdvNight .terminalWrap .resultStats,.mapPage.sdvNight .terminalWrap .resultMapCard,.mapPage.sdvNight .terminalWrap .trackResultCard{background:#303e30;border-color:#53664a;box-shadow:none}
+.mapPage.sdvNight .myOutcomeBar{background:#3b5138;border-color:#68865b;color:#ecf5e4}
+.mapPage.sdvNight .myOutcomeLose{background:#55442d;border-color:#9f8153;color:#ffedce}
+.mapPage.sdvNight .resultSectionHeading,.mapPage.sdvNight .statVenue{color:#e4efd9}
+.mapPage.sdvNight .resultSectionCaption,.mapPage.sdvNight .statLabel,.mapPage.sdvNight .statDenom,.mapPage.sdvNight .waitingHost,.mapPage.sdvNight .recordNote{color:#c7d5bc}
+.mapPage.sdvNight .resultMetric{background:#3b5038;border-color:#5c7654}
+.mapPage.sdvNight .resultMetricSky,.mapPage.sdvNight .resultMetricMine{background:#504635;border-color:#817153}
+.mapPage.sdvNight .resultMap{border-color:#718267}
 
 .mapCanvas{
   position:absolute;

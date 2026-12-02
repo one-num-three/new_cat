@@ -39,6 +39,7 @@ try:
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(origin + "/rehearsal/")
         page.get_by_role("button", name="进入主持地图").click()
+        page.locator(".active-room").filter(has_text="湖畔追逐赛").click()
         expect(page.locator(".map-pin")).to_have_count(20, timeout=20000)
         expect(page.locator(".live-chip")).to_contain_text("实时")
         page.screenshot(path=str(out/"map-overview.png"))
@@ -81,6 +82,7 @@ try:
         assert public.cookies()==[]
         passed("主持台投屏链接在独立无Cookie上下文正常显示")
         page.goto(origin+"/organizer/")
+        page.locator(".active-room").filter(has_text="湖畔追逐赛").click()
         expect(page.locator(".map-pin")).to_have_count(20)
         page.get_by_role("button", name="控场").click()
         expect(page.get_by_role("button",name="模拟扫码抓捕")).to_be_enabled(timeout=75000)

@@ -58,8 +58,11 @@ export function useDesk(){
  function choose(id:string){
    if(!rooms.value.some(r=>r.id===id))return;
    epoch++;clearSocket();current.value=id;room.value=null;pick('');feedback.value='';fetching=false;status.value='连接中';lastMessage=0;
-   try{sessionStorage.setItem('organizer.selectedRoom',id);}catch{}
    void refresh(epoch);socket(epoch);
+ }
+ function roomList(){
+   epoch++;clearSocket();current.value='';room.value=null;pick('');fetching=false;feedback.value='';
+   void directory();
  }
  async function readEntry(){
    if(entryKnown)return;
@@ -95,11 +98,7 @@ export function useDesk(){
      if(unmounted||startEpoch!==epoch||revision!==directoryRevision)return;
      if(!entryKnown)void readEntry().catch(()=>{/* The current session can use its workspace during a capability outage. */});
      signed.value=true;rooms.value=res.rooms;role.value=res.role;
-     if(!res.rooms.some(r=>r.id===current.value)||(!room.value&&!ws)){
-       let saved='';try{saved=sessionStorage.getItem('organizer.selectedRoom')||'';}catch{}
-       const preferred=res.rooms.find(r=>r.id===res.paired)||res.rooms.find(r=>r.id===saved)||res.rooms[0];
-       if(preferred)choose(preferred.id);else{clearSocket();room.value=null;current.value='';pick('');}
-     }
+     if(current.value&&!res.rooms.some(r=>r.id===current.value))roomList();
    }catch(e){if(unmounted||startEpoch!==epoch)return;
      if(directEntry.value&&e instanceof ApiError&&e.code==='REHEARSAL_EMPTY'){
        entryError.value='演练房间已全部删除。';return;
@@ -122,7 +121,7 @@ export function useDesk(){
    directoryRevision++;
    rooms.value=rooms.value.filter(r=>r.id!==id);
    if(current.value===id){
-     epoch++;clearSocket();current.value='';room.value=null;pick('');fetching=false;
+     epoch++;clearSocket();current.value='';room.value=null;pick('');fetching=false;feedback.value='';
    }
    await directory();
  }
@@ -152,5 +151,5 @@ export function useDesk(){
  }
  onMounted(()=>{void directory();interval=setInterval(maintain,700);});
  onUnmounted(()=>{unmounted=true;epoch++;clearSocket();clearInterval(interval);});
- return {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,directEntry,passwordEntry,entryError,tick,serverClock,loading,pick,choose,login,loginPassword,enterDemo,logout,refresh,pullDetail,directory,discardRoom};
+ return {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,directEntry,passwordEntry,entryError,tick,serverClock,loading,pick,choose,roomList,login,loginPassword,enterDemo,logout,refresh,pullDetail,directory,discardRoom};
 }

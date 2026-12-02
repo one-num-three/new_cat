@@ -1,6 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const osm=require('../../utils/osm-art-registration'),{wgs84togcj02}=require('../../utils/vendor/coordtransform');
-const model=require('../../design/maps/seu-jiulonghu-registration-v3/jiulonghu-registration.json'),id='seu-jiulonghu-v1';
+const {historicalPath}=require('./historical-fixtures.cjs');
+const model=require(historicalPath('design/maps/seu-jiulonghu-registration-v3/jiulonghu-registration.json')),id='seu-jiulonghu-v1';
 
 test('runtime maps entire saved campus boundary and 10m interior grid, including former hull holes',()=>{
  const result=require('../../scripts/verify-jiulonghu-coverage.cjs').verify();

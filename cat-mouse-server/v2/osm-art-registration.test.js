@@ -2,8 +2,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process');
 const root=path.resolve(__dirname,'../..'),osm=require('../../utils/osm-art-registration');
-const model=require('../../utils/osm-art-model'),source=require('../../design/maps/xuanwu-lake/georegistration-v5/MODIFIED_FILE.json');
-const original=require('../../design/maps/xuanwu-lake/georegistration-v5/mapping'),forward=require('../../utils/vendor/coordtransform').wgs84togcj02;
+const {historicalPath}=require('./historical-fixtures.cjs');
+const model=require('../../utils/osm-art-model'),source=require(historicalPath('design/maps/xuanwu-lake/georegistration-v5/MODIFIED_FILE.json'));
+const original=require(historicalPath('design/maps/xuanwu-lake/georegistration-v5/mapping.js')),forward=require('../../utils/vendor/coordtransform').wgs84togcj02;
 const gcj=([lng,lat])=>{const p=forward(lng,lat);return {lng:p[0],lat:p[1]};};
 test('OSM client release is reproducible and uses exact source artwork with no field claim',()=>{
  assert.equal(cp.spawnSync(process.execPath,['scripts/sync-osm-art.cjs','--verify'],{cwd:root}).status,0);

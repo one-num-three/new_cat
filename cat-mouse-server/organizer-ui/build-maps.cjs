@@ -2,6 +2,7 @@
 // 从项目原有的 OSM 场地资料生成浏览器底图，和小程序的位置统一使用 GCJ-02。
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {wgs84togcj02}=require('../../utils/vendor/coordtransform');
+const {walkableRoad}=require('../shared/walkable-road');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const out=path.join(__dirname,'../v2/organizer/web/venues');
 const sources={
@@ -22,13 +23,20 @@ function style(type,q,layer){
 }
 function coord(p){const a=wgs84togcj02(p[0],p[1]);return a.map(n=>Math.round(n*1e6)/1e6);}
 fs.mkdirSync(out,{recursive:true});
+// The deployed server and the mini program have separate package roots.
+// Keep both on the same transform when refreshing the GCJ-02 pedestrian data.
+const shared=path.join(__dirname,'../shared');
+fs.mkdirSync(path.join(shared,'vendor'),{recursive:true});
+for(const file of ['display-wgs84.js','vendor/coordtransform.js','vendor/coordtransform.LICENSE']){
+  fs.copyFileSync(path.join(__dirname,'../../utils',file),path.join(shared,file));
+}
 for(const [id,file] of Object.entries(sources)){
   const buf=fs.readFileSync(path.join(root,file)), features=[];
   for(const f of JSON.parse(buf).features){
     const g=f.geometry,q=f.properties.tags||f.properties,k=style(g.type,q,f.properties.layer);
     const rings=g.type==='Polygon'?g.coordinates:g.type==='LineString'?[g.coordinates]:g.type==='Point'?[[g.coordinates]]:null;
     if(!rings)continue;
-    features.push({k,n:q['name:zh-Hans']||q['name:zh']||q.name||'',rings:rings.map(r=>r.map(coord))});
+    features.push({k,n:q['name:zh-Hans']||q['name:zh']||q.name||'',...(g.type==='LineString'&&walkableRoad(q)?{walkable:true}:{}),rings:rings.map(r=>r.map(coord))});
   }
   const rank=['land','green','water','island','sport','building','stream','wall','line','artery','road','path','poi'];
   features.sort((a,b)=>rank.indexOf(a.k)-rank.indexOf(b.k));

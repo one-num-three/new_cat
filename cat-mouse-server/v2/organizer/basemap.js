@@ -100,8 +100,7 @@ function createBasemap({fetcher=globalThis.fetch,now=Date.now}={}){
   };
 }
 
-function registerBasemap({app,prefix,identity,permitted,rateLimit,route}){
-  const getTile=createBasemap();
+function registerBasemap({app,prefix,identity,permitted,rateLimit,route,getTile=createBasemap()}){
   app.get(prefix+'/rooms/:id/basemap/:z/:x/:y.pbf',async(req,res)=>{
     res.set({'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'});
     try{

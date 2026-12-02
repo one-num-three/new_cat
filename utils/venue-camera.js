@@ -42,15 +42,6 @@ function boundCamera(vw,vh,bw,bh,c={},minScale=MIN_SCALE,padding=0) {
   const axis=(view,size,offset)=>{const center=(view-size)/2,lo=size<=view?center-pad:view-size-pad,hi=size<=view?center+pad:pad;return Math.max(lo,Math.min(hi,Number.isFinite(offset)?offset:center));};
   return {x:axis(vw,w,c.x),y:axis(vh,h,c.y),scale};
 }
-function rubberCamera(vw,vh,bw,bh,c,minScale=MIN_SCALE,padding=0){
-  const bounded=boundCamera(vw,vh,bw,bh,c,minScale,padding);
-  const rubber=(raw,edge)=>{const d=Number.isFinite(raw)?raw-edge:0;return edge+80*d/(160+Math.abs(d));};
-  return {x:rubber(c.x,bounded.x),y:rubber(c.y,bounded.y),scale:bounded.scale};
-}
-function unrubberCamera(vw,vh,bw,bh,c,minScale=MIN_SCALE,padding=0){
-  const edge=boundCamera(vw,vh,bw,bh,c,minScale,padding),raw=(v,e)=>{const r=Math.max(-79.99,Math.min(79.99,Number.isFinite(v)?v-e:0));return e+160*r/(80-Math.abs(r));};
-  return {x:raw(c.x,edge.x),y:raw(c.y,edge.y),scale:edge.scale};
-}
 function zoomAt(c,nextScale,px,py,vw,vh,bw,bh,minScale=MIN_SCALE,padding=0) {
   const scale=clampScale(nextScale,minScale),old=clampScale(c.scale,minScale);
   return boundCamera(vw,vh,bw,bh,{x:px-(px-c.x)*scale/old,y:py-(py-c.y)*scale/old,scale},minScale,padding);
@@ -63,4 +54,4 @@ function interpolate(a,b,t) {
   const p=Number.isFinite(t)?Math.min(1,Math.max(0,t)):0;
   return {x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p,scale:a.scale+(b.scale-a.scale)*p};
 }
-module.exports = {SOURCE_WIDTH, SOURCE_HEIGHT, MIN_SCALE, MAX_SCALE, clampScale, fitContain,fitCover,boundCamera,rubberCamera,unrubberCamera,panPadding,zoomAt,perimeter,interpolate};
+module.exports = {SOURCE_WIDTH, SOURCE_HEIGHT, MIN_SCALE, MAX_SCALE, clampScale, fitContain,fitCover,boundCamera,panPadding,zoomAt,perimeter,interpolate};

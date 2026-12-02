@@ -1,5 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const {project}=require('../../utils/presentation'),root=path.resolve(__dirname,'../..');
+const {fixtureOrRuntimePath}=require('./historical-fixtures.cjs');
 const snapshot=(phase='CHASING',role='cat',status='active',owner=false)=>({owner,rules:{mice:6},roster:[{id:'me',role,status},{id:'other',role:'mouse',status:'captured'}],match:{id:'m1',phase,myRole:role,myStatus:status,captured:4,target:4,outcome:phase==='FINISHED'?'cat_win':null}});
 test('native template expressions parse including conditional accessibility classes',()=>{
  const app=JSON.parse(fs.readFileSync(path.join(root,'app.json')));
@@ -42,19 +43,19 @@ test('native pages keep actionable controls and real map isolated from preview i
  const read=f=>fs.readFileSync(path.join(root,f),'utf8'),app=JSON.parse(read('app.json'));
  assert.equal(app.window.navigationStyle,'custom');assert.equal(app.usingComponents['nav-bar'],'/components/nav-bar/nav-bar');
  for(const page of app.pages){const w=read(page+'.wxml');assert.match(w,/<nav-bar /);assert.match(w,/<(?:button|pixel-action) /);assert.doesNotMatch(w,/page-concepts-v1/);}
- const map=read('pages/map/map.wxml');assert.match(map,/<venue-art[^>]*wx:elif="{{artMode}}"/);assert.match(map,/<map wx:else id="gameMap" class="gameMap"/);assert.match(map,/wx:if="{{canScan}}"/);assert.match(map,/wx:if="{{canReplay}}"/);assert.match(map,/仅查看公开位置/);
+ const map=read('pages/map/map.wxml');assert.match(map,/<venue-art[^>]*wx:elif="{{artMode}}"/);assert.match(map,/<map wx:else id="gameMap" class="gameMap"/);assert.match(map,/wx:if="{{canScan}}"/);assert.match(map,/wx:if="{{canReplay}}"/);assert.match(map,/已核验 · 请前往集合点/);
  assert.match(read('pages/qrcode/qrcode.wxml'),/src="{{image}}"/);assert.match(read('pages/index/index.wxml'),/bindinput="nameInput"/);
 });
 test('mobile art derivatives match fixed lock and state scenes have transparency',()=>{
- const lock=JSON.parse(fs.readFileSync(path.join(root,'design/2026-10-12/runtime-art/runtime-lock.json')));
+ const lock=JSON.parse(fs.readFileSync(fixtureOrRuntimePath('design/2026-10-12/runtime-art/runtime-lock.json')));
  assert.equal(lock.records.length,9);
  for(const r of lock.records){const b=fs.readFileSync(path.join(root,r.path));assert.equal(crypto.createHash('sha256').update(b).digest('hex'),r.sha256);assert.ok(r.bytes<300000);if(!['home-landscape-v2','compact-landscape','preview-park'].includes(r.id))assert.equal(r.hasAlpha,true);}
  assert.ok(lock.records.reduce((n,r)=>n+r.bytes,0)<1000000);
 });
 test('faithful art retains approved source bytes, intrinsic aspect and separate page/state compositions',()=>{
- const m=JSON.parse(fs.readFileSync(path.join(root,'design/2026-10-12/faithful-art/manifest.json')));
+ const m=JSON.parse(fs.readFileSync(fixtureOrRuntimePath('design/2026-10-12/faithful-art/manifest.json')));
  assert.equal(m.sources.length,16);assert.equal(m.assets.length,48);
- const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,p))).digest('hex');
+ const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(fixtureOrRuntimePath(p))).digest('hex');
  for(const s of m.sources)assert.equal(hash(s.path),s.sha256);
  for(const a of m.assets){assert.equal(hash(a.path),a.sha256);assert.equal(a.transform.resizeWidth,a.width);assert.ok(Math.abs((a.width/a.height)/(a.crop.width/a.crop.height)-1)<.012,a.id+' distorted');assert.equal(a.previewOnly,a.kind==='park-stage');}
  for(const id of ['home','create','ready','code','gallery'])assert.ok(m.assets.some(a=>a.id==='hero-'+id));
@@ -67,7 +68,7 @@ test('map art and event timestamps are display only while authenticated actions 
  const offline=project(snapshot('CHASING','mouse'),true);assert.equal(offline.parkArt,'/venue-xuanwu/assets/xuanwu-lake-v4.jpg');assert.equal(offline.canShowCode,false);
  const {eventTime}=require('../../utils/presentation');assert.equal(eventTime(undefined),'—');assert.match(eventTime(1791766800000),/^\d{2}:\d{2}$/);
  const map=fs.readFileSync(path.join(root,'pages/map/map.wxml'),'utf8');assert.match(map,/event.timeText/);assert.match(map,/已保留本场记录/);
- assert.match(map,/<venue-art[^>]*wx:elif="{{artMode}}"/);assert.doesNotMatch(map,/<venue-art[^>]*(?:markers=|circles=|latitude=|longitude=)/);assert.match(map,/class="mapStatus/);assert.match(map,/class="resultHero"[^>]*mode="widthFix"/);
+ assert.match(map,/<venue-art[^>]*wx:elif="{{artMode}}"/);assert.doesNotMatch(map,/<venue-art[^>]*(?:markers=|circles=|latitude=|longitude=)/);assert.match(map,/class="[^"]*\bmapStatus\b/);assert.match(map,/class="resultHero resultSceneImage"[^>]*mode="aspectFit"/);assert.match(map,/class="resultHero resultCancelledImage"[^>]*mode="widthFix"/);
  assert.match(map,/<map wx:else id="gameMap" class="gameMap"[^>]*markers="{{markers}}"[^>]*circles="{{circles}}"/);
 });
 test('current variable font is licensed and native controls use pixel baseline',()=>{
@@ -97,7 +98,7 @@ test('responsive UI never uses nonuniform image scaling and narrow canvas keeps 
   assert.doesNotMatch(w,/mode="scaleToFill"/);assert.doesNotMatch(c,/scale[XY]\s*\(/);
  }
  for(const name of ['index','room','dev'])assert.match(fs.readFileSync(path.join(root,'pages/'+name+'/'+name+'.wxml'),'utf8'),/viewportWidth<350\?'narrowCanvas'/);
- const styles=fs.readFileSync(path.join(root,'utils/pixel-art-ratios.wxss'),'utf8'),assets=JSON.parse(fs.readFileSync(path.join(root,'design/2026-10-13/pixel-runtime-v1/manifest.json'))).records;
+ const styles=fs.readFileSync(path.join(root,'utils/pixel-art-ratios.wxss'),'utf8'),assets=JSON.parse(fs.readFileSync(fixtureOrRuntimePath('design/2026-10-13/pixel-runtime-v1/manifest.json'))).records;
  for(const a of assets.filter(a=>a.kind==='illustration'))assert.ok(styles.includes('aspect-ratio:'+a.width+' / '+a.height+';height:auto!important'),a.id+' missing intrinsic responsive ratio');
  assert.match(fs.readFileSync(path.join(root,'utils/pixel-theme.wxss'),'utf8'),/@import "\.\/pixel-art-ratios.wxss"/);
 });

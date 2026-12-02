@@ -1,7 +1,7 @@
 'use strict';
 // Generate the small client release from the authoritative handoff, never refit it.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const root=path.resolve(__dirname,'..'),source=path.join(root,'design/maps/xuanwu-lake/georegistration-v5/MODIFIED_FILE.json');
+const root=path.resolve(__dirname,'..'),{historicalPath}=require('../cat-mouse-server/v2/historical-fixtures.cjs'),source=historicalPath('design/maps/xuanwu-lake/georegistration-v5/MODIFIED_FILE.json');
 const bytes=fs.readFileSync(source),m=JSON.parse(bytes),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 if(m.schema!=='piecewise-affine-wgs84-art-v1'||m.source.crs!=='EPSG:4326'||m.projection!=='EPSG:3857'||m.fieldVerified!==false||m.extrapolation!==false)throw Error('Unexpected handoff schema/CRS');
 if(hash(fs.readFileSync(path.join(root,m.image.runtimePath)))!==m.image.sha256)throw Error('Art hash mismatch');

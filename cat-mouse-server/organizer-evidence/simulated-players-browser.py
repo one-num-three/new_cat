@@ -31,6 +31,7 @@ with sync_playwright() as pw:
         tab=context.new_page()
         # URL navigation is the first authenticated workflow. No form input or button clicks.
         tab.goto(entry)
+        tab.locator(".active-room").filter(has_text="湖畔追逐赛").click()
         expect(tab.locator(".live-chip")).to_contain_text("实时",timeout=20000)
         expect(tab.locator(".map-pin")).to_have_count(count,timeout=10000)
         expect(tab.locator("#pair")).not_to_be_visible()
@@ -44,6 +45,7 @@ with sync_playwright() as pw:
     page = open_host(host,first["count"])
     original=session(host)
     page.reload()
+    page.locator(".active-room").filter(has_text="湖畔追逐赛").click()
     expect(page.locator(".live-chip")).to_contain_text("实时",timeout=15000)
     assert session(host)==original
     page.screenshot(path=str(output/"direct-map.png"))

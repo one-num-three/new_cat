@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),{randomUU
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),WebSocket=require('ws');
 const {createServer}=require('./server');
 
-async function roomFixture(t,{disk=false,register=true}={}){
+async function roomFixture(t,{disk=false,register=true,venue={lat:32,lng:118,radiusM:400,confirmed:true}}={}){
   let now=Date.now(),sequence=0,ctx,base;
   const tmpRoot=fs.realpathSync(os.tmpdir());
   const databaseUrl=process.env.SUPPLY_TEST_DATABASE_URL;
@@ -26,9 +26,10 @@ async function roomFixture(t,{disk=false,register=true}={}){
   }
   const sessions=await Promise.all(Array.from({length:5},()=>call(null,'POST','/api/v2/session/test',{})));
   const members=sessions.slice(0,4),host=members[0],outsider=sessions[4];
-  const {roomId}=await call(host,'POST','/api/v2/rooms',{total:4,cats:2,mice:2,nickname:'host',venue:{lat:32,lng:118,radiusM:400,confirmed:true}});
+  const {roomId}=await call(host,'POST','/api/v2/rooms',{total:4,cats:2,mice:2,nickname:'host',venue,
+    ...(venue.boundary?{venueFormat:'polygon-v1'}:{})});
   const url='/api/v2/rooms/'+roomId,req=(p,method,sub,body,status)=>call(p,method,url+sub,body,status);
-  const read=p=>req(p,'GET',''),payload=(p,x=0,fields={})=>({lat:32+x/111195,lng:118,accuracy:5,coordinateSystem:'gcj02',sampledAt:now,sampleSeq:++sequence,...fields});
+  const read=p=>req(p,'GET',''),payload=(p,x=0,fields={})=>({lat:venue.lat+x/111195,lng:venue.lng,accuracy:5,coordinateSystem:'gcj02',sampledAt:now,sampleSeq:++sequence,...fields});
   let mid;
   const loc=(p,x=0,fields={})=>req(p,'POST','/location',payload(p,x,{...(mid?{matchId:mid}:{}),...fields}));
   const live=async(xByPlayer=new Map())=>{for(const p of members)await loc(p,xByPlayer.get(p.id)||0);};
@@ -72,7 +73,11 @@ test('room credentials, roster, site consent, scoped receipts and venue revision
   const command={action:'enable',expectedVersion:(await f.read(host)).version,commandId:randomUUID()};
   for(const [p,status,reason] of [[null,401,'UNAUTHENTICATED'],[outsider,403,'NOT_MEMBER'],[members[1],403,'FORBIDDEN']])
     assert.equal((await f.req(p,'PUT','/supply',command,status)).error,reason);
-  assert.equal((await f.req(host,'PUT','/supply',command,400)).error,'SUPPLY_SITE_REQUIRED');
+  assert.equal((await f.req(host,'PUT','/supply',command,400)).error,'SUPPLY_NO_WALKABLE_ROAD');
+  const unchanged=await f.read(host);
+  assert.equal(unchanged.version,command.expectedVersion);
+  assert.equal(unchanged.supplySetup.enabled,false);
+  assert.equal(unchanged.supplySetup.siteCount,0);
   const add={...command,action:'addHere',walkableConfirmed:true};
   assert.equal((await f.req(host,'PUT','/supply',{...add,lat:32,lng:118},400)).error,'INVALID_COMMAND');
   assert.equal((await f.req(host,'PUT','/supply',add,400)).error,'SITE_FIX_REQUIRED');
@@ -86,6 +91,109 @@ test('room credentials, roster, site consent, scoped receipts and venue revision
   assert.equal((await f.read(host)).supplySetup.enabled,false);
   assert.equal((await f.read(host)).supplySetup.siteCount,0);
   const disabled=await f.start();assert.equal(disabled.supply,undefined);
+});
+
+test('Jiulonghu auto supply needs no host fix, survives duplicate enables, resets on venue change, and awards a real road circle after ten seconds',async t=>{
+  // A pedestrian junction in the bundled GCJ-02 campus road geometry.
+  const venue={mapId:'seu-jiulonghu-v1',lat:31.883731,lng:118.826225,radiusM:140,confirmed:true};
+  const f=await roomFixture(t,{register:false,venue}),{host,members}=f;
+  const fresh=await f.read(host);
+  assert.equal(f.ctx.service.positions.size,0);
+  assert.equal(fresh.supplySetup.siteCount,0);
+  const enable={action:'enable',commandId:randomUUID(),expectedVersion:fresh.version};
+  assert.equal((await f.req(members[1],'PUT','/supply',enable,403)).error,'FORBIDDEN');
+  const attempts=await Promise.all([f.req(host,'PUT','/supply',enable),f.req(host,'PUT','/supply',enable)]);
+  assert.deepEqual(attempts[1],attempts[0]);
+  const initial=await f.read(host),peer=await f.wire(members[1]);
+  assert.equal(initial.version,fresh.version+1);
+  assert.equal(initial.supplySetup.enabled,true);
+  assert.ok(initial.supplySetup.siteCount>0);
+  assert.equal(peer.supplySetup.enabled,true);
+  assert.equal(peer.supplySetup.sites,undefined);
+  assert.equal(f.ctx.service.positions.size,0);
+
+  await f.req(host,'PUT','/venue',{expectedVersion:initial.version,commandId:randomUUID(),
+    venue:{...venue,radiusM:120},mapRevision:initial.mapRevision});
+  const changed=await f.read(host);
+  assert.equal(changed.supplySetup.enabled,false);
+  assert.equal(changed.supplySetup.siteCount,0);
+  await f.setup('enable');
+  const generated=(await f.ctx.store.room(f.roomId)).state.supplyConfig.sites;
+  assert.ok(generated.length>0);
+  await f.start();await f.chase();
+  // The test driver reads the persisted draw to place a phone at the actual chosen site.
+  // All location samples, state changes and claims still go through authenticated HTTP.
+  const selected=(await f.ctx.store.room(f.roomId)).state.match.supply.zone;
+  const site=generated.find(s=>s.id===selected.siteId);
+  assert.ok(site);assert.equal(selected.lat,site.lat);assert.equal(selected.lng,site.lng);
+  const runner=members[1];
+  async function sample(elapsed){
+    f.step(elapsed);
+    for(const p of members){
+      const fix=p===runner?{lat:site.lat,lng:site.lng}:{};
+      assert.equal((await f.loc(p,0,fix)).accepted,true);
+    }
+    return (await f.read(runner)).supply;
+  }
+  const arrival=await sample(16000);
+  assert.equal(arrival.zone.radiusM,50);
+  assert.equal(arrival.zone.lat,site.lat);assert.equal(arrival.zone.lng,site.lng);
+  assert.equal(arrival.confirmedMs,0);assert.equal(arrival.held,false);
+  await sample(4000);await sample(4000);
+  const early=await sample(1999);
+  assert.equal(early.confirmedMs,9999);assert.equal(early.held,false);
+  const earned=await sample(1);
+  assert.equal(earned.held,true);
+  const use={commandId:randomUUID(),matchId:f.id,chargeWindow:earned.chargeWindow,level:1};
+  const used=await f.req(runner,'POST','/items/use',use);
+  assert.equal(used.kind,earned.kind);assert.equal(used.points,4);
+  assert.deepEqual(await f.req(runner,'POST','/items/use',use),used);
+});
+
+test('native map drops a pending road selection if the host changes the venue', {timeout:30000}, async t=>{
+  // z14/13720/6690 in Shanghai. The fixture contains one footway from (1800,2048) to
+  // (2296,2048) in tile coordinates, passing through the original field center.
+  const tile=Buffer.from('Gk4KDnRyYW5zcG9ydGF0aW9uEhMSBAAAAQEYAiIJCZAcgCAK4AcAGgVjbGFzcxoIc3ViY2xhc3MiBgoEcGF0aCIJCgdmb290d2F5KIAgeAI=','base64');
+  function square(lat,lng){
+    return {mapId:'native-gcj02-v1',lat,lng,confirmed:true,boundary:[
+      {lat:lat-.0014,lng:lng-.0016},{lat:lat-.0014,lng:lng+.0016},
+      {lat:lat+.0014,lng:lng+.0016},{lat:lat+.0014,lng:lng-.0016}
+    ]};
+  }
+  const original=square(31.30479948,121.48035270),replacement=square(31.317,121.495);
+  const f=await roomFixture(t,{register:false,venue:original}),host=f.host;
+  const before=await f.read(host);
+  let signalRead,releaseRead,timeout;
+  const reading=new Promise(resolve=>{signalRead=resolve;});
+  const gate=new Promise(resolve=>{releaseRead=resolve;});
+  const tooSlow=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('venue edit or road reader stalled')),8000);});
+  f.ctx.service.getMapTile=async ({x,y,z})=>{
+    signalRead();
+    await gate;
+    return z==='14'&&x==='13720'&&y==='6690'?tile:Buffer.alloc(0);
+  };
+  const pending=f.req(host,'PUT','/supply',{action:'enable',commandId:randomUUID(),expectedVersion:before.version},400);
+  const change=(snapshot,venue)=>f.req(host,'PUT','/venue',{
+    commandId:randomUUID(),expectedVersion:snapshot.version,mapRevision:snapshot.mapRevision,venue
+  });
+  try{
+    await Promise.race([reading,tooSlow,pending.then(()=>{throw Error('enable completed before fetching roads');})]);
+    await Promise.race([change(before,replacement),tooSlow]);
+  }finally{
+    clearTimeout(timeout);
+    releaseRead();
+  }
+  assert.equal((await pending).error,'VERSION_CONFLICT');
+  const latest=await f.read(host);
+  assert.equal(latest.version,before.version+1);
+  assert.deepEqual(latest.venue.boundary,replacement.boundary);
+  assert.equal(latest.supplySetup.enabled,false);
+  assert.equal(latest.supplySetup.siteCount,0);
+
+  // Re-open the original field to check that the delayed bytes did contain usable roads.
+  await change(latest,original);
+  await f.setup('enable');
+  assert.ok((await f.read(host)).supplySetup.siteCount>0);
 });
 
 test('room switch persists surveyed sites, synchronizes both sides, and disables items for the entire next round',async t=>{
@@ -149,7 +257,7 @@ test('four authenticated clients earn independently, privately consume tiers and
   assert.equal(b.visiblePositions.some(p=>p.id===mouse.id),true);
   assert.equal(a.events.some(e=>JSON.stringify(e).includes('cloak')),false);
   const qr=await f.req(mouse,'POST','/token',{});const c=await f.req(cat,'POST','/capture',{commandId:randomUUID(),matchId:f.id,token:qr.token});
-  assert.equal(c.accepted,true);const out=await f.read(mouse);assert.equal(out.match.myStatus,'captured');assert.equal(out.supply,undefined);
+  assert.equal(c.accepted,true);const out=await f.read(mouse);assert.equal(out.match.myStatus,'captured');assert.equal(out.supply,null);
   assert.equal((await f.req(mouse,'POST','/items/use',use(1),403)).error,'FORBIDDEN');assert.equal(await count(),3);
 });
 

@@ -52,7 +52,14 @@ test('late code responses cannot restore hidden, disconnected, captured or chang
  }
 });
 test('manual camera survives snapshots and explicit locate returns only once at the chosen zoom',()=>{
- const {p}=fixture();p.data.artMode=false;p.apply(snap());p.onMapRegion({type:'end',causedBy:'gesture',detail:{scale:15}});p.setData({latitude:31.9,longitude:117.9});p.apply(snap(2));assert.equal(p.data.latitude,31.9);assert.equal(p.data.longitude,117.9);assert.equal(p.data.mapScale,15);p.locateSelf();assert.equal(p.data.latitude,32.001);assert.equal(p.data.mapScale,15);const moved=snap(3);moved.visiblePositions[0].lat+=.001;p.apply(moved);assert.equal(p.data.latitude,32.001);
+ const {p}=fixture();p.data.artMode=false;p.apply(snap());
+ const point={latitude:31.9,longitude:117.9},writes=[];
+ p.setData=(patch,done)=>{writes.push(patch);Object.assign(p.data,patch);done?.();};
+ p.onMapRegion({type:'end',causedBy:'gesture',detail:{scale:15.75,centerLocation:point}});
+ p.apply(snap(2));assert.deepEqual(p.nativeViewport,{...point,mapScale:15.75});assert.equal(p.nativePieceScale,15.75);
+ assert.ok(writes.every(patch=>!('mapScale' in patch||'latitude' in patch||'longitude' in patch)));
+ p.locateSelf();assert.equal(p.data.latitude,32.001);assert.equal(p.data.mapScale,15.75);
+ const moved=snap(3);moved.visiblePositions[0].lat+=.001;p.apply(moved);assert.equal(p.data.latitude,32.001);
 });
 
 test('dragging before the first fix wins and a snapshot for a different room never seeds this map',()=>{
@@ -60,7 +67,7 @@ test('dragging before the first fix wins and a snapshot for a different room nev
  p.onMapRegion({type:'end',detail:{causedBy:'drag',scale:16,centerLocation:{latitude:31.9,longitude:117.9}}});
  const elsewhere=snap(7);elsewhere.roomId='other-room';p.apply(elsewhere);assert.equal(p.data.match,null);
  const first=snap(1);first.roomId='r';p.apply(first);
- assert.ok(p.data.match);assert.equal(p.data.latitude,31.9);assert.equal(p.data.longitude,117.9);assert.equal(p.data.mapScale,16);
+ assert.ok(p.data.match);assert.deepEqual(p.nativeViewport,{latitude:31.9,longitude:117.9,mapScale:16});
 });
 test('polygon venue displays the public boundary on both maps and clears it on disconnect',()=>{
  const {p}=fixture(),s=snap();s.venue={lat:32,lng:118,confirmed:true,boundary:[{lat:31.999,lng:117.999},{lat:31.999,lng:118.001},{lat:32.001,lng:118.001},{lat:32.001,lng:117.999}]};p.apply(s);assert.equal(p.data.venuePolygons.length,1);assert.equal(p.data.circles.length,0);assert.deepEqual(JSON.parse(JSON.stringify(p.data.geoData.boundary)),s.venue.boundary);assert.equal(p.data.markers.length,2);p.setOffline('lost');assert.deepEqual(JSON.parse(JSON.stringify(p.data.venuePolygons)),[]);assert.equal(p.data.geoData.boundary,undefined);

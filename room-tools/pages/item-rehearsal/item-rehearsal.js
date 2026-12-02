@@ -1,9 +1,10 @@
 const {ITEMS,PATHS,paint}=require('../../utils/item-rehearsal');
+const presentation=require('../../../utils/presentation');
 const choices=Object.keys(ITEMS).map(kind=>({kind,name:ITEMS[kind].name,icon:PATHS[kind]}));
 Page({
-  data:{choices,levels:[1,2,3],kind:'quiet',level:1,opponent:false,loading:true,error:'',status:''},
-  onLoad(query){this.revise(ITEMS[query.kind]?query.kind:'quiet',1);},
-  onShow(){this.visible=true;if(this.ctx){this.started=Date.now();this.draw();}},
+  data:{choices,levels:[1,2,3],kind:'quiet',level:1,opponent:false,loading:true,error:'',status:'',themeMode:'day',fontScale:1},
+  onLoad(query){this.setData(presentation.metrics());this.revise(ITEMS[query.kind]?query.kind:'quiet',1);},
+  onShow(){this.visible=true;const {themeMode,fontScale}=presentation.metrics();this.setData({themeMode,fontScale});if(this.ctx){this.started=Date.now();this.draw();}},
   onHide(){this.visible=false;clearTimeout(this.timer);},
   onUnload(){this.visible=false;this.unloaded=true;clearTimeout(this.timer);},
   onReady(){this.loadCanvas();},

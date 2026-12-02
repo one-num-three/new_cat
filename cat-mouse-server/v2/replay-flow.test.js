@@ -36,7 +36,7 @@ test('terminal round clears all readiness; new locations alone cannot restart or
   const old=(await store.query('SELECT result FROM match_results WHERE match_id=$1',[started.match.id])).rows[0].result;
   for(const id of ids)await loc(id);await assert.rejects(()=>service.start(room.roomId,ids[0]),e=>e.code==='NOT_READY');
   for(const id of ids)await service.ready(room.roomId,id,true);await assert.rejects(()=>service.start(room.roomId,ids[1]),e=>e.code==='FORBIDDEN');
-  const next=await service.start(room.roomId,ids[0]);assert.notEqual(next.match.id,started.match.id);assert.equal(next.match.captured,0);assert.ok(next.roster.every(p=>p.status==='active'));assert.notEqual(next.roster.find(p=>p.id===cat).role,'cat');
+  const next=await service.start(room.roomId,ids[0]);assert.notEqual(next.match.id,started.match.id);assert.equal(next.match.captured,0);assert.ok(next.roster.every(p=>p.status==='active'));assert.equal(next.roster.find(p=>p.id===cat).role,'cat','lobby assignments persist');
   assert.deepEqual((await store.query('SELECT result FROM match_results WHERE match_id=$1',[started.match.id])).rows[0].result,old);assert.equal((await store.query('SELECT count(*)::int AS n FROM match_results WHERE match_id=$1',[started.match.id])).rows[0].n,1);
  }finally{await store.close();assert.ok(fs.realpathSync(dir).startsWith(tempRoot+path.sep));fs.rmSync(dir,{recursive:true,force:true});}
 });

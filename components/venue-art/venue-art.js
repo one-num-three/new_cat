@@ -56,11 +56,11 @@ Component({
   remeasure(){if(this._alive)this._scheduleFit(true);},
   _minScale(){return this._fit&&this._vp?Math.min(1,this._vp.width/this._fit.width,this._vp.height/this._fit.height):1;},
   _padding(){return geometry.panPadding(this._vp.width,this._vp.height);},
-  _bound(c,elastic=false){return geometry[elastic?'rubberCamera':'boundCamera'](this._vp.width,this._vp.height,this._fit.width,this._fit.height,c,this._minScale(),this._padding());},
-  _sample(){if(!this._segment)return {...this._camera};const t=Math.max(0,Math.min(1,(Date.now()-this._segment.at)/this._segment.duration)),progress=this._segment.elastic?1-Math.pow(1-t,3):t;return geometry.interpolate(this._segment.from,this._segment.to,progress);},
+  _bound(c){return geometry.boundCamera(this._vp.width,this._vp.height,this._fit.width,this._fit.height,c,this._minScale(),this._padding());},
+  _sample(){if(!this._segment)return {...this._camera};return geometry.interpolate(this._segment.from,this._segment.to,(Date.now()-this._segment.at)/this._segment.duration);},
   _publish(c){if(!this._alive)return;const canZoomOut=c.scale>this._minScale()+1e-6,canZoomIn=c.scale<geometry.MAX_SCALE-1e-6,changed=canZoomOut!==this.data.canZoomOut||canZoomIn!==this.data.canZoomIn;this.setData({...(this._boardPoints?.length && c.scale!==this.data.scaleValue?{boardPins:markers.board.layout(this._boardPoints,c.scale)}:{}),x:c.x,y:c.y,scaleValue:c.scale,inverseScale:1/c.scale,zoomLabel:c.scale.toFixed(2)+'×',canZoomOut,canZoomIn});if(changed&&!this.data.calibrationMode)this.triggerEvent?.('camera',{canZoomOut,canZoomIn});},
-  _animate(c,duration=0,timingFunction='linear'){if(!this._alive)return;const a=wx.createAnimation({duration,timingFunction,transformOrigin:'0 0'});a.translate3d(c.x,c.y,0).scale(c.scale).step();this.setData({imageAnimation:a.export()});},
-  _paint(c,elastic=false){if(!this._alive||!this._fit)return;this._segment=null;this._camera=this._bound(c,elastic);this._publish(this._camera);this._animate(this._camera,0);},
+  _animate(c,duration=0){if(!this._alive)return;const a=wx.createAnimation({duration,timingFunction:'linear',transformOrigin:'0 0'});a.translate3d(c.x,c.y,0).scale(c.scale).step();this.setData({imageAnimation:a.export()});},
+  _paint(c){if(!this._alive||!this._fit)return;this._segment=null;this._camera=this._bound(c);this._publish(this._camera);this._animate(this._camera);},
   _scheduleFit(preserve=true){const serial=++this._measureSerial;wx.nextTick(()=>{if(!this._alive||serial!==this._measureSerial)return;this.createSelectorQuery().select('.venueViewport').boundingClientRect(rect=>{
    if(!this._alive||serial!==this._measureSerial)return;const fit=geometry.fitCover(rect&&rect.width,rect&&rect.height,this.data.sourceWidth,this.data.sourceHeight);
    if(!fit.valid){this._stopTour(false);this._fit=null;this.setData({fitReady:false});return;}
@@ -74,18 +74,42 @@ Component({
   onImageLoad(e){if(!this._currentImage(e)||this.data.imageState==='ready')return;this.setData({imageState:'ready',...(!this.data.autoTour?{mode:'manual',showControls:true}:{})});this._startTour();if(this._fit)this.triggerEvent('ready');},
   onImageError(e){if(!this._currentImage(e))return;this._stopTour(false);this.setData({imageState:'error'});},
   retry(){if(!this._alive)return;this._userInterrupted=false;this._reloadImage();this._scheduleFit();},
-  _stopTour(manual){this._tourSerial=(this._tourSerial||0)+1;if(this._tourTimer!=null)clearTimeout(this._tourTimer);this._tourTimer=null;if(this._segment&&this._fit&&this._vp){const elastic=!!this._segment.elastic,c=this._sample();this._segment=null;if(elastic){this._camera=c;this._publish(c);this._animate(c,0);}else this._paint(c);}this._segment=null;if(manual&&this._alive){this._userInterrupted=true;this.setData({mode:'manual',showControls:true});}},
+  _stopTour(manual){this._tourSerial=(this._tourSerial||0)+1;if(this._tourTimer!=null)clearTimeout(this._tourTimer);this._tourTimer=null;if(this._segment&&this._fit&&this._vp)this._paint(this._sample());this._segment=null;if(manual&&this._alive){this._userInterrupted=true;this.setData({mode:'manual',showControls:true});}},
   _startTour(){if(!this._alive||!this._visible||!this._fit||this.data.imageState!=='ready'||!this.data.autoTour||this._userInterrupted)return;this._stopTour(false);this.setData({mode:'auto',showControls:false});this._paint(geometry.zoomAt(this._camera,TOUR_ZOOM,this._vp.width/2,this._vp.height/2,this._vp.width,this._vp.height,this._fit.width,this._fit.height));this._tourIndex=0;const serial=this._tourSerial;wx.nextTick(()=>{if(this._alive&&serial===this._tourSerial&&!this._userInterrupted)this._tourLeg(serial);});},
   _tourLeg(serial){if(!this._alive||!this._visible||serial!==this._tourSerial||this._userInterrupted)return;const targets=geometry.perimeter(this._vp.width,this._vp.height,this._fit.width,this._fit.height,TOUR_ZOOM),to=targets[this._tourIndex%4],from={...this._camera};this._segment={from,to,at:Date.now(),duration:TOUR_LEG_MS};this._animate(to,TOUR_LEG_MS);this._tourTimer=setTimeout(()=>{this._tourTimer=null;if(!this._alive||!this._visible||serial!==this._tourSerial)return;this._segment=null;this._camera={...to};this._publish(to);this._tourIndex++;this._tourLeg(serial);},TOUR_LEG_MS);},
   resumeTour(){if(!this._alive)return;this._gesture=null;this._userInterrupted=false;this._startTour();},
   reset(){if(!this._alive||!this._fit)return;this._stopTour(true);this._gesture=null;this._paint({x:this._fit.x,y:this._fit.y,scale:1});},
   _points(e){return (e.touches||[]).slice(0,2).map(t=>{const x=Number.isFinite(t.clientX)?t.clientX:t.pageX,y=Number.isFinite(t.clientY)?t.clientY:t.pageY;return Number.isFinite(x)&&Number.isFinite(y)?{x:x-(this._vp.left||0),y:y-(this._vp.top||0)+(this.data.scrollTop||0)-(this._vpScrollTop||0)}:null;}).filter(Boolean);},
-  _begin(points){if(!points.length){this._gesture=null;return;}const center=points.length===2?{x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2}:points[0];this._gesture={count:points.length,center,camera:geometry.unrubberCamera(this._vp.width,this._vp.height,this._fit.width,this._fit.height,this._camera,this._minScale(),this._padding()),distance:points.length===2?Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y):0};this._lastPaintAt=-Infinity;},
-  onTouchStart(e){if(!this._alive||!this._visible||!this._fit||this.data.imageState!=='ready')return;const points=this._points(e);if(!points.length)return;this.triggerEvent?.('manualcamera');this._stopTour(true);this._tapStart=points[0];this._tapMoved=points.length>1;this._begin(points);},
-  onTouchMove(e){if(!this._alive||!this._visible||!this._gesture||!this._fit)return;const p=this._points(e);if(!p.length)return;if(this._tapStart&&(p.length>1||Math.hypot(p[0].x-this._tapStart.x,p[0].y-this._tapStart.y)>8))this._tapMoved=true;if(p.length!==this._gesture.count){this._begin(p);return;}const g=this._gesture;let c;if(p.length===2){const center={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2},d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(g.distance<1)return;const scale=geometry.clampScale(g.camera.scale*d/g.distance,this._minScale());c={x:center.x-(g.center.x-g.camera.x)*scale/g.camera.scale,y:center.y-(g.center.y-g.camera.y)*scale/g.camera.scale,scale};}else c={x:g.camera.x+p[0].x-g.center.x,y:g.camera.y+p[0].y-g.center.y,scale:g.camera.scale};this._camera=this._bound(c,true);if(Date.now()-this._lastPaintAt>=32){this._lastPaintAt=Date.now();this._publish(this._camera);this._animate(this._camera,0);}},
-  onTouchEnd(e){if(!this._alive||!this._visible||!this._fit)return;if(this.data.calibrationMode&&!this._tapMoved&&this._tapStart){const q=this._tapStart,u=(q.x-this._camera.x)/(this._fit.width*this._camera.scale),v=(q.y-this._camera.y)/(this._fit.height*this._camera.scale);if(u>=0&&u<=1&&v>=0&&v<=1)this.triggerEvent('point',{u,v});}this._tapStart=null;const remaining=this._points(e);if(remaining.length){this._begin(remaining);}else{this._gesture=null;this._settle();}},
-  onTouchCancel(){this._tapMoved=true;this._tapStart=null;this._gesture=null;if(this._alive&&this._visible&&this._fit)this._settle();},
-  _settle(){const from={...this._camera},to=this._bound(from);this._camera=to;this._publish(to);const delta=Math.hypot(from.x-to.x,from.y-to.y);this._segment=delta>.1?{from,to,at:Date.now(),duration:220,elastic:true}:null;this._animate(to,delta>.1?220:0,'ease-out');},
+  _begin(points){
+    const [a,b]=points;
+    this._gesture=!a?null:b?{count:2,x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.hypot(a.x-b.x,a.y-b.y)}:{count:1,...a};
+  },
+  _flushGesture(){
+    const c=this._camera;
+    if(c.x===this.data.x&&c.y===this.data.y&&c.scale===this.data.scaleValue)return;
+    this._publish(c);
+    this._animate(c);
+  },
+  onTouchStart(e){if(!this._alive||!this._visible||!this._fit||this.data.imageState!=='ready')return;const points=this._points(e);if(!points.length)return;this.triggerEvent?.('manualcamera');this._stopTour(true);this._tapStart=points[0];this._tapMoved=points.length>1;this._lastPaintAt=-Infinity;this._begin(points);},
+  onTouchMove(e){
+    if(!this._alive||!this._visible||!this._gesture||!this._fit)return;
+    const points=this._points(e),previous=this._gesture;
+    if(!points.length)return;
+    if(this._tapStart&&(points.length>1||Math.hypot(points[0].x-this._tapStart.x,points[0].y-this._tapStart.y)>8))this._tapMoved=true;
+    this._begin(points);
+    const next=this._gesture,c=this._camera;
+    if(next.count!==previous.count)return;
+    let scale=c.scale;
+    if(next.count===2){
+      if(previous.distance<1||next.distance<1)return;
+      scale=geometry.clampScale(c.scale*next.distance/previous.distance,this._minScale());
+    }
+    // Work from the previous bounded frame so reversing at an edge responds immediately.
+    this._camera=this._bound({x:next.x-(previous.x-c.x)*scale/c.scale,y:next.y-(previous.y-c.y)*scale/c.scale,scale});
+    if(Date.now()-this._lastPaintAt>=32){this._lastPaintAt=Date.now();this._flushGesture();}
+  },
+  onTouchEnd(e){if(!this._alive||!this._visible||!this._fit||!this._gesture)return;if(this.data.calibrationMode&&!this._tapMoved&&this._tapStart){const q=this._tapStart,u=(q.x-this._camera.x)/(this._fit.width*this._camera.scale),v=(q.y-this._camera.y)/(this._fit.height*this._camera.scale);if(u>=0&&u<=1&&v>=0&&v<=1)this.triggerEvent('point',{u,v});}this._tapStart=null;this._flushGesture();this._begin(this._points(e));},
+  onTouchCancel(){this._tapMoved=true;this._tapStart=null;if(this._alive&&this._visible&&this._fit&&this._gesture)this._flushGesture();this._gesture=null;},
   _zoom(delta){if(!this._alive||!this._visible||!this._fit||this.data.imageState!=='ready')return;this._stopTour(true);this._gesture=null;this._paint(geometry.zoomAt(this._camera,this._camera.scale+delta,this._vp.width/2,this._vp.height/2,this._vp.width,this._vp.height,this._fit.width,this._fit.height,this._minScale(),this._padding()));},
   focusSelf(initial=false){return this.focusPoint('self',initial===true);},
   getView(){

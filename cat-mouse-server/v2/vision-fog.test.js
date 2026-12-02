@@ -83,18 +83,40 @@ test('artwork registration and model registration agree on the world-space holes
 });
 
 test('native region events preserve drag/zoom and delayed callbacks cannot undo an explicit locate',()=>{
- const page={active:true,data:{latitude:32,longitude:118,mapScale:17},setData(p,after){Object.assign(this.data,p);after?.();}};
+ const writes=[],page={active:true,data:{latitude:32,longitude:118,mapScale:17},setData(p,after){writes.push(p);Object.assign(this.data,p);after?.();}};
  let pending,command;
  const wx={createMapContext:()=>({getCenterLocation:o=>{pending=o.success;},moveToLocation:p=>{command=p;}})};
  camera.recordGesture(page,{type:'regionchange',detail:{type:'end',causedBy:'scale',scale:14,centerLocation:{latitude:33,longitude:119}}},'map',wx);
- assert.deepEqual(page.data,{latitude:33,longitude:119,mapScale:14});
+ assert.deepEqual(camera.view(page),{latitude:33,longitude:119,mapScale:14});
  camera.recordGesture(page,{type:'end',causedBy:'drag',detail:{scale:15}},'map',wx);
- camera.locate(page,{lat:33,lng:119},'map',wx);
- pending({latitude:34,longitude:120});assert.equal(command.latitude,33);assert.equal(command.longitude,119);
+ assert.equal(writes.length,0);
+ camera.locate(page,{lat:32,lng:118},'map',wx);
+ pending({latitude:34,longitude:120});assert.equal(command.latitude,32);assert.equal(command.longitude,118);
  command.fail();
- assert.deepEqual(page.data,{latitude:33,longitude:119,mapScale:15});
+ assert.deepEqual(camera.view(page),{latitude:32,longitude:118,mapScale:15});
  camera.recordGesture(page,{type:'end',causedBy:'update',detail:{scale:17,centerLocation:{latitude:0,longitude:0}}},'map',wx);
- assert.equal(page.data.mapScale,15);assert.equal(page.data.latitude,33);
+ assert.equal(page.data.mapScale,15);assert.equal(page.data.latitude,32);
+});
+
+test('an explicit zoom from an observed native scale works even when it equals the previous binding',()=>{
+ const writes=[],p={active:true,data:{mapScale:17,latitude:32,longitude:118},setData(patch,done){writes.push(patch);Object.assign(this.data,patch);done?.();}};
+ const center={latitude:32.1,longitude:118.1};
+ camera.recordGesture(p,{type:'end',causedBy:'scale',detail:{scale:16,centerLocation:center}},'map',{});
+ assert.equal(writes.length,0);
+ camera.zoom(p,1);assert.deepEqual(writes.map(x=>x.mapScale),[16,17]);
+ assert.deepEqual(camera.view(p),{...center,mapScale:17});
+});
+
+test('missing native gesture values are read from the SDK and outdated replies cannot rewind a newer pinch',()=>{
+ const pending=[],page={active:true,data:{latitude:32,longitude:118,mapScale:17},setData(){assert.fail('gesture must not command the native camera');}};
+ const platform={createMapContext:()=>({getCenterLocation:o=>pending.push(o.success),getScale:o=>pending.push(o.success)})};
+ const finish=center=>({type:'end',detail:{causedBy:'scale',...center}});
+ camera.recordGesture(page,finish({}),'map',platform);
+ const stale=pending.splice(0);
+ camera.recordGesture(page,finish({}),'map',platform);
+ pending[1]({scale:17.375});pending[0]({latitude:31,longitude:119});
+ stale[0]({latitude:0,longitude:0});stale[1]({scale:11});
+ assert.deepEqual(camera.view(page),{latitude:31,longitude:119,mapScale:17.375});
 });
 
 test('stair-step shadow and both grain colours paint only outside the union of clear cells',()=>{

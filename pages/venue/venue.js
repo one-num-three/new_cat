@@ -15,7 +15,7 @@ Page({
     mapId:catalog.DEFAULT_ID,venueOptions:catalog.options,venueMapIndex:0,venueName:catalog.get().label,venueSheetOpen:false,venueSheetItems:[],layoutKey:'', venueSource:catalog.get().src,locationOn:false,locationText:'点定位图标，查看真实本人位置',locationError:'',coordinateText:'',geoData:{points:[],regions:[]},artMode:true,modelMode:false,layerLoading:false,layerSheetOpen:false,layerOptions:[],markers:[],latitude:32.0584,longitude:118.7968,hasPosition:false,mapScale:17
   },
   onLoad(options={}) { this.selectMap(options.mapId||catalog.DEFAULT_ID);this.refreshLayout();this.simulation=scenarios.get(options.simPosition,this.data.mapId);if(options.simPosition&&!this.simulation)this.setData({locationError:'模拟定位仅限电脑开发工具；真机请点准星获取实际位置'}); },
-  selectMap(id){const image=catalog.get(id);if(!image){this.setData({venueError:'未知场地地图'});return;}if(this.simulation&&id!=='seu-jiulonghu-v1'){this.simulation=null;this.simulationStopped=true;this.stopGps();}this.setData({...(id!=='seu-jiulonghu-v1'&&this.data.modelMode?{modelMode:false,artMode:true}:{}),...(!this.position&&image.demoPoints?.[0]?{latitude:image.demoPoints[0].lat,longitude:image.demoPoints[0].lng}:{}),...(image.nativeOnly?{artMode:false,modelMode:false}:catalog.get(this.data.mapId)?.nativeOnly?{artMode:true}:{}),mapId:image.id,venueSource:image.src,venueName:image.label,venueMapIndex:catalog.options.findIndex(x=>x.id===image.id),venueError:''});if(this.position)this.displayPosition(this.position);},
+  selectMap(id){const image=catalog.get(id);if(!image){this.setData({venueError:'未知场地地图'});return;}if(id!==this.data.mapId){this.nativeViewport=null;this.cameraRevision=(this.cameraRevision||0)+1;}if(this.simulation&&id!=='seu-jiulonghu-v1'){this.simulation=null;this.simulationStopped=true;this.stopGps();}this.setData({...(id!=='seu-jiulonghu-v1'&&this.data.modelMode?{modelMode:false,artMode:true}:{}),...(!this.position&&image.demoPoints?.[0]?{latitude:image.demoPoints[0].lat,longitude:image.demoPoints[0].lng}:{}),...(image.nativeOnly?{artMode:false,modelMode:false}:catalog.get(this.data.mapId)?.nativeOnly?{artMode:true}:{}),mapId:image.id,venueSource:image.src,venueName:image.label,venueMapIndex:catalog.options.findIndex(x=>x.id===image.id),venueError:''});if(this.position)this.displayPosition(this.position);},
   selectVenueMap(e){const item=catalog.options[Number(e.detail.value)];if(item)this.selectMap(item.id);},
   openVenueSheet(){const items=catalog.options.map(item=>({id:item.id,label:item.label,hint:item.id===this.data.mapId?'当前地图':''}));this.setData({venueSheetOpen:true,venueSheetItems:items});},
   onSelectVenue(e){const id=e.detail?.id;this.setData({venueSheetOpen:false});if(id)this.selectMap(id);},
@@ -34,7 +34,10 @@ Page({
     this.position=p;const projected=this.data.modelMode?modelMap.project(p,this.data.mapId):osm.project(p,'gcj02',this.data.mapId),first=!this.data.hasPosition,simulated=!!p.simulated;
     const notice=!osm.available(this.data.mapId)?'此地图的定位参考尚未启用，可切换实时地图':catalog.contains(this.data.mapId,p)?'当前位置超出图片参考范围；可切换实时地图':'当前位置远离所选场地，请核对场地或切换实时地图';
     const centerRequested=this.awaitingLocate||(first&&!this.cameraTouched);this.awaitingLocate=false;
-    this.setData({hasPosition:true,simulated,locationText:simulated?'模拟定位 · '+p.label:'本人 · 精度约'+Math.round(p.accuracy)+'米',coordinateText:(simulated?'模拟 ':'')+'GCJ-02 '+p.lat.toFixed(6)+', '+p.lng.toFixed(6),locationError:this.data.modelMode?(projected?'3D近似参考，实地精度待核验':'位置超出模型参考，请切实时地图'):!this.data.artMode?'':projected?'OSM参考位置，实地精度待核验':notice,geoData:{points:[{...p,tone:'self',label:simulated?'模拟本人':'本人'}],regions:[]},markers:[{id:1,latitude:p.lat,longitude:p.lng,...mapMarkers.sprite('self'),callout:mapMarkers.callout('self',simulated?'模拟本人':'本人')}]});
+    const point=mapMarkers.board.guidePoint(p,simulated?'模拟本人':'本人');
+    const markers=mapMarkers.board.native([point],this.data.mapScale,Date.now()).markers;
+    if(simulated)markers[0].title='模拟本人位置';
+    this.setData({hasPosition:true,simulated,locationText:simulated?'模拟定位 · '+p.label:'本人 · 精度约'+Math.round(p.accuracy)+'米',coordinateText:(simulated?'模拟 ':'')+'GCJ-02 '+p.lat.toFixed(6)+', '+p.lng.toFixed(6),locationError:this.data.modelMode?(projected?'3D近似参考，实地精度待核验':'位置超出模型参考，请切实时地图'):!this.data.artMode?'':projected?'OSM参考位置，实地精度待核验':notice,geoData:{points:[point],regions:[]},markers});
     if(centerRequested){
       if(!this.data.artMode&&!this.data.modelMode)mapCamera.locate(this,p,'guideMap',wx);
       else if(projected){this.needsInitialFocus=true;wx.nextTick(()=>this.onArtReady());}
@@ -48,7 +51,23 @@ Page({
   openLayerSheet(){if(this.data.layerLoading)return;if(this.data.mapId!=='seu-jiulonghu-v1'){this.selectMapLayer(this.data.artMode?'native':'art');return;}this.setData({layerSheetOpen:true,layerOptions:[{id:'art',label:'像素地图',desc:'手绘风格场地导览图'},{id:'native',label:'实时地图',desc:'微信标准地图与精确导航'},{id:'model',label:'3D校园 · 体量示意',desc:'九龙湖三维建筑体量参考'}]});},
   onSelectLayer(e){const id=e.detail?.id;this.setData({layerSheetOpen:false});if(id)this.selectMapLayer(id);},
   closeLayerSheet(){this.setData({layerSheetOpen:false});},
-  async selectMapLayer(layer){if(catalog.get(this.data.mapId)?.nativeOnly&&layer!=='native')return;if(!['art','native','model'].includes(layer)||this.data.layerLoading)return;const id=this.data.mapId;if(layer==='model'&&!modelMap.available(id))return;this.setData({layerLoading:true});try{if(layer==='model'){this.resumeLocationAfterResource=this.data.locationOn&&!this.simulation;await modelResources.ensure();}if(this.unloaded||id!==this.data.mapId)return;this.setData({artMode:layer==='art',modelMode:layer==='model'});if(this.position)this.displayPosition(this.position);}catch(e){if(this.active)this.setData({locationError:e.message});}finally{this.resumeLocationAfterResource=false;if(!this.unloaded)this.setData({layerLoading:false});}},
+  async selectMapLayer(layer){
+    const id=this.data.mapId,previous=this.data.modelMode?'model':this.data.artMode?'art':'native';
+    if(previous===layer||(catalog.get(id)?.nativeOnly&&layer!=='native'))return;
+    if(!['art','native','model'].includes(layer)||this.data.layerLoading)return;
+    if(layer==='model'&&!modelMap.available(id))return;
+    this.setData({layerLoading:true});
+    try{
+      if(layer==='model'){this.resumeLocationAfterResource=this.data.locationOn&&!this.simulation;await modelResources.ensure();}
+      if(this.unloaded||id!==this.data.mapId)return;
+      const remembered=previous==='native'?this.nativeViewport:null;
+      this.nativeViewport=null;
+      this.cameraRevision=(this.cameraRevision||0)+1;
+      this.setData({...remembered,artMode:layer==='art',modelMode:layer==='model'});
+      if(this.position)this.displayPosition(this.position);
+    }catch(e){if(this.active)this.setData({locationError:e.message});}
+    finally{this.resumeLocationAfterResource=false;if(!this.unloaded)this.setData({layerLoading:false});}
+  },
   useArtMap(){this.selectMapLayer('art');},
   modelZoomIn(){this.selectComponent('.campusModel')?.zoomIn();},modelZoomOut(){this.selectComponent('.campusModel')?.zoomOut();},modelReset(){this.selectComponent('.campusModel')?.reset();},tiltModel(){this.selectComponent('.campusModel')?.tilt();},
   markManualCamera(){mapCamera.manual(this);this.awaitingLocate=false;this.needsInitialFocus=false;},

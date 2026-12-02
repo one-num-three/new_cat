@@ -1,8 +1,10 @@
 # 猫鼠行动 · 微信试点
 
+当前源码版本 **v0.7.0**。[地图、沿路补给、房间目录、轨迹海报与体验版说明](RELEASE.md)
+
 [组织者现场地图、服务器接口与交接](cat-mouse-server/ORGANIZER-HANDOFF.md) · [演练和使用说明](cat-mouse-server/ORGANIZER.md)
 
-房主可在准备页「配置 → 视野、道具与轨迹」开启步行补给。现场登记的直径 100 米补给圈按时段轮换，玩家进圈停稳 10 秒后获得道具。 [规则、回测与试点步骤](cat-mouse-server/balance/items-v1/SUPPLY.md) · [工程验证](cat-mouse-server/balance/items-v1/SUPPLY-VERIFICATION.md)
+房主在准备页「配置 → 视野、道具与轨迹」打开「使用道具」即可。系统沿活动范围内的步行道路自动生成直径 100 米的补给圈，追逐中按时段轮换。玩家进圈停稳 10 秒后获得阵营道具。 [规则、回测与试点步骤](cat-mouse-server/balance/items-v1/SUPPLY.md) · [工程验证](cat-mouse-server/balance/items-v1/SUPPLY-VERIFICATION.md)
 
 ## 接手当前小程序
 

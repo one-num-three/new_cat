@@ -2,12 +2,10 @@
   <view class="pieceAnchor" style="left:{{pin.x}}px;top:{{pin.y}}px;z-index:{{pin.piece.layer}}">
     <view class="pieceZoom" style="transform:scale({{zoom}})">
       <view class="pieceTouch pawn-{{pin.piece.kind}} pawn-{{pin.piece.state}} {{pin.piece.far?'pawn-far':''}}" style="left:{{pin.left}}px;top:{{pin.top}}px;width:{{pin.width}}px;height:{{pin.height}}px;--pawn-delay:{{pin.id%5*90}}ms" data-id="{{pin.id}}" catchtap="onBoardPick" aria-role="button" aria-label="{{pin.piece.name}}，{{pin.piece.description}}，查看点位">
-        <view wx:if="{{pin.piece.kind==='self' && pin.piece.state==='active' && !effect}}" class="piecePulse" aria-hidden="true"></view>
         <view wx:if="{{pin.piece.state==='seen'}}" class="pieceFlash" aria-hidden="true"></view>
-        <image class="pieceImage {{pin.piece.kind==='self' && effect.kind==='quiet'?'itemQuiet':''}}" src="{{pin.piece.kind==='self' && effect.kind==='cloak'?'/assets/item-tokens/ghost.png':pin.sprite}}" mode="aspectFit" aria-hidden="true"/>
+        <image class="pieceImage {{pin.piece.kind==='self' && effect.kind==='quiet'?'itemQuiet':''}}" src="{{pin.piece.kind==='self' && effect.kind==='cloak'?'/assets/board-pieces/fix-cloak.png':pin.sprite}}" style="{{pin.piece.kind==='self' && pin.rotation && effect.kind!=='cloak'?'transform:rotate('+pin.rotation+'deg)':''}}" mode="aspectFit" aria-hidden="true"/>
         <text wx:if="{{pin.piece.kind==='self' && effect}}" class="itemSeconds" aria-label="道具剩余{{effect.seconds}}秒">{{effect.seconds}}s</text>
         <text wx:if="{{pin.count>1}}" class="pieceCount">×{{pin.count}}</text>
-        <text wx:if="{{pin.showTag}}" class="pieceTag">{{pin.piece.tag}}</text>
       </view>
     </view>
   </view>

@@ -13,12 +13,59 @@ function rgba(bytes){
  for(let y=0;y<height;y++){const filter=raw[y*(stride+1)];assert.ok(filter<=4);for(let x=0;x<stride;x++){const i=y*stride+x,a=x>=4?out[i-4]:0,b=y?out[i-stride]:0,c=y&&x>=4?out[i-stride-4]:0;out[i]=(raw[y*(stride+1)+1+x]+[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][filter])&255;}}
  return {width,height,data:out};
 }
+
+test('compact self markers share a centred, zoom-independent hit area with only the known course rotated',()=>{
+ const board=markers.board, point=board.guidePoint({lat:32,lng:118,accuracy:4},'我');
+ const images=['fix','fix-course','fix-weak','fix-out','fix-cloak'];
+ for(const name of images){
+  const im=rgba(fs.readFileSync(path.join(root,'assets/board-pieces',name+'.png')));
+  assert.equal(im.width,132);assert.equal(im.height,132);
+  const cx=im.width/2,cy=im.height/2;
+  assert.equal(im.data[(cy*im.width+cx)*4+3],255);
+  let x1=im.width,y1=im.height,x2=0,y2=0;
+  for(let y=0;y<im.height;y++)for(let x=0;x<im.width;x++)if(im.data[(y*im.width+x)*4+3]){
+   x1=Math.min(x1,x);y1=Math.min(y1,y);x2=Math.max(x2,x);y2=Math.max(y2,y);
+  }
+  assert.equal((x2-x1+1)/3,18);
+  assert.equal((y2-y1+1)/3,name==='fix-course'?26:18);
+ }
+ for(const scale of [3,17,20]){
+  const [m]=board.native([point],scale,0).markers;
+  assert.equal(m.iconPath,'/assets/board-pieces/fix.png');assert.equal(m.width,44);assert.equal(m.height,44);
+  assert.deepEqual(m.anchor,{x:.5,y:.5});assert.equal(m.label,undefined);
+  assert.deepEqual(board.native([point],scale,1000).markers,[m]);
+ }
+ point.piece.heading=73;
+ assert.equal(board.native([point],17,0).markers[0].rotate,73);
+ for(const scale of [.5,1,4]){
+  const [p]=board.layout([{...point,x:100,y:100,headingTip:{x:110,y:100}}],scale);
+  assert.equal(p.rotation,90);assert.equal(p.left,-22);assert.equal(p.top,-22);
+  assert.equal(p.sprite,'/assets/board-pieces/fix-course.png');
+ }
+ for(const state of ['weak','out']){
+  point.piece.state=state;
+  const [p]=board.native([point],17,0).markers;
+  assert.equal(p.rotate,0);assert.equal(p.iconPath,'/assets/board-pieces/fix-'+state+'.png');
+ }
+ assert.equal(board.guidePoint({accuracy:35},'我').piece.state,'weak');
+ const view={godView:true,serverTime:10,match:{phase:'CHASING',myStatus:'captured',myRole:'mouse',capturedSpectate:true},
+  roster:[],allPositions:[{id:'me',role:'mouse',status:'captured',lat:32,lng:118}]};
+ const spectator=board.scene(view,'me').points;
+ assert.equal(spectator.length,1);
+ assert.equal(board.native(spectator,17,10).markers[0].iconPath,'/assets/board-pieces/fix-out.png');
+});
 test('generated runtime sprites retain true alpha, visible tips and locked source hashes',()=>{
- const manifest=require('../../design/2026-10-16/map-markers-v2/manifest.json');let total=0;
+ const designDir=process.env.CAT_MOUSE_DESIGN_DIR ||
+   [path.join(root,'design'),path.resolve(root,'../design')].find(dir=>fs.existsSync(path.join(dir,'2026-10-16/map-markers-v2/manifest.json')));
+ assert.ok(designDir,'Set CAT_MOUSE_DESIGN_DIR to the original design directory in a sparse checkout');
+ const bundle=path.join(designDir,'2026-10-16/map-markers-v2');
+ const manifestText=fs.readFileSync(path.join(bundle,'manifest.json'),'utf8').replace(/\r\n/g,'\n');
+ assert.equal(crypto.createHash('sha256').update(manifestText).digest('hex'),'577020de3d0e140f3d74cee72b9d960d0acbb5004dfc4f129cb2fad7a317c896','use the original v2 marker manifest');
+ const manifest=JSON.parse(manifestText);let total=0;
  for(const entry of manifest.entries){
   const bytes=fs.readFileSync(path.join(root,entry.runtime)),im=rgba(bytes),s=markers.sprite(entry.role);total+=bytes.length;
   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),entry.runtimeSha256);
-  const original=fs.readFileSync(path.join(root,'design/2026-10-16/map-markers-v2',entry.role+'-original.png'));
+  const original=fs.readFileSync(path.join(bundle,entry.role+'-original.png'));
   assert.equal(crypto.createHash('sha256').update(original).digest('hex'),entry.originalSha256);
   assert.equal(im.width,192);assert.equal(im.height,192);let empty=0,solid=0;
   for(let i=3;i<im.data.length;i+=4){if(im.data[i]===0)empty++;if(im.data[i]>=200)solid++;}

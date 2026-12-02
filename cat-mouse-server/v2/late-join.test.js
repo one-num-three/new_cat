@@ -41,7 +41,7 @@ test('live reinforcements update the capture target, preserve identity and clock
  const duplicate=await Promise.all([call('POST',url+'/join',{nickname:'forged'},people[8].token),call('POST',url+'/join',{nickname:'forged'},people[8].token)]);assert.deepEqual(duplicate[0].data,duplicate[1].data);assert.equal((await call('GET',url,undefined,host.token)).data.roster.length,10);
  const accepted=await call('POST',url+'/capture',{commandId:crypto.randomUUID(),matchId:proof.matchId,token:proof.token},lateCat.token);assert.equal(accepted.data.accepted,true);
  assert.equal((await call('POST',url+'/join',{nickname:'revive'},oldMouse.token)).data.status,'captured');
- assert.equal((await call('GET',url,undefined,oldMouse.token)).data.visiblePositions.length,0);
+ assert.deepEqual((await call('GET',url,undefined,oldMouse.token)).data.visiblePositions.map(p=>p.id),[oldMouse.id]);
  const failed=ctx.store.save;ctx.store.save=async()=>{throw Error('write failed');};
  assert.equal((await call('POST',url+'/join',{nickname:'must-rollback'},people[10].token)).status,500);ctx.store.save=failed;
  assert.equal((await call('GET',url,undefined,host.token)).data.roster.length,10);

@@ -172,7 +172,7 @@
         </view>
       </view>
 
-      <view class="sdvWoodCard inviteCard">
+      <view class="sdvPaperCard inviteCard">
         <view class="inviteTopRow">
           <view class="sdvIconTitle">
             <map-icon kind="code" size="17" tone="amber" />
@@ -204,14 +204,14 @@
             <map-icon kind="door" size="14" tone="ink" />
             <text>退出房间</text>
           </button>
-          <button wx:if="{{owner}}" class="sdvBtn sdvBtnSm sdvBtnRed inviteActionBtn" hover-class="sdvPressed" bindtap="promptDeleteRoom" disabled="{{loading}}">
-            <map-icon kind="trash" size="14" tone="light" />
+          <button wx:if="{{owner}}" class="sdvBtn sdvBtnSm sdvBtnPaper inviteActionBtn" hover-class="sdvPressed" bindtap="promptDeleteRoom" disabled="{{loading}}">
+            <map-icon kind="trash" size="14" tone="danger" />
             <text>删除房间</text>
           </button>
         </view>
       </view>
 
-      <view class="sdvWoodCard ruleSummaryCard">
+      <view class="sdvPaperCard ruleSummaryCard">
         <view class="ruleMetricsGrid ruleMetricsTwo">
           <view class="sdvPaperCard ruleMetricTile {{owner?'ruleMetricTileTap':''}}" hover-class="sdvPressed" bindtap="onTapTeamSummary" aria-label="{{owner?'调整人数、阵营与捕鼠目标':'人数、阵营与捕鼠目标'}}">
             <view class="ruleMetricHead">

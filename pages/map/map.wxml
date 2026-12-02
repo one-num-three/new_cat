@@ -27,12 +27,19 @@
 
 <scroll-view wx:elif="{{terminal}}" scroll-y class="terminalScroll">
   <view class="terminalWrap">
-    <view class="sdvWoodCard summaryHeroCard">
-      <image class="resultHero" src="/assets/sdv-v1/summary-banner.png" mode="widthFix" aria-label="户外活动结束手账归档横幅" />
-      <view class="sdvPlank summaryPlank">
-        <text class="summaryPlankTitle">{{uiState==='cancelled'?'场次已取消':'场次汇总'}}</text>
-        <text class="sdvBadge {{uiState==='cancelled'?'sdvBadgeGray':'sdvBadgeGreen'}}">{{uiState==='cancelled'?'已取消':'已归档'}}</text>
+    <view class="summaryHeroCard resultSceneCard resultScene-{{uiState}}">
+      <view class="resultHeroHeading">
+        <view class="resultHeroCopy">
+          <text class="resultEyebrow">猫鼠行动 · 本场战报</text>
+          <text class="resultHeroTitle">{{uiState==='catWin'?'猫队获胜':uiState==='mouseWin'?'鼠队获胜':'场次已取消'}}</text>
+          <text class="resultHeroSubtitle">{{uiState==='cancelled'?'本场记录已保存':'一场精彩的追逐，已经画上句号'}}</text>
+        </view>
+        <text class="resultStatus">{{uiState==='cancelled'?'已取消':'已结束'}}</text>
       </view>
+      <image wx:if="{{!resultArtFailed && (uiState==='catWin' || uiState==='mouseWin')}}" class="resultHero resultSceneImage" src="{{resultArtBase}}/{{uiState==='catWin'?'result-cat-scene.png':'result-mouse-scene.png'}}" data-art-key="{{resultArtKey}}" binderror="onResultArtError" mode="aspectFit" aria-label="猫鼠行动结算插画" />
+      <image wx:elif="{{!resultArtFailed}}" class="resultHero resultCancelledImage" src="{{resultArtBase}}/summary-banner.png" data-art-key="{{resultArtKey}}" binderror="onResultArtError" mode="widthFix" aria-label="户外活动结束插画" />
+      <view wx:else class="resultArtFallback" aria-label="结算插画暂不可用"><text>本场结果已保存</text><button class="sdvBtn sdvBtnSm sdvBtnPaper" bindtap="retryResultArt">重试加载插画</button></view>
+      <view class="resultHeroFoot"><view class="resultHeroFootDot"></view><text>{{venueName}}</text><text wx:if="{{roster.length}}" class="resultHeroPeople">{{roster.length}} 人参与</text></view>
     </view>
 
     <view class="sdvWoodCard resultStats">
@@ -41,18 +48,7 @@
         <text wx:elif="{{uiState==='cancelled'}}">你的阵营：{{match.myRole==='cat'?'猫队':'鼠队'}} · 本场已取消</text>
         <text wx:else>你的阵营：{{match.myRole==='cat'?'猫队':'鼠队'}} · {{((match.myRole==='cat'&&uiState==='catWin')||(match.myRole==='mouse'&&uiState==='mouseWin'))?'胜利！':'惜败'}}</text>
       </view>
-      <view class="resultVictoryBanner victory-{{uiState}}">
-        <image wx:if="{{uiState==='catWin' || uiState==='mouseWin'}}" class="victoryMascot" src="{{uiState==='catWin'?'/assets/sdv-v1/hud-cat.svg':'/assets/sdv-v1/hud-mouse.svg'}}" mode="aspectFit" aria-hidden="true" />
-        <pixel-glyph wx:else kind="flag" size="22" tone="muted" />
-        <view class="victoryCopy">
-          <text class="victoryTitle">{{uiState==='catWin'?'猫队达成目标':uiState==='mouseWin'?'鼠队成功脱险':'场次已取消'}}</text>
-          <text class="resultReason">{{uiState==='catWin'?'共 '+(roster.length||match.target)+' 人参与 · 核验完成':uiState==='mouseWin'?'共 '+(roster.length||match.target)+' 人参与 · 计时结束':'本场记录已保存归档'}}</text>
-        </view>
-        <view wx:if="{{uiState==='catWin' || uiState==='mouseWin'}}" class="victoryMedal" aria-hidden="true">
-          <pixel-glyph kind="crown" size="15" tone="amber" />
-          <text>胜</text>
-        </view>
-      </view>
+      <view class="resultSectionHeading"><view class="resultSectionMark"></view><text>本场数据</text><text class="resultSectionCaption">行动记录</text></view>
       <view class="resultGrid">
         <view class="resultMetric">
           <view class="statIconHead">
@@ -92,12 +88,12 @@
     <view class="sdvWoodCard trackResultCard" wx:if="{{!devPreview && !offline && match.trackVersion==='tracks-v1'}}">
       <view class="sdvIconTitle">
         <pixel-glyph kind="route" size="16" tone="leaf" />
-        <text>{{venueMapId==='native-gcj02-v1'?'行动轨迹':'轨迹与海报'}}</text>
+        <text>轨迹与海报</text>
       </view>
       <view class="trackResultActions">
         <button class="sdvBtn sdvBtnWood sdvBtnSm" bindtap="openTracks" data-scope="self">
           <pixel-glyph kind="image" size="15" tone="ink" />
-          <text>{{venueMapId==='native-gcj02-v1'?'个人轨迹':'个人海报'}}</text>
+          <text>个人轨迹与海报</text>
         </button>
         <button wx:if="{{owner}}" class="sdvBtn sdvBtnPaper sdvBtnSm" bindtap="openTracks" data-scope="all">
           <pixel-glyph kind="download" size="15" tone="ink" />

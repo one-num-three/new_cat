@@ -2,7 +2,8 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..');
-const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const {fixtureOrRuntimePath}=require('./historical-fixtures.cjs');
+const read=p=>fs.readFileSync(fixtureOrRuntimePath(p),'utf8');
 const folder='design/2026-10-13/global-font-v1/';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 
@@ -16,7 +17,7 @@ test('Fusion UI is shared on all six registered pages and native button labels',
 test('font source and embedded subset are locked and OFL preserved',()=>{
  const m=JSON.parse(read(folder+'manifest.json'));
  assert.equal(m.globalRollout,true);assert.equal(m.scope,'registered-pages-and-components');assert.equal(m.version,'2026.09.25');
- for(const [name,hash] of [['../fusion-font-v1/upstream-zh-hans.woff',m.sourceSha256],['ui-subset.woff',m.subsetSha256]])assert.equal(sha(fs.readFileSync(path.join(root,folder,name))),hash);
+ for(const [name,hash] of [['design/2026-10-13/fusion-font-v1/upstream-zh-hans.woff',m.sourceSha256],[folder+'ui-subset.woff',m.subsetSha256]])assert.equal(sha(fs.readFileSync(fixtureOrRuntimePath(name))),hash);
  const css=read('utils/fusion-font.wxss');assert.equal(sha(Buffer.from(css)),m.wxssSha256);
  const embedded=Buffer.from(css.match(/base64,([^\"]+)/)[1],'base64');
  assert.equal(sha(embedded),m.subsetSha256);assert.equal(embedded.toString('ascii',0,4),'wOFF');

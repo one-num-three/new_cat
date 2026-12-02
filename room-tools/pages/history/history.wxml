@@ -27,11 +27,11 @@
         </view>
       </view>
 
-      <view wx:if="{{!records.length}}" class="sdvPaperCard historyEmpty">
+      <view wx:if="{{totalCount===0}}" class="sdvPaperCard historyEmpty">
         <image class="historyEmptyArt" src="/assets/sdv-v1/demo-cat-mouse.png" mode="widthFix" aria-hidden="true" />
         <text class="historyEmptyTitle">暂无已归档活动</text>
-        <text class="historyEmptyCopy">每场猫鼠行动结束后会自动保存在这里，7 天内可随时回看轨迹与生成个人海报。</text>
-        <button class="sdvBtn sdvBtnGreen sdvBtnSm historyBackBtn" hover-class="sdvPressed" bindtap="goHome">返回首页发起活动</button>
+        <text class="historyEmptyCopy">活动结束后自动归档，7 天内可查看轨迹或生成个人海报。</text>
+        <button class="sdvBtn sdvBtnGreen sdvBtnSm historyBackBtn" hover-class="sdvPressed" bindtap="goHome">返回首页</button>
       </view>
 
       <view wx:else class="historyList">
@@ -41,7 +41,7 @@
               <image class="historyRoleImg" src="{{item.myRole==='cat'?'/assets/sdv-v1/hud-cat.svg':'/assets/sdv-v1/hud-mouse.svg'}}" mode="aspectFit" aria-hidden="true" />
               <view class="historyTitleCopy">
                 <text class="historyVenue">{{item.venueName}}</text>
-                <text class="historyMeta">{{item.dateText}} · {{item.roleText}} · {{item.totalPlayers||'-'}}人 · 核验 {{item.captured}}/{{item.target}}</text>
+                <text class="historyMeta">{{item.dateText}} · {{item.roleText}}<block wx:if="{{item.totalPlayers}}"> · {{item.totalPlayers}}人</block><block wx:if="{{item.captured || item.captured===0}}"> · 核验 {{item.captured}}<block wx:if="{{item.target || item.target===0}}">/{{item.target}}</block></block></text>
               </view>
             </view>
             <text class="sdvBadge {{item.outcomeTone}}">{{item.outcomeLabel}}</text>

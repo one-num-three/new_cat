@@ -86,11 +86,25 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
     const room=await store.room(id);check(room);
     return room;
   }
-  require('./basemap').registerBasemap({app,prefix,identity,permitted,rateLimit,route});
+  require('./basemap').registerBasemap({app,prefix,identity,permitted,rateLimit,route,getTile:service.getMapTile});
   app.get(prefix,route(async req=>{
     const access=await identity(req);
     const {rows}=await store.query("SELECT id,code,state->>'activityName' AS name,state->'venue'->>'mapId' AS venue,COALESCE(state->'match'->>'phase','LOBBY') AS phase,jsonb_array_length(state->'members') - CASE WHEN state->>'hostMode'='referee' THEN 1 ELSE 0 END AS joined FROM rooms WHERE ($1::uuid IS NULL OR owner_id=$1) ORDER BY code",[access.platform?null:access.actor]);
     return {paired:access.paired,role:access.platform?'operator':'host',rooms:rows.map(r=>({id:r.id,code:r.code,name:r.name,venueName:venueName(r.venue),phase:r.phase,joined:r.joined}))};
+  }));
+  app.get(prefix+'/archive',route(async req=>{
+    const access=await identity(req);
+    const {before,match}=req.query, paged=before!==undefined||match!==undefined;
+    if(paged&&(typeof before!=='string'||!/^\d{1,15}$/.test(before)||typeof match!=='string'||!isUuid(match)))throw Error('INVALID_CONFIG');
+    const {rows}=await store.query(`SELECT a.room_id,a.match_id,(a.result->>'endedAt')::bigint AS ended,
+        a.result->>'outcome' AS outcome,a.result->'venue'->>'mapId' AS venue,
+        COALESCE(a.result->>'activityName',r.state->>'activityName') AS name,COALESCE(a.result->>'roomCode',r.code) AS code
+      FROM match_results a LEFT JOIN rooms r ON r.id=a.room_id AND r.owner_id::text=a.result->>'ownerId'
+      WHERE ($1::text IS NULL OR a.result->>'ownerId'=$1)
+        AND ($2::bigint IS NULL OR ((a.result->>'endedAt')::bigint,a.match_id)<($2::bigint,$3::uuid))
+      ORDER BY ended DESC,a.match_id DESC LIMIT 26`,[access.platform?null:access.actor,paged?before:null,paged?match:null]);
+    return {more:rows.length>25,matches:rows.slice(0,25).map(r=>({roomId:r.room_id,matchId:r.match_id,
+      endedAt:Number(r.ended),outcome:r.outcome,name:r.name,code:r.code,venueName:venueName(r.venue)}))};
   }));
   app.get(prefix+'/rooms/:id',route(async req=>{
     const access=await identity(req);

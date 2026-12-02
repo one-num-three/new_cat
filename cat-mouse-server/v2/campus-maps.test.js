@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),cryp
 const catalog=require('../../utils/venue-catalog'),osm=require('../../utils/osm-art-registration'),geo=require('../../utils/geo-registration');
 const {wgs84togcj02}=require('../../utils/vendor/coordtransform');
 const root=path.resolve(__dirname,'../..'),ids=['seu-jiulonghu-v1','seu-sipailou-v1'];
+const {historicalPath}=require('./historical-fixtures.cjs');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8'),plain=x=>JSON.parse(JSON.stringify(x));
 test('all miniprogram require dependencies are JavaScript modules available in their package graph',()=>{
  const app=JSON.parse(read('app.json')),starts=[...app.pages.map(p=>p+'.js'),...app.subPackages.flatMap(g=>g.pages.map(p=>g.root+'/'+p+'.js')),'app.js',...Object.values(app.usingComponents).map(p=>p.slice(1)+'.js'),'components/venue-art/venue-art.js','components/map-icon/map-icon.js'],seen=new Set();
@@ -11,9 +12,9 @@ test('all miniprogram require dependencies are JavaScript modules available in t
 });
 test('both campus models retain all handoff controls, explicit CRS and separate image identities',()=>{
  assert.deepEqual(fs.readFileSync(path.join(root,'utils/venue-images.js')),fs.readFileSync(path.join(root,'cat-mouse-server/shared/venue-images.js')));
- const manifest=require('../../design/maps/seu-campuses-v1/manifest.json');for(const e of manifest.files){const b=fs.readFileSync(path.join(root,'design/maps/seu-campuses-v1',e.file));assert.equal(crypto.createHash('sha256').update(b).digest('hex'),e.sha256);}
+ const manifest=require(historicalPath('design/maps/seu-campuses-v1/manifest.json'));for(const e of manifest.files){const b=fs.readFileSync(historicalPath('design/maps/seu-campuses-v1/'+e.file));assert.equal(crypto.createHash('sha256').update(b).digest('hex'),e.sha256);}
  for(const [index,key]of ['jiulonghu','sipailou'].entries()){
-  const id=ids[index],image=catalog.get(id),model=require('../../design/maps/seu-campuses-v1/'+key+'-registration.json');
+  const id=ids[index],image=catalog.get(id),model=require(historicalPath('design/maps/seu-campuses-v1/'+key+'-registration.json'));
   const bytes=fs.readFileSync(path.join(root,image.src.slice(1)));assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),image.sha256);assert.equal(image.sourceSha256,model.image.sha256);assert.equal(image.fieldVerified,false);assert.equal(osm.available(id),true);
   for(const a of model.anchors){const [lng,lat]=wgs84togcj02(...a.wgs84),p=osm.project({lng,lat},'gcj02',id);assert.ok(p);assert.ok(Math.hypot(p.u*1254-a.pixel[0],p.v*1254-a.pixel[1])<.001);assert.equal(osm.project({lng,lat},'WGS84',id),null);assert.equal(osm.project({lng,lat},'gcj02',ids[1-index]),null);}
   assert.equal(osm.project({lat:0,lng:0},'gcj02',id),null);assert.equal(catalog.contains(id,image.demoPoints[0]),true);assert.equal(catalog.contains(id,{lat:32,lng:118}),false);

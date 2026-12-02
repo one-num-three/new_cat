@@ -85,7 +85,9 @@ function watchSocket(ws,observe){
     if(!pending)pending=observe().catch(()=>ws.close(1008,'room access')).finally(()=>{pending=null;});
     return pending;
   }
-  ws.on('pong',()=>{acknowledged=true;void record();});
+  // Only a pending server heartbeat can refresh presence; unsolicited pong
+  // floods must not trigger a database authorization/update per frame.
+  ws.on('pong',()=>{if(!acknowledged){acknowledged=true;void record();}});
   const timer=setInterval(()=>{
     if(ws.readyState!==1)return;
     if(!acknowledged){ws.terminate();return;}

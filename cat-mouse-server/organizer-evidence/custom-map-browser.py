@@ -123,6 +123,7 @@ try:
 
             page.route("**/basemap/*/*/*.pbf", fake_tile)
         page.goto(origin+"/organizer/")
+        page.locator(".active-room").filter(has_text="上海陆家嘴自定义场").click()
         expect(page.locator(".live-chip")).to_contain_text("实时", timeout=18000)
         expect(page.get_by_role("link", name="© OpenStreetMap contributors")).to_be_visible()
 

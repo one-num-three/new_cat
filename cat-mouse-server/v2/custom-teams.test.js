@@ -19,7 +19,8 @@ test('room UI blocks invalid sums and submits all three chosen counts unchanged'
  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../../pages/room/room.js'),'utf8'),{Page:p=>page=p,Number,Math,Error,wx:{getStorageSync:()=> '房主',setStorageSync(){},pageScrollTo(){},setNavigationBarTitle(){}},require:p=>p.includes('room-live')?require('../../utils/room-live'):p.includes('snapshot-v2')?require('../../utils/snapshot-v2'):p.includes('venue-boundary')?require('../../utils/venue-boundary'):p.includes('venue-catalog')?require('../../utils/venue-catalog'):p.includes('venue-resources')?require('../../utils/venue-resources'):p.includes('team-config')?{validate}:p.includes('presentation')?{}:p.includes('dev-preview')?{}:api});
  page.setData=p=>Object.assign(page.data,p);page.begin=()=>{};page.data.venue={lat:32,lng:118,radiusM:200,confirmed:true};
  const input=(field,value)=>page.teamInput({currentTarget:{dataset:{field}},detail:{value}});
- input('total','10');await page.create();assert.equal(calls.length,0);assert.ok(page.data.teamError);
+ input('total','10');assert.equal(page.data.catsCount+page.data.miceCount,10);assert.equal(page.data.teamError,'');
+ input('catsCount','');await page.create();assert.equal(calls.length,0);assert.ok(page.data.teamError);
  input('catsCount','3');input('miceCount','7');assert.equal(page.data.teamError,'');assert.equal(page.data.targetCount,5);
  await page.create();assert.equal(calls.length,1);assert.equal(calls[0].total,10);assert.equal(calls[0].cats,3);assert.equal(calls[0].mice,7);
  input('catsCount','');assert.ok(page.data.teamError);await page.create();assert.equal(calls.length,1);
@@ -86,7 +87,7 @@ test('room UI supports free-input ratio suggestions, single-team complement and 
  input('total','13');
  assert.equal(page.data.teamRec.catMin,3);assert.equal(page.data.teamRec.catMax,5);
  assert.equal(page.data.teamRec.mouseMin,8);assert.equal(page.data.teamRec.mouseMax,10);
- assert.ok(page.data.teamError);
+ assert.equal(page.data.catsCount+page.data.miceCount,13);assert.equal(page.data.teamError,'');
  page.applyRecommendedTeams();
  assert.equal(page.data.catsCount+page.data.miceCount,13);
  assert.ok(page.data.catsCount>=3&&page.data.catsCount<=5);

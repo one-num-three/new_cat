@@ -65,9 +65,17 @@ def run(browser, origin, password):
     main.get_by_role("button",name="使用运营密码登录").click()
     main.get_by_label("运营密码").fill(password)
     main.get_by_role("button", name="进入房间中控台").click()
+    expect(main.get_by_role("heading", name="选择房间")).to_be_visible()
+    expect(main.locator(".active-room")).to_have_count(2)
+    evidence = os.environ.get("ROOM_DIRECTORY_EVIDENCE")
+    if evidence:
+        Path(evidence).mkdir(parents=True, exist_ok=True)
+        main.screenshot(path=str(Path(evidence)/"01-选择房间.png"))
+    main.locator(".active-room").filter(has_text="删除演练甲").click()
     expect(main.locator(".live-chip")).to_contain_text("实时")
     observer = context.new_page()
     observer.goto(origin + "/organizer/")
+    observer.locator(".active-room").filter(has_text="删除演练甲").click()
     expect(observer.locator(".live-chip")).to_contain_text("实时")
     choose(main, "删除演练甲")
     choose(observer, "删除演练甲")
@@ -92,8 +100,11 @@ def run(browser, origin, password):
     with main.expect_response(delete_response) as pending:
         confirm.dblclick()
     assert pending.value.ok and deleted_ids == [first["roomId"]]
-    expect(main.locator(".venue-label")).to_contain_text("删除演练乙",timeout=20000)
-    expect(observer.locator(".venue-label")).to_contain_text("删除演练乙",timeout=20000)
+    for page in [main, observer]:
+        expect(page.get_by_role("heading",name="选择房间")).to_be_visible(timeout=25000)
+        expect(page.locator(".active-room")).to_have_count(1)
+        expect(page.locator(".archived-round")).to_contain_text("删除演练甲")
+        page.locator(".active-room").filter(has_text="删除演练乙").click()
     archived = request.get(api + "/organizer/workspace"+first_path+"/reports/"+match)
     assert archived.ok and archived.json()["matchId"] == match
     open_controls(main)
@@ -105,8 +116,21 @@ def run(browser, origin, password):
     main.get_by_role("button", name="删除当前房间").click()
     main.get_by_role("button", name="确认删除",exact=True).click()
     for page in [main, observer]:
-        expect(page.locator(".map-empty")).to_contain_text("房间不存在或已被删除",timeout=20000)
+        expect(page.get_by_role("heading",name="选择房间")).to_be_visible(timeout=25000)
+        expect(page.locator(".active-room")).to_have_count(0)
+        expect(page.locator(".archived-round")).to_have_count(1)
         expect(page.locator(".map-pin")).to_have_count(0)
+    main.set_viewport_size({"width":390,"height":844})
+    if evidence:
+        main.screenshot(path=str(Path(evidence)/"02-无当前房间与历史.png"))
+    main.locator(".archived-round").click()
+    expect(main.locator(".report-score")).to_contain_text("猫队")
+    expect(main.get_by_text("现场房主",exact=True)).to_be_visible()
+    assert main.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if evidence:
+        main.screenshot(path=str(Path(evidence)/"03-场次复盘.png"))
+    main.get_by_role("button",name="返回房间列表").click()
+    expect(main.locator(".archived-round")).to_have_count(1)
     context.close()
     print("PASS real Chromium: cancel, switch-room guard, duplicate click, two-tab deletion, archived report, stale version, last-room empty state")
 

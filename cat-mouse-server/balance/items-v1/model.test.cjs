@@ -105,10 +105,11 @@ test('uncertainty uses paired games and missing speed groups stay missing', () =
   assert.equal(res.delta.slowTime,null); assert.equal(res.delta.catWin.delta,0);
   assert.deepEqual(res.delta.catWin.ci95,[0,0]);
 });
-test('before adding items, simulated exact sightings and anonymous clue counts match the service filter', () => {
+test('exact sightings match the service and archived experimental circles stay out of player snapshots', () => {
   const {rangeSight} = require('../../v2/visibility');
   const degrees = 180 / (Math.PI * 6371000), lat0 = 32;
   const gps = p => ({ lat:lat0+p.y*degrees,lng:118+p.x*degrees/Math.cos(lat0*Math.PI/180) });
+  let simulatedCircleSeen = false;
   for (let seed=1; seed<=75; seed++) {
     const [cats,mice]=team(), all=cats.concat(mice);
     for (const p of all) {
@@ -125,9 +126,11 @@ test('before adding items, simulated exact sightings and anonymous clue counts m
     for (const viewer of participants) {
       const service=rangeSight({phase:'CHASING',participants,intel},viewer,positions,0,rule.vision);
       assert.deepEqual(service.exact.map(x=>x.id),sim[viewer.role].filter(x=>!x.coarse).map(x=>x.id));
-      assert.equal(service.intel.length,sim[viewer.role].filter(x=>x.coarse).length);
+      if (sim[viewer.role].some(x=>x.coarse)) simulatedCircleSeen = true;
+      assert.deepEqual(service.intel, []);
     }
   }
+  assert.ok(simulatedCircleSeen, 'the privacy comparison must exercise the experimental long-range circles');
 });
 test('one voluntary guard seat replaces only the selected mouse loadout; wallets keep the same players', () => {
   for(let seed=70;seed<90;seed++) {

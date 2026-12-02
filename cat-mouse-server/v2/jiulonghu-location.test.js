@@ -1,13 +1,14 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.resolve(__dirname,'../..'),osm=require('../../utils/osm-art-registration'),catalog=require('../../utils/venue-catalog');
+const {historicalPath}=require('./historical-fixtures.cjs');
 const id='seu-jiulonghu-v1',point={lat:31.882368,lng:118.828049};
 test('reported GCJ02 point is inside campus but outside old hull; extended controls cover it and a 40m neighbourhood',()=>{
- assert.equal(catalog.contains(id,point),true);const wgs=osm.gcjToWgs(point,'gcj02'),old=require('../../design/maps/seu-campuses-v1/jiulonghu-registration.json');
- assert.equal(require('../../design/maps/seu-campuses-v1/mapping').geoToPixel([wgs.lng,wgs.lat],old),null);
+ assert.equal(catalog.contains(id,point),true);const wgs=osm.gcjToWgs(point,'gcj02'),old=require(historicalPath('design/maps/seu-campuses-v1/jiulonghu-registration.json'));
+ assert.equal(require(historicalPath('design/maps/seu-campuses-v1/mapping.js')).geoToPixel([wgs.lng,wgs.lat],old),null);
  const q=osm.project(point,'gcj02',id);assert.ok(q);assert.ok(Math.hypot(q.u*1254-1077,q.v*1254-965)<10);assert.equal(q.fieldVerified,false);
  for(const dx of [-20,0,20])for(const dy of [-20,0,20])assert.ok(osm.project({lat:point.lat+dy/111200,lng:point.lng+dx/94600},'gcj02',id));
  assert.equal(osm.project(point,'wgs84',id),null);assert.equal(osm.project(point,'gcj02','seu-sipailou-v1'),null);assert.equal(osm.project({lat:0,lng:0},'gcj02',id),null);
- const m=require('../../design/maps/seu-jiulonghu-registration-v2/jiulonghu-registration.json');assert.equal(m.anchors.length,23);assert.equal(m.triangles.length,36);assert.deepEqual(m.quality.folds,[]);assert.equal(m.extrapolation,false);
+ const m=require(historicalPath('design/maps/seu-jiulonghu-registration-v2/jiulonghu-registration.json'));assert.equal(m.anchors.length,23);assert.equal(m.triangles.length,36);assert.deepEqual(m.quality.folds,[]);assert.equal(m.extrapolation,false);
  for(let i=0;i<20;i++){assert.deepEqual(m.anchors[i].wgs84,old.anchors[i].wgs84);assert.deepEqual(m.anchors[i].pixel,old.anchors[i].pixel);}
  assert.equal(m.quality.independentImageChecks.length,2);for(const c of m.quality.independentImageChecks)assert.ok(c.errorPx<10);
 });

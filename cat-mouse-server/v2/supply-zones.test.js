@@ -13,7 +13,7 @@ function match(){
 test('survey verifies consent, current high-quality fix, full circle clearance and separation',()=>{
   const venue={...xy(),radiusM:200},config={enabled:false,sites:[]},add={action:'addHere',walkableConfirmed:true};
   const edit=(cmd,p=fix(10000))=>supply.edit(config,cmd,venue,p,10000);
-  assert.throws(()=>edit({action:'enable'}),/SUPPLY_SITE_REQUIRED/);
+  assert.throws(()=>edit({action:'enable'}),/SUPPLY_NO_WALKABLE_ROAD/);
   assert.throws(()=>edit({action:'addHere'}),/CONFIRM_WALKABLE/);
   for(const p of [null,fix(4999),fix(10000,0,0,26),fix(10000,0,0,0)])assert.throws(()=>edit(add,p),/SITE_FIX_REQUIRED/);
   assert.throws(()=>edit(add,fix(10000,150)),/SUPPLY_EDGE/);
@@ -42,6 +42,13 @@ test('waves rotate among accessible candidates; hidden or captured players canno
 test('when available a nonoverlapping site is preferred over the previous neighborhood',()=>{
   const bank=[site('old',0,0),site('near',65,0),site('other',205,0)];
   assert.equal(supply.chooseSite(bank,[],1,'old',()=>0).id,'other');
+});
+test('site scoring respects custom sight radii and disabled sharing',()=>{
+  const m=match(),positions=new Map([['c',xy(0)],['m',xy(140)]]);
+  m.vision={...TEAM_RANGE_VISION,catM:100,mouseM:200};
+  assert.deepEqual(supply.publicObservers(m,positions,0),[]);
+  positions.set('m',xy(50));assert.equal(supply.publicObservers(m,positions,0).length,2);
+  m.vision.mouseTeamShare=false;assert.deepEqual(supply.publicObservers(m,positions,0),[]);
 });
 test('distinct fixes and both clocks must cover ten seconds, replays and bursts cannot advance',()=>{
   const m=match();let s=null;
@@ -104,7 +111,9 @@ test('opponent mask takes priority over shared exact, local haptics and anonymou
   for(const who of [mouse,cat])assert.deepEqual(rangeSight(m,who,p,1,TEAM_RANGE_VISION),{exact:[],intel:[],nearby:false});
   p.set('m',xy(400));m.intel=[makeClue('m',p.get('m'),0,30000)];
   assert.deepEqual(rangeSight(m,cat,p,100,TEAM_RANGE_VISION).intel,[]);
-  assert.equal(rangeSight(m,cat,p,16000,TEAM_RANGE_VISION).intel.length,1);
+  assert.deepEqual(rangeSight(m,cat,p,16000,TEAM_RANGE_VISION),{exact:[],intel:[],nearby:false});
+  p.set('m',xy(20));
+  assert.deepEqual(rangeSight(m,cat,p,16000,TEAM_RANGE_VISION).exact.map(v=>v.id),['m']);
 });
 
 test('desktop and player supply windows keep elapsed chase time across extensions and pauses',()=>{

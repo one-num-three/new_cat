@@ -2,8 +2,9 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..');
-const read=name=>fs.readFileSync(path.join(root,name),'utf8');
-const bytes=name=>fs.readFileSync(path.join(root,name));
+const {fixtureOrRuntimePath}=require('./historical-fixtures.cjs');
+const read=name=>fs.readFileSync(fixtureOrRuntimePath(name),'utf8');
+const bytes=name=>fs.readFileSync(fixtureOrRuntimePath(name));
 const sha=value=>crypto.createHash('sha256').update(value).digest('hex');
 const plain=value=>JSON.parse(JSON.stringify(value));
 const manifest=()=>JSON.parse(read('design/2026-10-13/pixel-runtime-v1/manifest.json'));
@@ -100,7 +101,9 @@ test('five registered business pages use pixel assets and preserve real native c
   }
   assert.match(read('pages/index/index.wxml'),/<input\b[^>]*bindinput="nameInput"/);
   assert.match(read('pages/index/index.wxml'),/<input\b[^>]*bindinput="codeInput"/);
-  for(const field of ['total','catsCount','miceCount'])assert.ok(read('pages/room/room.wxml').includes('data-field="'+field+'"'));
+  const room=read('pages/room/room.wxml');
+  for(const field of ['total','catsCount'])assert.ok(room.includes('data-field="'+field+'"'));
+  assert.match(room,/鼠队（自动）/);assert.match(room,/{{miceCount/);
 });
 
 test('all pixel controls bind existing handlers with an accessible label and scalable text',()=>{
@@ -108,7 +111,9 @@ test('all pixel controls bind existing handlers with an accessible label and sca
     const {page}=pageFixture(name);
     for(const tag of tags(read('pages/'+name+'/'+name+'.wxml'),'pixel-action')){
       assert.ok(Number.isFinite(page.data.fontScale)&&page.data.fontScale>=1,name+' initial render must supply a readable numeric font scale before onLoad');
-      const handler=attr(tag,'bindaction');assert.equal(typeof page[handler],'function',name+' '+handler);
+      const handler=attr(tag,'bindaction');
+      if(handler)assert.equal(typeof page[handler],'function',name+' '+handler);
+      else assert.equal(attr(tag,'disabled'),'{{true}}',name+' action without handler must be disabled');
       assert.ok(attr(tag,'label')?.trim(),name+' '+handler+' accessible label');
       assert.equal(attr(tag,'font-scale'),'{{fontScale}}',name+' '+handler);
       assert.equal(attr(tag,'bindtap'),undefined,'events must use the component action event');
@@ -121,16 +126,18 @@ test('dynamic room and terminal action labels use native text when source-button
   assert.ok(control('room','openVenueActionSheet'));
   assert.match(roomWxml,/bindtap="openVenueActionSheet"[\s\S]*?{{venue\?'调整范围':'设定范围'}}/);
   const cases=[
-    ['room','start',{canStart:false},'等待就绪',true],
     ['room','start',{canStart:true},'开始活动',false],
-    ['room','toggleReady',{ready:false},'定位准备',true],
-    ['room','toggleReady',{ready:true},'取消准备',false],
     ['map','leave',{terminal:true},'回首页',true],
     ['map','leave',{terminal:false},'退出活动',false]
   ];
   for(const [page,action,data,label,dynamic]of cases){
-    const tag=control(page,action);assert.equal(expr(attr(tag,'label'),data),label);assert.equal(expr(attr(tag,'dynamic'),data),dynamic,page+' '+action);
+    const tag=control(page,action);assert.equal(expr(attr(tag,'label'),data),label);assert.equal(expr(attr(tag,'dynamic'),data),dynamic===false&&attr(tag,'dynamic')===undefined?undefined:dynamic,page+' '+action);
   }
+  const waiting=tags(roomWxml,'pixel-action').find(tag=>attr(tag,'wx:elif')==='{{owner && !isReferee && !canStart}}');
+  assert.ok(waiting);assert.equal(attr(waiting,'disabled'),'{{true}}');assert.match(attr(waiting,'label'),/startHint/);
+  const readyTags=tags(roomWxml,'pixel-action').filter(tag=>attr(tag,'bindaction')==='toggleReady');
+  assert.ok(readyTags.some(tag=>attr(tag,'label')==='完成我的定位准备'));
+  assert.ok(readyTags.some(tag=>attr(tag,'label')==='取消准备'));
 });
 
 test('pixel map primary buttons retain the exact server-projected action gates',()=>{

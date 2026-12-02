@@ -2,6 +2,9 @@
   "description": "猫鼠行动小程序 - 线下实景追逐活动",
   "packOptions": {
     "ignore": [
+      {"type":"file","value":"assets/sdv-v1/result-cat-scene.png"},
+      {"type":"file","value":"assets/sdv-v1/result-mouse-scene.png"},
+      {"type":"file","value":"assets/sdv-v1/summary-banner.png"},
       {"type":"prefix","value":"assets/pixel-v1/ready-avatar-"},
       {"type":"file","value":"assets/sdv-v1/role-cat-marker.png"},
       {"type":"file","value":"assets/pixel-v1/drawer-cat-avatar.png"},

@@ -2,23 +2,28 @@
   <nav-bar pinned="{{true}}" title="个人轨迹海报" back="{{true}}" appearance="{{themeMode}}" />
 
   <view class="shareWrap">
+    <view class="mapLayerSwitch" wx:if="{{mapLayer!=='auto'}}" aria-label="选择海报地图底图">
+      <button wx:if="{{canPixel}}" class="mapLayerChoice {{mapLayer==='pixel'?'mapLayerSelected':''}}" data-layer="pixel" bindtap="selectLayer" disabled="{{loading || saving}}">像素地图</button>
+      <button class="mapLayerChoice {{mapLayer==='standard'?'mapLayerSelected':''}}" data-layer="standard" bindtap="selectLayer" disabled="{{loading || saving}}">普通地图</button>
+    </view>
+    <text wx:if="{{mapLayer!=='auto'}}" class="mapLayerPrivacy">普通地图生成时向腾讯地图提供底图中心位置，轨迹由本机绘制</text>
+    <text wx:if="{{source3D && mapLayer==='standard'}}" class="mapLayerPrivacy">3D 图层暂不支持导出，已改用普通地图</text>
     <view class="sdvWoodCard posterCard">
       <image wx:if="{{posterPath}}" class="posterImage" src="{{posterPath}}" mode="widthFix" show-menu-by-longpress="{{true}}" bindtap="previewImage" />
       <view wx:else class="shareEmpty">
-        <image class="shareEmptyArt" src="/assets/sdv-v1/demo-cat-mouse.png" mode="widthFix" aria-hidden="true" />
+        <image class="shareEmptyArt" src="/room-tools/assets/poster-empty.svg" mode="aspectFit" aria-hidden="true" />
         <view wx:if="{{loading}}" class="shareLoadingDots" aria-hidden="true"><view></view><view></view><view></view></view>
         <text class="shareEmptyTitle">{{loading?'正在合成海报…':'海报未就绪'}}</text>
-        <text class="shareEmptySub">{{loading?'正在绘制本次路线与里程数据…':'返回重试或检查网络后再生成'}}</text>
         <text wx:if="{{error}}" class="sdvError shareError">{{error}}</text>
         <button wx:if="{{!loading}}" class="sdvBtn sdvBtnWood sdvBtnSm" hover-class="sdvPressed" bindtap="load">重试</button>
       </view>
     </view>
 
-    <text wx:if="{{notice && !posterPath}}" class="sdvNotice shareBanner">{{notice}}</text>
+    <text wx:if="{{notice}}" class="sdvNotice shareBanner">{{notice}}</text>
 
     <view class="sdvPaperCard shareMiniNote">
       <map-icon kind="info" size="13" tone="muted" />
-      <text>仅含本人有效GPS · 断线不连线 · © OpenStreetMap</text>
+      <text>仅含本人有效GPS · 断线不连线 · {{mapLayer==='standard'?'腾讯地图':'© OpenStreetMap'}}</text>
     </view>
   </view>
 

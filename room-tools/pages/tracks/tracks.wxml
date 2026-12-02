@@ -16,6 +16,7 @@
     <view class="sdvWoodCard trackMapCard">
       <map wx:if="{{loaded && pointCount}}" class="trackMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="16" polyline="{{polylines}}" markers="{{markers}}" enable-zoom="{{true}}" enable-scroll="{{true}}" show-location="{{false}}" />
       <view wx:else class="trackEmpty">
+        <image class="trackEmptyArt" src="/room-tools/assets/track-empty-map.svg" mode="aspectFit" aria-hidden="true" />
         <text>{{loading?'正在读取轨迹…':error?'无法读取轨迹':'暂无有效定位轨迹'}}</text>
       </view>
       <view wx:if="{{loaded && pointCount}}" class="trackLegendBar">
@@ -31,7 +32,7 @@
           <map-icon kind="team" size="16" tone="leaf" />
           <text>成员轨迹</text>
         </view>
-        <text class="sdvBadge sdvBadgeAmber">{{players.length}} 人</text>
+        <text class="sdvBadge sdvBadgeAmber">{{playerCount}} 人</text>
       </view>
       <view wx:for="{{players}}" wx:key="id" class="trackPlayer">
         <view class="trackIdentity">
@@ -42,9 +43,9 @@
       </view>
     </view>
 
-    <text wx:if="{{notice && (fileName || !pointCount)}}" class="sdvNotice tracksNotice">{{notice}}</text>
+    <text wx:if="{{notice && fileName}}" class="sdvNotice tracksNotice">{{notice}}</text>
 
-    <view class="sdvWoodCard trackExportCard">
+    <view class="sdvPaperCard trackExportCard">
       <view class="sdvIconTitle">
         <map-icon kind="download" size="16" tone="leaf" />
         <text>海报与导出</text>

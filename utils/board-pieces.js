@@ -40,13 +40,13 @@ function shortName(name, simulated, fallback) {
 }
 
 function person(p,member,myRole,myId,godView,mine,venue,heading,ordinal) {
-  const self = !godView && p.id === myId, enemy = !godView && p.relation === 'enemy';
+  const self = p.id === myId && !!mine, enemy = !godView && p.relation === 'enemy';
   const role = p.role || member?.role || (enemy ? (myRole==='cat'?'mouse':'cat') : myRole);
   const roleName = role === 'cat' ? '猫' : '鼠';
   const kind = self ? 'self' : role === 'cat' ? 'cat' : 'mouse';
   const tone = self ? 'self' : enemy ? (role==='mouse'?'enemyMouse':'enemy') : 'ally';
   const name = String(member?.nickname || p.nickname || (self?'本人':roleName+'队成员'));
-  const status = p.status || member?.status;
+  const status = member?.status || p.status;
   const presence = p.presence || member?.presence;
   const disconnected = presence==='offline' || presence==='reconnecting';
   const weak = disconnected || p.stale || (Number.isFinite(p.accuracy) && p.accuracy>25);
@@ -66,16 +66,19 @@ function person(p,member,myRole,myId,godView,mine,venue,heading,ordinal) {
 
 function scene(snapshot,myId,localQuality,previous,ordinals=new Map()) {
   const {match,venue}=snapshot, referee=!!snapshot.isReferee;
-  const activeRound=!['CANCELLED','FINISHED'].includes(match.phase);
-  const godView=(referee || match.myStatus==='captured') && snapshot.godView===true && activeRound;
+  const activeRound=['HIDING','CHASING','PAUSED'].includes(match.phase);
+  const spectator=match.myStatus==='captured' && match.capturedSpectate===true;
+  const godView=(referee || spectator) && snapshot.godView===true && activeRound;
   const playing=!referee && match.myStatus==='active' && ['HIDING','CHASING'].includes(match.phase);
   const capturedAntiCheat=!referee && match.myStatus==='captured' && !godView && activeRound;
   const source=godView?snapshot.allPositions:(playing||capturedAntiCheat)?snapshot.visiblePositions:[];
-  const visible=(Array.isArray(source)?source:[]).filter(p=>p?.id && valid(p));
-  const mine=!referee ? (godView?(Array.isArray(snapshot.allPositions)?snapshot.allPositions:[]):visible).find(p=>p?.id===myId) : null;
+  const members=new Map((snapshot.roster||[]).map(member=>[member.id,member]));
+  if(myId && !referee)members.set(myId,{...members.get(myId),status:match.myStatus});
+  const visible=(Array.isArray(source)?source:[]).filter(p=>p?.id && valid(p) &&
+    (!capturedAntiCheat || p.id===myId || members.get(p.id)?.status==='captured'));
+  const mine=referee?null:visible.find(p=>p.id===myId)||null;
   const now=Number.isFinite(snapshot.serverTime)?snapshot.serverTime:Date.now();
   const course=motion(mine,localQuality,previous,now);
-  const members=new Map((snapshot.roster||[]).map(member=>[member.id,member]));
   const points=[];
   for(const p of visible){
     if(!ordinals.has(p.id))ordinals.set(p.id,ordinals.size);
@@ -88,18 +91,16 @@ function scene(snapshot,myId,localQuality,previous,ordinals=new Map()) {
   }
   const accuracyRing=mine && mine.accuracy>0 && Number.isFinite(mine.accuracy) ? fog.circle(mine,mine.accuracy) : [];
   const headingTip=course && hasHeading(course.heading) ? fog.circle(mine,8)[Math.round(course.heading/7.5)%48] : null;
-  return {points,course,accuracyRing,headingTip};
+  return {points,mine,godView,course,accuracyRing,headingTip};
 }
 
-function sprite(piece, heading=piece.heading, pulse=false, flash=false) {
+function sprite(piece, heading=piece.heading, flash=false) {
+  if(piece.kind==='self') {
+    const suffix=piece.state==='weak'||piece.state==='out'?'-'+piece.state:hasHeading(heading)?'-course':'';
+    return ROOT+'fix'+suffix+'.png';
+  }
   let stem=piece.kind;
-  if (piece.kind==='self') {
-    if(piece.state==='weak'||piece.state==='out') stem+='-'+piece.state;
-    else {
-      if(hasHeading(heading)) stem+='-'+(Math.round(heading/45)%8);
-      if(pulse) stem+='-pulse';
-    }
-  } else if(piece.kind!=='flag') {
+  if(piece.kind!=='flag') {
     if(piece.state!=='active') stem+='-'+piece.state;
     else if(piece.chip>=0) stem+='-'+piece.chip;
     if(flash && piece.state==='seen') stem+='-flash';
@@ -109,10 +110,10 @@ function sprite(piece, heading=piece.heading, pulse=false, flash=false) {
   return ROOT+stem+'.png';
 }
 
-// Each image is a padded 24px tile. These are the centres of its wooden base.
+// The position dot is centred at the fix. Other pieces sit on their wooden bases.
 function geometry(piece) {
-  const size=piece.kind==='self'?48:piece.kind==='flag'?32:36;
-  const x=piece.kind==='flag'?8/24:0.5, y=20/24;
+  const size=piece.kind==='self'?44:piece.kind==='flag'?32:36;
+  const x=piece.kind==='flag'?8/24:0.5, y=piece.kind==='self'?0.5:20/24;
   return {width:size,height:size,anchor:{x,y},left:-size*x,top:-size*y};
 }
 function screenHeading(origin,tip) {
@@ -140,7 +141,8 @@ function layout(points, scale=1) {
     }
     const heading=p.piece.kind==='self' && 'headingTip' in p?screenHeading(p,p.headingTip):p.piece.heading;
     groups.push({...p,...geometry(p.piece),keys:[p.piece.key],count:p.piece.kind==='flag'?0:1,
-      sprite:sprite(p.piece,heading),heading:heading??null,showTag:p.piece.kind==='self'});
+      sprite:sprite(p.piece,heading),heading:heading??null,
+      rotation:p.piece.kind==='self'&&p.piece.state==='active'&&hasHeading(heading)?heading:0});
   }
   for(const g of groups)g.hitKeys=g.keys;
   return groups;
@@ -154,12 +156,12 @@ function native(points,scale,now,seenAt) {
   });
   const groups=layout(projected);
   const markers=groups.map(g=>{
-    const p=g.piece, content=(g.showTag?p.tag:'')+(g.count>1?'×'+g.count:'');
-    const pulse=p.kind==='self' && Math.floor(now/1000)%2===1;
+    const p=g.piece, content=g.count>1?'×'+g.count:'';
     const flash=p.state==='seen' && now-(seenAt?.get(p.key)??-Infinity)<800;
-    return {id:g.id,latitude:g.lat,longitude:g.lng,iconPath:sprite(p,g.heading,pulse,flash),width:g.width,height:g.height,anchor:g.anchor,
+    return {id:g.id,latitude:g.lat,longitude:g.lng,iconPath:sprite(p,g.heading,flash),width:g.width,height:g.height,anchor:g.anchor,
+      ...(p.kind==='self'?{rotate:g.rotation,title:'我的位置'}:{}),
       zIndex:p.layer,alpha:p.far?0.7:1,...(content?{label:{content,fontSize:10,color:'#3A2415',bgColor:'#FFF0CE',borderWidth:1,borderColor:'#6E482D',
-        padding:2,borderRadius:3,anchorX:-Array.from(content).length*3-3,anchorY:3,textAlign:'center'}}:{})};
+        padding:2,borderRadius:3,anchorX:p.kind==='self'?8:-Array.from(content).length*3-3,anchorY:p.kind==='self'?-14:3,textAlign:'center'}}:{})};
   });
   return {markers,groups};
 }
@@ -170,7 +172,12 @@ function card(points,keys,selected=keys?.[0]) {
   if(!visible.has(selected)) return null;
   const present=keys.filter(key=>visible.has(key)), p=visible.get(selected);
   return {keys:present,index:present.indexOf(selected),key:selected,name:p.name,status:p.description,shared:p.shared,range:p.range,
-    sprite:sprite(p),position:p.kind==='self'?'当前位置':p.range?'距'+(p.reference||'你')+' '+p.range:'等待本人定位'};
+    sprite:sprite(p,null),position:p.kind==='self'?'当前位置':p.range?'距'+(p.reference||'你')+' '+p.range:'等待本人定位'};
 }
 
-module.exports={scene,sprite,geometry,layout,native,card,screenHeading,metres,distance,bearing};
+function guidePoint(fix,name) {
+  return {...fix,id:1,tone:'self',label:name,piece:{key:'guide/self',kind:'self',state:fix.accuracy>25?'weak':'active',
+    tag:'我',name,description:'本人位置',layer:90,heading:null}};
+}
+
+module.exports={scene,sprite,geometry,layout,native,card,guidePoint,screenHeading,metres,distance,bearing};

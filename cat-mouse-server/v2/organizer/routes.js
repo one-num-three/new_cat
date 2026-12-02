@@ -89,7 +89,9 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
       await db.query('INSERT INTO organizer_access VALUES ($1,$2,$3,$4,$5,$6)', [hash(token),platform?'ops':'desk',ticket.room_id,ticket.actor_id,ticket.source_hash,expiresAt]);
       return {role,expiresAt};
     });
-    if(!result.reuse)deskCookie(req,res,token,Math.max(0,Math.floor((result.expiresAt-service.now())/1000)));
+    // TLS is commonly terminated at a reverse proxy; production cookies must
+    // remain Secure even if proxy protocol headers are absent or misconfigured.
+    if(!result.reuse)deskCookie(req,res,token,Math.max(0,Math.floor((result.expiresAt-service.now())/1000)),production||req.secure);
     return {role:result.role,expiresAt:result.expiresAt};
   }
   app.post(prefix+'/login', route(async (req,res) => {

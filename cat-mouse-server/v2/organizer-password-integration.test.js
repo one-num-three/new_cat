@@ -70,7 +70,7 @@ async function fixture(t,env={},persist=false){
   function socket(roomId,cookie){
     return new WebSocket(origin.replace('http:','ws:')+api+'/live?room='+roomId,{headers:{Cookie:cookie,Origin:origin}});
   }
-  return {request,login,getCookie,room,pair,socket,async restart(settings){
+  return {request,login,getCookie,room,pair,socket,get store(){return ctx.store;},async restart(settings){
     await ctx.close();ctx=null;await boot(settings);
   }};
 }
@@ -126,6 +126,38 @@ test('password operator can see and add to two hosts’ rooms without becoming a
   assert.equal((await closing)[0],1008);
   await f.request(api+'/workspace',401,{cookie});
   await f.request(api+'/state',200,{cookie:paired});
+});
+
+test('archived directory survives deleted rooms, enforces ownership and paginates tied timestamps',async t=>{
+  const creds=makeCredentials(),f=await fixture(t,creds.env);
+  const a=await f.room('房主甲'),b=await f.room('房主乙');
+  const oldRoom=randomUUID(),end=1600000000000,path=api+'/workspace/archive';
+  const ownerCookie=await f.pair(a),operator=f.getCookie(await f.login(creds.password));
+  const ownId=randomUUID();
+  for(let i=0;i<27;i++){
+    const own=i===0;
+    await f.store.query('INSERT INTO match_results(match_id,room_id,result) VALUES ($1,$2,$3)',[
+      own?ownId:randomUUID(),own?oldRoom:b.id,JSON.stringify({ownerId:own?a.host.id:b.host.id,
+        endedAt:end,startedAt:end-1000,outcome:'cat_win',participants:[],captured:1,target:1})]);
+  }
+  await f.request(path,401);
+  await f.request(path+'?before='+end,400,{cookie:operator});
+  const list=async(cookie,extra='')=>(await f.request(path+extra,200,{cookie})).json();
+  const own=await list(ownerCookie);
+  assert.deepEqual(own.matches.map(m=>m.matchId),[ownId]);
+  assert.equal(own.matches[0].code,null);
+  const first=await list(operator),last=first.matches.at(-1);
+  assert.equal(first.matches.length,25);
+  assert.equal(first.more,true);
+  const next=await list(operator,'?before='+last.endedAt+'&match='+last.matchId);
+  const all=[...first.matches,...next.matches];
+  assert.equal(next.more,false);
+  assert.equal(new Set(all.map(m=>m.matchId)).size,27);
+  const other=all.find(m=>m.roomId===b.id);
+  assert.equal(other.name,'房主乙');
+  const reportUrl=m=>api+'/workspace/rooms/'+m.roomId+'/reports/'+m.matchId;
+  await f.request(reportUrl(own.matches[0]),200,{cookie:ownerCookie});
+  await f.request(reportUrl(other),403,{cookie:ownerCookie});
 });
 
 test('password attempts are limited while paired hosts continue working',async t=>{

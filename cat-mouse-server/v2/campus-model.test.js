@@ -1,12 +1,25 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),plain=x=>JSON.parse(JSON.stringify(x));
+const {historicalPath,historicalScriptPath}=require('./historical-fixtures.cjs');
 const model=require('../../utils/model-map'),camera=require('../../utils/model-camera'),{wgs84togcj02}=require('../../utils/vendor/coordtransform');
 const id='seu-jiulonghu-v1',self={lat:31.882368,lng:118.828049,tone:'self',label:'本人'};
+test('3D camera holds the exact final view when a pinch ends or is cancelled',()=>{
+ let definition,frames=0;
+ vm.runInNewContext(read('components/campus-model/campus-model.js'),{
+   Component:component=>definition=component,require:n=>require(path.resolve(root,'components/campus-model',n))
+ });
+ const c={...definition.methods,_ready:true,_width:390,_height:700,_camera:camera.initial(390,700),schedule(){frames++;}};
+ const pair=gap=>({touches:[{x:180-gap,y:310},{x:180+gap,y:310}]});
+ c.touchStart(pair(50));c.touchMove(pair(90));
+ const final=c.getView();assert.ok(final.size<camera.initial(390,700).size);assert.equal(frames,1);
+ c.touchEnd({touches:[{x:90,y:310}]});c.touchEnd({touches:[]});c.touchCancel();
+ assert.deepEqual(c.getView(),final);assert.equal(frames,1);
+});
 test('runtime is exported from the supplied filtered Blender: all 331 roots, no planned blocks, finite indexed geometry',()=>{
  const meta=JSON.parse(read('campus3d/assets/campus-meta.bin')),data=fs.readFileSync(path.join(root,'campus3d/assets/campus.bin'));
  assert.equal(meta.buildingComponents,331);assert.deepEqual(meta.statusCounts,{existing:302,under_construction:29});assert.equal(meta.runtimeTrees,720);assert.equal(meta.triangles,27992);assert.equal(meta.parts.length,2);
  assert.equal(crypto.createHash('sha256').update(data).digest('hex'),meta.meshSha256);
- const blend=fs.readFileSync(path.join(root,'design/models/jiulonghu-blender-v1/filtered/东南大学九龙湖_已建与在建_去规划/东南大学九龙湖_已建与在建_去规划.blend'));
+ const blend=fs.readFileSync(historicalPath('design/models/jiulonghu-blender-v1/filtered/东南大学九龙湖_已建与在建_去规划/东南大学九龙湖_已建与在建_去规划.blend'));
  assert.equal(crypto.createHash('sha256').update(blend).digest('hex'),meta.sourceBlendSha256);
  for(const p of meta.parts){assert.ok(p.vertexCount<=65535);assert.equal(p.indexCount%3,0);assert.ok(p.indexOffset+p.indexCount*2<=data.length);for(let i=0;i<p.indexCount;i++)assert.ok(data.readUInt16LE(p.indexOffset+2*i)<p.vertexCount);for(let i=0;i<p.vertexCount;i++)for(let k=0;k<3;k++){const v=data.readInt16LE(p.vertexOffset+i*16+k*2)*.1;assert.ok(v>=meta.bounds[0][k]-.1&&v<=meta.bounds[1][k]+.1);}}
  assert.equal(meta.fieldVerified,false);assert.equal(meta.georeferencedInSource,false);
@@ -16,7 +29,7 @@ test('model reference is independent of pixel art and explicitly approximate; he
  for(const a of ref.anchors){const [lng,lat]=wgs84togcj02(...a.wgs84),p=model.project({lng,lat},id);assert.ok(p);const px=[p.x/1.9+520,p.z/1.9+470];assert.ok(Math.hypot(...px.map((x,i)=>x-a.predicted[i]))<.001);}
  const p=model.project(self,id);assert.ok(p.x>500&&p.x<550&&p.z>450&&p.z<480);assert.equal(p.fieldVerified,false);
  assert.equal(model.project(self,'seu-sipailou-v1'),null);assert.equal(model.project({lat:0,lng:0},id),null);assert.equal(model.project({lat:NaN,lng:118},id),null);
- assert.doesNotMatch(read('utils/model-map.js')+read('scripts/build-model-reference.cjs'),/osm\.project|pixel-art.*require|campus-art-models/);
+ assert.doesNotMatch(read('utils/model-map.js')+fs.readFileSync(historicalScriptPath('scripts/build-model-reference.cjs'),'utf8'),/osm\.project|pixel-art.*require|campus-art-models/);
 });
 test('3D uses only explicitly supplied authorized pins; enemy intelligence stays an uncertainty ring, outside regions are never clipped to a point',()=>{
  const hidden={lat:31.89,lng:118.825,tone:'enemy',label:'秘密'};

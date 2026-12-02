@@ -3,12 +3,13 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),osm=require('../utils/osm-art-registration');
 const {wgs84togcj02}=require('../utils/vendor/coordtransform');
-const mapping=require('../design/maps/seu-campuses-v1/mapping');
-const model=require('../design/maps/seu-jiulonghu-registration-v3/jiulonghu-registration.json');
-const previous=require('../design/maps/seu-jiulonghu-registration-v2/jiulonghu-registration.json');
+const {historicalPath}=require('../cat-mouse-server/v2/historical-fixtures.cjs');
+const mapping=require(historicalPath('design/maps/seu-campuses-v1/mapping.js'));
+const model=require(historicalPath('design/maps/seu-jiulonghu-registration-v3/jiulonghu-registration.json'));
+const previous=require(historicalPath('design/maps/seu-jiulonghu-registration-v2/jiulonghu-registration.json'));
 const id='seu-jiulonghu-v1';
 function verify(){
- const data=JSON.parse(fs.readFileSync(path.join(root,'design/maps/seu-campuses-v1/jiulonghu-reference.geojson'),'utf8'));
+ const data=JSON.parse(fs.readFileSync(historicalPath('design/maps/seu-campuses-v1/jiulonghu-reference.geojson'),'utf8'));
  const ring=data.features.find(f=>f.id==='way/171389014').geometry.coordinates[0];
  function inside(x,y){let yes=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;}
  let vertices=0,boundary=0,interior=0,previouslyUncovered=0;const mapped=[Infinity,Infinity,-Infinity,-Infinity];

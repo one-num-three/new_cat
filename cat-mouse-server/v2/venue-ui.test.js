@@ -8,6 +8,14 @@ const camera=require('../../utils/venue-camera');
 const config=require('../../utils/venue-art-config');
 const asset=config.src;
 
+function designAsset(relativePath) {
+  const designDir=process.env.CAT_MOUSE_DESIGN_DIR ||
+    [path.join(root,'design'),path.resolve(root,'../design')].find(dir=>
+      fs.existsSync(path.join(dir,'maps/xuanwu-lake/runtime-v1/manifest.json')));
+  assert.ok(designDir,'Set CAT_MOUSE_DESIGN_DIR to the original design directory in a sparse checkout');
+  return fs.readFileSync(path.join(designDir,relativePath));
+}
+
 function componentFixture(overrides={}){
  let definition,now=0,id=0;const ticks=[],queries=[],writes=[],timers=new Map(),animations=[];
  const wx={nextTick:fn=>ticks.push(fn),createAnimation:options=>{const a={ops:[],translate3d(x,y,z){this.ops.push(['translate',x,y,z]);return this;},scale(s){this.ops.push(['scale',s]);return this;},step(){return this;},export(){const data={options,ops:this.ops};animations.push(plain(data));return data;}};return a;}};
@@ -37,11 +45,29 @@ function pageFixture(name,overrides={}) {
 
 
 for(const [w,h]of [[390,640],[320,489],[320,280],[1024,1180],[844,240],[390,1600],[1254,1254]])test('immersive cover fills viewport uniformly '+w+'x'+h,()=>{const fit=camera.fitCover(w,h,config.width,config.height);assert.ok(fit.valid);assert.ok(fit.width>=w-1e-9&&fit.height>=h-1e-9);assert.ok(Math.abs(fit.width/fit.height-config.width/config.height)<1e-12);assert.ok(fit.x<=0&&fit.y<=0);for(const p of camera.perimeter(w,h,fit.width,fit.height)){assert.ok(p.x<=0&&p.y<=0);assert.ok(p.x+fit.width*p.scale>=w-1e-9);assert.ok(p.y+fit.height*p.scale>=h-1e-9);}});
-test('edge overscroll settles softly and can be interrupted without jumping or stretching',()=>{
- const f=componentFixture();f.ready();const p={clientX:150,clientY:200};f.instance.onTouchStart({touches:[p]});f.instance.onTouchMove({touches:[{clientX:2000,clientY:2000}]});
- const pad=camera.panPadding(390,600),raw=f.instance._camera;assert.ok(raw.x>pad&&raw.y>pad);assert.ok(raw.x<pad+80&&raw.y<pad+80);
- f.instance.onTouchEnd({touches:[]});assert.equal(f.animations.at(-1).options.duration,220);assert.equal(f.animations.at(-1).options.timingFunction,'ease-out');assert.equal(f.instance._camera.x,pad);assert.equal(f.instance._camera.y,pad);
- f.setNow(100);const sampled=f.instance._sample();f.instance.onTouchStart({touches:[p]});assert.ok(Math.abs(f.instance._camera.x-sampled.x)<1e-8);f.instance.onTouchMove({touches:[p]});assert.ok(Math.abs(f.instance._camera.x-sampled.x)<1e-8);f.instance.onTouchCancel();f.detach();assert.equal(f.timers.size,0);
+test('dragging to the padded corner stops there and reversing immediately moves the map',()=>{
+ const f=componentFixture(),c=f.instance;f.ready();
+ const touch=(x,y)=>({touches:[{clientX:x,clientY:y}]});
+ c.onTouchStart(touch(150,200));c.onTouchMove(touch(2000,2000));
+ const pad=camera.panPadding(390,600);
+ assert.equal(c.data.x,pad);assert.equal(c.data.y,pad);
+ c.onTouchMove(touch(1990,1990));c.onTouchCancel();
+ assert.equal(c.data.x,pad-10);assert.equal(c.data.y,pad-10);
+ const frames=f.animations.length;f.advance(300);
+ assert.equal(f.animations.length,frames);assert.equal(f.animations.at(-1).options.duration,0);
+});
+test('off-centre pinch preserves its focal point and releases without an extra frame at the edge',()=>{
+ const f=componentFixture(),c=f.instance;f.ready();
+ const pinch=(x,y,gap)=>({touches:[{clientX:x-gap,clientY:y},{clientX:x+gap,clientY:y}]});
+ const u=(100-c.data.x)/c.data.scaleValue,v=(150-c.data.y)/c.data.scaleValue;
+ c.onTouchStart(pinch(100,150,20));c.onTouchMove(pinch(110,160,43));
+ assert.equal(c.data.scaleValue,2.15);assert.ok(Math.abs((110-c.data.x)/c.data.scaleValue-u)<1e-8);
+ assert.ok(Math.abs((160-c.data.y)/c.data.scaleValue-v)<1e-8);
+ f.advance(35);c.onTouchMove(pinch(1500,1300,100));
+ const final=plain(c._camera),frames=f.animations.length;assert.equal(final.scale,4);
+ for(const e of [{touches:[{clientX:1500,clientY:1300}]},{touches:[]}])c.onTouchEnd(e);
+ f.advance(1000);assert.deepEqual(plain(c._camera),final);assert.equal(f.animations.length,frames);
+ assert.equal(f.timers.size,0);
 });
 test('cover rejects invalid sizes and camera never publishes nonfinite values',()=>{for(const v of [0,-1,NaN,Infinity,'390',null])assert.equal(camera.fitCover(v,600).valid,false);assert.deepEqual(camera.boundCamera(0,1,1,1),{x:0,y:0,scale:1});const c=camera.boundCamera(320,240,320,320,{x:Infinity,y:NaN,scale:Infinity});assert.ok(Object.values(c).every(Number.isFinite));});
 test('camera scale is bounded to1–4 and pinch preserves its focal point before edge clamping',()=>{assert.equal(camera.clampScale(99),4);assert.equal(camera.clampScale(NaN),1);const c={x:-100,y:-100,scale:2},z=camera.zoomAt(c,3,150,150,300,300,300,300);assert.equal((150-z.x)/z.scale,(150-c.x)/c.scale);assert.equal((150-z.y)/z.scale,(150-c.y)/c.scale);});
@@ -132,8 +158,10 @@ test('actual developer map cases use the approved illustration without timers, s
     assert.equal(f.page.data.devPreview,true,item.id);assert.equal(f.page.data.artMode,true,item.id);
     assert.equal(f.page.data.parkArt,asset,item.id);const before=plain(f.page.data);
     f.page.toggleMapMode();assert.equal(f.page.data.artMode,false);assert.deepEqual({...plain(f.page.data),nativePolygons:before.nativePolygons,artMode:true},before,item.id);
-    const fog=require('../../utils/vision-fog'),vision=before.geoData?.vision;
-    assert.deepEqual(plain(f.page.data.nativePolygons),plain([...require('../../utils/play-boundary').nativeShade(before.venuePolygons[0]?.points,fog.nativeWindow(before)),...fog.nativeFog(vision),...fog.nativePixels(vision,fog.nativeWindow(before)),...(before.venuePolygons||[])]),item.id);
+    const boundary=before.venuePolygons,vision=before.geoData?.vision;
+    const shade=require('../../utils/play-boundary').nativeShade(boundary[0]?.points);
+    const smoothFog=require('../../utils/vision-fog').nativeFog(vision);
+    assert.deepEqual(plain(f.page.data.nativePolygons),plain([...shade,...smoothFog,...boundary]),item.id);
     assert.equal(f.page.locationRunning,undefined,item.id);assert.deepEqual(f.effects,[],item.id);
   }
 });
@@ -157,19 +185,32 @@ test('home, gallery and preview-map guide buttons navigate without authenticatio
   }
 });
 
-test('finished snapshot drops tactical points and clues and keeps the public venue',()=>{
+test('finished snapshots stop tracking, drop tactical data and keep the public venue framed in the result map',()=>{
   const location=[];
   const f=pageFixture('map',{wx:{getStorageSync:key=>{assert.equal(key,'v2UserId');return 'self';}},loc:{stop:()=>location.push('stop')}});
-  f.page.active=true;f.page.devPreview=false;
+  f.page.active=true;f.page.devPreview=false;f.page.locationRunning=true;
+  const boundary=[{lat:32.068,lng:118.788},{lat:32.068,lng:118.792},{lat:32.073,lng:118.792},{lat:32.073,lng:118.788}];
   const snapshot={version:1,serverTime:100,owner:false,rules:{mice:6},match:{id:'m-real',phase:'FINISHED',myRole:'cat',myStatus:'active',captured:4,target:4,outcome:'cat_win',remainingMs:0},
     roster:[{id:'self',role:'cat',nickname:'本人'},{id:'authorized',role:'cat',nickname:'队友'},{id:'hidden',role:'mouse',nickname:'不可见角色',lat:1,lng:2}],
     visiblePositions:[{id:'self',lat:32.0711,lng:118.7922},{id:'authorized',lat:32.0722,lng:118.7933}],
-    intel:[{cellLat:32.0733,cellLng:118.7944,radiusM:120}],venue:{lat:32.07,lng:118.79,radiusM:200},events:[]};
+    intel:[{cellLat:32.0733,cellLng:118.7944,radiusM:120}],venue:{mapId:'native-gcj02-v1',lat:32.07,lng:118.79,boundary},events:[]};
   const untouched=plain(snapshot);f.page.apply(snapshot);
   assert.deepEqual(plain(snapshot),untouched);
   assert.deepEqual(plain(f.page.data.markers.map(p=>[p.latitude,p.longitude])),[[32.07,118.79]]);
-  assert.deepEqual(plain(f.page.data.circles.map(p=>[p.latitude,p.longitude,p.radius])),[]);
-  assert.equal(f.page.data.latitude,32.07);assert.equal(f.page.data.longitude,118.79);assert.deepEqual(location,['stop']);assert.deepEqual(f.effects,[]);
+  assert.deepEqual(plain(f.page.data.circles),[]);
+  assert.deepEqual(plain(f.page.data.geoData.regions),[]);
+  assert.equal(f.page.data.geoData.vision,null);
+  assert.equal(f.page.data.hasSelf,false);
+  assert.deepEqual(plain(f.page.data.venuePolygons[0].points),boundary.map(p=>({latitude:p.lat,longitude:p.lng})));
+  assert.deepEqual(location,['stop']);assert.equal(f.page.locationRunning,false);assert.deepEqual(f.effects,[]);
+
+  // A fresh session can receive an already finished match. Keep its compact
+  // result map framing through the following public snapshot.
+  const expected=require('../../utils/play-camera-fit').initialNative(boundary,f.page.data.viewportWidth-40,180);
+  const camera=()=>({latitude:f.page.data.latitude,longitude:f.page.data.longitude,mapScale:f.page.data.mapScale});
+  assert.deepEqual(camera(),expected);
+  f.page.apply({...snapshot,serverTime:snapshot.serverTime+1});
+  assert.deepEqual(camera(),expected);
 });
 
 test('every presentation state points to the active uncalibrated venue artwork without changing action gates',()=>{
@@ -184,12 +225,12 @@ test('every presentation state points to the active uncalibrated venue artwork w
 });
 
 test('packaged venue PNG and unchanged approved source match independently recorded hashes',()=>{
-  const manifest=JSON.parse(read('design/maps/xuanwu-lake/runtime-v1/manifest.json'));
-  const approved=JSON.parse(read('design/maps/xuanwu-lake/huanzhou-yingzhou-v3/manifest.json'));
-  const source=fs.readFileSync(path.join(root,manifest.source)),runtime=fs.readFileSync(path.join(root,manifest.path));
+  const manifest=JSON.parse(designAsset('maps/xuanwu-lake/runtime-v1/manifest.json'));
+  const approved=JSON.parse(designAsset('maps/xuanwu-lake/huanzhou-yingzhou-v3/manifest.json'));
   const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
   assert.equal(manifest.path,'assets/maps/xuanwu-lake-v3.png');
   assert.equal(manifest.source,'design/maps/xuanwu-lake/huanzhou-yingzhou-v3/huanzhou-yingzhou-corridor.png');
+  const source=designAsset(manifest.source.slice('design/'.length)),runtime=fs.readFileSync(path.join(root,manifest.path));
   assert.equal(hash(source),'c3abcab8c59bdd55d3529d8457fb03c53a8f852f2529f1dd6515f5447f34b4a6');
   assert.equal(hash(source),approved.output_sha256);assert.equal(hash(source),manifest.sourceSha256);
   assert.equal(hash(runtime),manifest.sha256);assert.equal(runtime.length,manifest.bytes);
@@ -203,7 +244,7 @@ test('packaged venue PNG and unchanged approved source match independently recor
 });
 
 test('venue runtime has explicit no-georeferencing metadata and no invented calibration',()=>{
-  const manifest=JSON.parse(read('design/maps/xuanwu-lake/runtime-v1/manifest.json'));
+  const manifest=JSON.parse(designAsset('maps/xuanwu-lake/runtime-v1/manifest.json'));
   assert.equal(manifest.georeferenced,false);assert.equal(manifest.geographicOverlay,false);
   assert.match(manifest.attribution,/OpenStreetMap contributors/);
   assert.equal(manifest.sourceLicenseUrl,'https://www.openstreetmap.org/copyright');
@@ -218,7 +259,20 @@ test('venue runtime has explicit no-georeferencing metadata and no invented cali
 
 
 
-test('generated square map and packaged JPEG are independently locked without inventing calibration',()=>{const m=JSON.parse(read('design/maps/xuanwu-lake/immersive-v4/manifest.json')),hash=b=>crypto.createHash('sha256').update(b).digest('hex');assert.equal(m.width,1254);assert.equal(m.height,1254);assert.equal(m.georeferenced,false);assert.equal(m.geographicOverlay,false);assert.equal(hash(fs.readFileSync(path.join(root,m.source))),'8efcec9c8b99a73c544bee57b52b276e0cabe0a40bbf0841fd2c840999d02de6');assert.equal(hash(fs.readFileSync(path.join(root,m.path))),m.sha256);assert.equal(config.src,'/venue-xuanwu/assets/xuanwu-lake-v4.jpg');assert.equal(hash(fs.readFileSync(path.join(root,config.src))),m.sha256);assert.equal(config.width,m.width);assert.equal(config.height,m.height);assert.ok(m.bytes<950000);});
+test('generated square map and packaged JPEG are independently locked without inventing calibration',()=>{
+  const m=JSON.parse(designAsset('maps/xuanwu-lake/immersive-v4/manifest.json'));
+  const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+  assert.equal(m.width,1254);assert.equal(m.height,1254);
+  assert.equal(m.georeferenced,false);assert.equal(m.geographicOverlay,false);
+  assert.equal(m.source,'design/maps/xuanwu-lake/immersive-v4/map-expanded-source.png');
+  assert.equal(m.sourceSha256,'8efcec9c8b99a73c544bee57b52b276e0cabe0a40bbf0841fd2c840999d02de6');
+  assert.equal(hash(designAsset(m.source.slice('design/'.length))),m.sourceSha256);
+  assert.equal(m.path,'assets/maps/xuanwu-lake-v4.jpg');
+  assert.equal(hash(fs.readFileSync(path.join(root,m.path))),m.sha256);
+  assert.equal(config.src,'/venue-xuanwu/assets/xuanwu-lake-v4.jpg');
+  assert.equal(hash(fs.readFileSync(path.join(root,config.src))),m.sha256);
+  assert.equal(config.width,m.width);assert.equal(config.height,m.height);assert.ok(m.bytes<950000);
+});
 
 
 test('touch before the deferred first tour leg prevents that stale leg from starting',()=>{const f=componentFixture({autoTour:true});f.attach();f.measure();f.instance.onImageLoad(f.imageEvent());f.instance.onTouchStart({touches:[{clientX:10,clientY:10}]});f.flush();assert.equal(f.timers.size,0);assert.equal(f.instance.data.mode,'manual');});

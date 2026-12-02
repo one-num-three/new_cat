@@ -1,9 +1,15 @@
-<view class="book">
-  <view class="choices"><button wx:for="{{choices}}" wx:key="kind" class="choice {{item.kind===kind?'selected':''}}" data-kind="{{item.kind}}" bindtap="choose" aria-label="{{item.name}}"><image src="{{item.icon}}"/><text>{{item.name}}</text></button></view>
+<view class="book {{themeMode==='night'?'night sdvNight sdvDeepNight':themeMode==='dusk'?'dusk sdvNight sdvDusk':''}}" style="--font-scale:{{fontScale}};--nav-height:{{navHeight}}px;--safe-bottom:{{safeBottom}}px;--vw:{{viewportWidth}}px">
+  <nav-bar pinned="{{true}}" title="道具图鉴" back="{{true}}" appearance="{{themeMode}}" />
+  <view class="bookContent">
+  <view class="choices" aria-label="选择道具"><button wx:for="{{choices}}" wx:key="kind" class="choice {{item.kind===kind?'selected':''}}" data-kind="{{item.kind}}" bindtap="choose" aria-label="{{item.name}}" aria-pressed="{{item.kind===kind}}"><image src="{{item.icon}}" mode="aspectFit"/><text>{{item.name}}</text></button></view>
   <view class="title"><text>{{name}}</text><text class="team">{{team}}队 · {{locked?'未开放':'对局道具'}}</text></view>
   <view class="stage"><canvas type="2d" id="sampleField" class="field" aria-label="在九龙湖校园演示道具效果"/><view wx:if="{{loading||error}}" class="message">{{error||'加载地图…'}}<button wx:if="{{error}}" bindtap="loadCanvas">重试</button></view></view>
   <view class="mapCredit">九龙湖 · 演示位置　© OpenStreetMap contributors</view>
-  <view class="toolRow"><view class="levels"><button wx:for="{{levels}}" wx:key="*this" class="{{level===item?'active':''}}" data-level="{{item}}" bindtap="setLevel">{{item}}级</button></view><text>{{range?range+' 米 · ':''}}{{seconds}} 秒</text></view>
-  <text class="hint">{{hint}}</text>
-  <view class="toolRow"><button bindtap="restart">重新演示</button><button wx:if="{{kind==='cloak'}}" bindtap="changeView">{{opponent?'切到本人视角':'切到猫方视角'}}</button><text class="timer">{{kind==='cloak'&&opponent?'猫方视角':status}}</text></view>
+  <view class="detailCard">
+    <view class="detailHead"><text>效果演示</text><text class="measure">{{range?range+' 米 · ':''}}{{seconds}} 秒</text></view>
+    <view class="toolRow"><text class="levelLabel">等级</text><view class="levels"><button wx:for="{{levels}}" wx:key="*this" class="{{level===item?'active':''}}" data-level="{{item}}" bindtap="setLevel" aria-label="{{item}}级" aria-pressed="{{level===item}}">{{item}}级</button></view></view>
+    <text class="hint">{{hint}}</text>
+    <view class="toolRow actions"><button class="primary" bindtap="restart">重新演示</button><button wx:if="{{kind==='cloak'}}" bindtap="changeView">{{opponent?'切到本人视角':'切到猫方视角'}}</button><text class="timer">{{kind==='cloak'&&opponent?'猫方视角':status}}</text></view>
+  </view>
+  </view>
 </view>

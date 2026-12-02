@@ -5,7 +5,7 @@
 - 在活动工作台，运营输入单独交付的运营密码，可在地图左上切换活动、查看位置与轨迹、调整积分、广播和添加模拟玩家。房主和裁判选择「使用配对码」，输入小程序房间或对局页生成的两分钟有效配对码，进入各自的工作台。 [活动工作台](https://seu-link.fit/catmouse/organizer/)
 - 参赛房主手机按本队视野显示。配对电脑能查看本人管理场次的双方位置、轨迹和抓捕现场。手机暂停或被捕时收起受限位置，被捕的房主仍可裁决自己。场外主持可查看全场轨迹、精度、最后有效定位、积分、步数、抓捕现场与道具状态。给个人加减分需要填写理由。
 - 从地图进入「主持台」可准备、开局、暂停、恢复、裁决、换规则、授权场外裁判、生成或撤销投屏，并导出赛后报告。授权场外裁判以专用裁判页面进入。投屏链接由主持台生成，投影浏览器只获取公开计分板。
-- 本机在 `cat-mouse-server` 运行 `npm ci`、`npm run organizer:demo`，直接打开[本机演练地图](http://127.0.0.1:4178/organizer/)。服务器演练经 SSH 转发后直接打开[服务器演练地图](http://127.0.0.1:4198/organizer/)。新浏览器会自动进入玄武湖或九龙湖模拟房间，刷新会沿用当前会话和所选房间。要以裁判身份演练，可从同一实例的 `/rehearsal/` 选择「进入场外裁判席」。
+- 本机在 `cat-mouse-server` 运行 `npm ci`、`npm run organizer:demo`，打开[本机选房页](http://127.0.0.1:4178/organizer/)。服务器演练经 SSH 转发后打开[服务器选房页](http://127.0.0.1:4198/organizer/)。登录或刷新后先选房。可在地图中返回房间列表，查看其他活动或点开往期场次复盘。场外裁判从同一实例的 `/rehearsal/` 选择「进入场外裁判席」。
 - 双房演练的 `GET /api/v2/organizer/entry` 返回 `directEntry: true`。浏览器首次进入时，同源请求 `POST /api/v2/organizer/rehearsal-session`，传 JSON `{}` 和 `X-Organizer-Request: 1`，浏览器通过 HttpOnly Cookie 读取房间并订阅实时更新。演练使用独立数据库，默认玄武湖 20 人、九龙湖 10 人。
 
 ## 正式运营密码入口
@@ -15,6 +15,7 @@
 | GET `/api/v2/organizer/entry` | 未登录也可读取 | 配置完成的实例返回 `passwordEntry: true`。 |
 | POST `/api/v2/organizer/password-session` | 同源 HTTPS、JSON `{"password":"…"}`、`X-Organizer-Request: 1` | 成功返回 `role: "operator"`、到期时间与有效期最长 8 小时的 Secure / HttpOnly Cookie。错密为 401，超频为 429。 |
 | GET `/api/v2/organizer/workspace` | 携带工作台 Cookie | 返回可管理房间。选择房间后沿用原有地图、实时订阅和控场接口。 |
+| GET `/api/v2/organizer/workspace/archive` | 有效房主或运营工作台会话 | 最近 25 场，按结束时间和场次 ID 倒序。查看更多时传末条的 `before=<endedAt>&match=<matchId>`。运营可查全部，房主仅可查归档归属自己的场次。已归档场次在房间删除后仍可读取。 |
 | POST `/api/v2/organizer/logout` | 携带 Cookie、JSON `{}`、`X-Organizer-Request: 1` | 撤销本浏览器的运营会话。 |
 
 对外网关前缀为 `/catmouse`。正式服务单独读取受权限保护的 `/opt/cat-mouse/organizer-password.env`，其中 `ORGANIZER_PASSWORD_ACTOR` 是专用运营 UUID，`ORGANIZER_PASSWORD_HASH` 是 scrypt 校验值，格式为 `scrypt:v1:<salt>:<key>`。salt 为 16 个随机字节，key 为 32 字节，两者采用不带填充的 base64url。派生参数为 N=32768、r=8、p=1。轮换时使用新盐和新密码生成校验值，重启服务使旧密码会话失效。两项配置同时移除并重启即可关闭该入口；微信房主与裁判的配对授权独立保留。

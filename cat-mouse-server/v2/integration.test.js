@@ -20,7 +20,7 @@ test('trusted two identity round trip, permissions, capture, persistence and res
   try {
     await boot();
     const version=(await req('GET','/api/version')).data;
-    assert.equal(version.version,'0.6.1');assert.equal(version.capabilities.trackExport,'tracks-v1');assert.equal(version.capabilities.rangeVision,'range-team-v1');assert.equal(version.capabilities.roundReadiness,'fresh-v1');assert.equal(version.capabilities.multiVenueMaps,true);assert.equal(version.capabilities.polygonVenues,true);
+    assert.equal(version.version,require('../package.json').version);assert.equal(version.capabilities.trackExport,'tracks-v1');assert.equal(version.capabilities.rangeVision,'range-team-v1');assert.equal(version.capabilities.roundReadiness,'fresh-v1');assert.equal(version.capabilities.multiVenueMaps,true);assert.equal(version.capabilities.polygonVenues,true);
     const a = (await req('POST','/api/v2/session/test',{})).data, b = (await req('POST','/api/v2/session/test',{})).data, c=(await req('POST','/api/v2/session/test',{})).data;
     assert.equal((await req('GET','/api/v2/rooms/NOPE')).status,401);
     assert.equal((await req('POST','/api/v2/rooms',{ total: 1, venue: { lat:32,lng:118,radiusM:200,confirmed:true }, nickname:'a' },a.token)).data.error,'INVALID_PRESET');
@@ -80,7 +80,7 @@ test('trusted two identity round trip, permissions, capture, persistence and res
     await req('POST',`/api/v2/rooms/${id}/ready`,{ready:true},a.token);await req('POST',`/api/v2/rooms/${id}/ready`,{ready:true},b.token);
     const secondResponse = await req('POST',`/api/v2/rooms/${id}/start`,{},a.token); assert.equal(secondResponse.status,200,JSON.stringify(secondResponse.data)); const second=secondResponse.data;
     assert.notEqual(second.match.id,matchId);
-    assert.notEqual(second.roster.find(p=>p.role==='cat').id,started.roster.find(p=>p.role==='cat').id);
+    assert.equal(second.roster.find(p=>p.role==='cat').id,started.roster.find(p=>p.role==='cat').id, 'lobby assignments persist until changed');
     assert.equal((await req('GET',`/api/v2/matches/${matchId}/result`,undefined,b.token)).data.outcome,'cat_win');
     assert.equal((await req('POST',`/api/v2/rooms/${id}/capture`,{commandId:crypto.randomUUID(),matchId:second.match.id,token:qr.token},catToken)).status,400);
     assert.equal((await req('POST',`/api/v2/rooms/${id}/pause`,{reason:'host'},b.token)).status,403);
@@ -142,7 +142,7 @@ test('standard six player preset serializes two cats capturing one mouse', async
     const attempts=await Promise.allSettled(cats.map(id=>service.capture(room.roomId,id,{commandId:crypto.randomUUID(),matchId:token.matchId,token:token.token})));
     assert.equal(attempts.filter(x=>x.status==='fulfilled').length,1);
     assert.equal(attempts.find(x=>x.status==='rejected').reason.message,'ALREADY_CAPTURED');
-    const after=await service.read(room.roomId,mouse); assert.equal(after.match.captured,1); assert.deepEqual(after.visiblePositions,[]); assert.deepEqual(after.intel,[]);
+    const after=await service.read(room.roomId,mouse); assert.equal(after.match.captured,1); assert.deepEqual(after.visiblePositions.map(p=>p.id),[mouse]); assert.deepEqual(after.intel,[]);
     assert.equal(after.events.filter(e=>e.kind==='CAPTURE').length,1);
     const leaving=after.roster.find(p=>p.status==='active' && p.id!==ids[0]).id;
     await service.leave(room.roomId,leaving);

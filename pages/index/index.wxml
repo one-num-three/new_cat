@@ -1,5 +1,6 @@
 <view class="sdvScreen homeScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
   <nav-bar pinned="{{true}}" title="猫鼠行动" preview="{{devPreview}}" appearance="{{themeMode}}" />
+  <scroll-view class="homeScroll" scroll-y="{{true}}">
   <view class="homeMain">
     <view class="homeContent">
       <view wx:if="{{resumeKind}}" class="resumeBandRow">
@@ -22,36 +23,30 @@
         </view>
 
         <view class="boardBody">
-          <view wx:if="{{nickname && !editingName}}" class="identityCompact">
-            <view class="identityCompactBtn" hover-class="sdvPressed" bindtap="startEditName" aria-label="修改称呼">
-              <map-icon kind="user" size="15" tone="muted" />
+          <view class="entryRow">
+            <button wx:if="{{nickname && !editingName}}" class="entryValue savedName" hover-class="sdvPressed" bindtap="startEditName" aria-label="修改称呼 {{nickname}}">
+              <map-icon kind="user" size="24" />
               <text class="identityCompactName">{{nickname}}</text>
-              <map-icon kind="edit" size="13" tone="muted" />
+              <map-icon kind="edit" size="18" tone="muted" />
+            </button>
+            <view wx:else class="entryValue">
+              <map-icon kind="user" size="24" />
+              <input class="entryInput identityInput" value="{{nickname}}" maxlength="20" placeholder="输入你的称呼" placeholder-class="fieldPlaceholder" focus="{{editingName}}" bindinput="nameInput" bindblur="finishEditName" bindconfirm="finishEditName" aria-label="我的称呼" />
             </view>
-            <button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper randNameBtn" hover-class="sdvPressed" bindtap="randomNickname" aria-label="随机称呼">
-              <map-icon kind="dice" size="18" tone="muted" />
+            <button class="entryTool randNameBtn" hover-class="sdvPressed" bindtap="randomNickname" aria-label="随机称呼">
+              <map-icon kind="dice" size="28" />
             </button>
           </view>
-          <view wx:else class="identityBar">
-            <view class="identityLabelWrap">
-              <map-icon kind="user" size="16" tone="muted" />
-            </view>
-            <input class="sdvInput identityInput" value="{{nickname}}" maxlength="20" placeholder="输入你的称呼" placeholder-class="fieldPlaceholder" focus="{{editingName}}" bindinput="nameInput" bindblur="finishEditName" bindconfirm="finishEditName" aria-label="我的称呼" />
-            <button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper randNameBtn" hover-class="sdvPressed" bindtap="randomNickname" aria-label="随机称呼">
-              <map-icon kind="dice" size="18" tone="muted" />
-            </button>
-          </view>
-
-          <view class="boardDivider" aria-hidden="true"></view>
 
           <view class="joinSection">
-            <view class="codeEntryRow">
-              <view class="codeInputWrap">
-                <input class="sdvInput codeInput {{code?'hasClear':''}}" value="{{code}}" maxlength="10" placeholder="输入10位房间码" placeholder-class="fieldPlaceholder" bindinput="codeInput" aria-label="10 位房间码" />
-                <button wx:if="{{code}}" class="clearCodeBtn" hover-class="sdvPressed" bindtap="clearCode" aria-label="清空房间码"><map-icon kind="close" size="18" tone="ink" /></button>
+            <view class="entryRow">
+              <view class="entryValue">
+                <map-icon kind="code" size="24" />
+                <input class="entryInput codeInput" value="{{code}}" maxlength="10" placeholder="输入10位房间码" placeholder-class="fieldPlaceholder" bindinput="codeInput" aria-label="10 位房间码" />
+                <button wx:if="{{code}}" class="clearCodeBtn" hover-class="sdvPressed" bindtap="clearCode" aria-label="清空房间码"><map-icon kind="close" size="19" /></button>
               </view>
-              <button class="sdvIconBtn sdvBtnWood pasteIconBtn" hover-class="sdvPressed" bindtap="readClipboardCode" disabled="{{loading}}" aria-label="从剪贴板粘贴房间码">
-                <map-icon kind="paste" size="20" tone="ink" />
+              <button class="entryTool pasteIconBtn" hover-class="sdvPressed" bindtap="readClipboardCode" disabled="{{loading}}" aria-label="从剪贴板粘贴房间码">
+                <map-icon kind="paste" size="28" />
               </button>
             </view>
             <button wx:if="{{clipCode && !code}}" class="clipSuggestChip" hover-class="sdvPressed" bindtap="pasteClipCode" aria-label="填入剪贴板房间码">
@@ -73,22 +68,22 @@
 
       <text wx:if="{{error}}" class="sdvError homeError" role="alert">{{error}}</text>
 
-      <view class="sdvWoodCard signpostBar">
+      <view class="sdvPaperCard signpostBar">
         <view class="signpostRow">
           <button class="signpostLink" hover-class="sdvPressed" bindtap="openVenue">
-            <map-icon kind="map" size="14" tone="muted" />
+            <image class="signpostArt" src="/assets/home-tools/map.svg" mode="aspectFit" aria-hidden="true" />
             <text>地图</text>
           </button>
           <button class="signpostLink" hover-class="sdvPressed" bindtap="openHistory">
-            <map-icon kind="clock" size="14" tone="muted" />
+            <image class="signpostArt" src="/assets/home-tools/history.svg" mode="aspectFit" aria-hidden="true" />
             <text>战绩</text>
           </button>
           <button class="signpostLink" hover-class="sdvPressed" bindtap="openGuide">
-            <map-icon kind="info" size="14" tone="muted" />
+            <image class="signpostArt" src="/assets/home-tools/rules.svg" mode="aspectFit" aria-hidden="true" />
             <text>规则</text>
           </button>
           <button class="signpostLink" hover-class="sdvPressed" bindtap="toggleNightMode" aria-label="{{themeMode==='night'?'切换白天模式':themeMode==='dusk'?'切换夜晚模式':'切换傍晚模式'}}">
-            <map-icon kind="{{themeMode==='night'?'moon':themeMode==='dusk'?'dusk':'sun'}}" size="15" tone="{{themeMode==='night'?'sky':themeMode==='dusk'?'amber':'muted'}}" />
+            <image class="signpostArt" src="/assets/home-tools/{{themeMode}}.svg" mode="aspectFit" aria-hidden="true" />
             <text>{{themeMode==='night'?'夜晚':themeMode==='dusk'?'傍晚':'白天'}}</text>
           </button>
         </view>
@@ -102,6 +97,7 @@
       <view class="homeFenceApron"></view>
     </view>
   </view>
+  </scroll-view>
 
   <sdv-modal
     visible="{{guideOpen}}"
@@ -117,17 +113,18 @@
   >
     <view class="guideStepList">
       <view class="guideStepCard">
-        <text class="guideStepTitle">1. 猫队目标</text>
-        <text class="guideStepDesc">按地图位置与队友配合追捕，双方停下后当面扫码完成核验。</text>
+        <image class="guideStepArt" src="/assets/sdv-v1/guide-cat.svg" mode="aspectFit" aria-hidden="true" />
+        <view class="guideStepText"><text class="guideStepTitle">猫队 · 配合追捕</text><text class="guideStepDesc">看地图找队友，双方停步后当面扫码核验。</text></view>
       </view>
       <view class="guideStepCard">
-        <text class="guideStepTitle">2. 鼠队躲藏</text>
-        <text class="guideStepDesc">利用开局躲藏时间分散，留意地图中的附近猫队成员。具体视野以房间规则为准。</text>
+        <image class="guideStepArt" src="/assets/sdv-v1/guide-mouse.svg" mode="aspectFit" aria-hidden="true" />
+        <view class="guideStepText"><text class="guideStepTitle">鼠队 · 躲藏观察</text><text class="guideStepDesc">利用躲藏时间分散，留意附近猫队；视野以房间规则为准。</text></view>
       </view>
       <view class="guideStepCard">
-        <text class="guideStepTitle">3. 安全与核验</text>
-        <text class="guideStepDesc">奔走时优先留意路况，核验前务必停步；遇突发情况可随时紧急暂停。</text>
+        <image class="guideStepArt" src="/assets/sdv-v1/guide-stop.svg" mode="aspectFit" aria-hidden="true" />
+        <view class="guideStepText"><text class="guideStepTitle">安全第一</text><text class="guideStepDesc">留意路况，扫码前停步；有危险随时紧急暂停。</text></view>
       </view>
+      <text class="guideSourceCredit">地图与路网数据：© OpenStreetMap contributors</text>
       <button class="consentLinkBtn" hover-class="sdvPressed" bindtap="openConsent">查看《户外安全与隐私须知》</button>
     </view>
   </sdv-modal>

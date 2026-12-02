@@ -1,15 +1,13 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../..'),camera=require('../../utils/venue-camera'),catalog=require('../../utils/venue-catalog');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-test('all four map edges have resting space and progressive overscroll, including a whole-map view',()=>{
+test('all four map edges have resting space and keep the last bounded frame, including a whole-map view',()=>{
  for(const [vw,vh,scale] of [[390,700,1],[320,600,320/600],[800,400,1]]){
   const f=camera.fitCover(vw,vh,1254,1254),pad=camera.panPadding(vw,vh),min=Math.min(vw/f.width,vh/f.height);
   const center={x:(vw-f.width*scale)/2,y:(vh-f.height*scale)/2,scale};
   for(const axis of ['x','y'])for(const dir of [-1,1]){
-   const raw={...center,[axis]:dir*100000},edge=camera.boundCamera(vw,vh,f.width,f.height,raw,min,pad),rubber=camera.rubberCamera(vw,vh,f.width,f.height,raw,min,pad);
-   assert.ok(dir*(rubber[axis]-edge[axis])>0);assert.ok(Math.abs(rubber[axis]-edge[axis])<80);
-   const inverse=camera.unrubberCamera(vw,vh,f.width,f.height,rubber,min,pad),again=camera.rubberCamera(vw,vh,f.width,f.height,inverse,min,pad);
-   assert.ok(Math.abs(again[axis]-rubber[axis])<1e-8);
+   const raw={...center,[axis]:dir*100000},edge=camera.boundCamera(vw,vh,f.width,f.height,raw,min,pad);
+   assert.deepEqual(camera.boundCamera(vw,vh,f.width,f.height,edge,min,pad),edge);
    const size=(axis==='x'?f.width:f.height)*scale,view=axis==='x'?vw:vh;
    const limit=dir>0?(size<=view?(view-size)/2+pad:pad):(size<=view?(view-size)/2-pad:view-size-pad);
    assert.ok(Math.abs(edge[axis]-limit)<1e-8);

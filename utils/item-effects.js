@@ -70,10 +70,10 @@ function native(nativePieces,effect) {
   if (!effect) return markers;
   const i=nativePieces.groups.findIndex(g=>g.piece.kind==='self');
   if (i<0) return markers;
-  const m=markers[i], content=(m.label?.content||'我')+' · '+effect.seconds+'s';
+  const m=markers[i], content=(m.label?m.label.content+' · ':'')+effect.seconds+'s';
   markers[i]={...m,alpha:effect.kind==='quiet'?.53:1,
-    iconPath:effect.kind==='cloak'?image('ghost'):m.iconPath,
-    label:{...m.label,content,color:'#3A2415',bgColor:'#FFF3D0',anchorY:4,padding:2,fontSize:10}};
+    ...(effect.kind==='cloak'?{iconPath:'/assets/board-pieces/fix-cloak.png',rotate:0}:{}),
+    label:{...m.label,content,color:'#3A2415',bgColor:'#FFF3D0',anchorX:7,anchorY:5,padding:2,fontSize:10}};
   return markers.concat(effect.trail.map((p,j)=>({id:8101+j,latitude:p.lat,longitude:p.lng,
     iconPath:image('paw'),width:13,height:13,alpha:p.alpha,anchor:{x:.5,y:.5},zIndex:12})));
 }

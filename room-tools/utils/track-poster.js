@@ -5,30 +5,61 @@ const highlights=require('./track-highlights');
 const bubbleAssets=require('./track-bubble-assets');
 const anchors=highlights.anchors;
 const WIDTH=941,HEIGHT=1672,RECT={x:0,y:328,width:941,height:941};
+// Keep the complete Tencent image inside the transparent frame, including its attribution.
+const STANDARD_RECT={x:120,y:510,width:700,height:700};
 const labels={'xuanwu-v4':'玄武湖·环洲樱洲','seu-jiulonghu-v1':'东大九龙湖校区','seu-sipailou-v1':'东大四牌楼校区'};
 const distance=(a,b)=>{const r=Math.PI/180,x=(b.lng-a.lng)*r*Math.cos((a.lat+b.lat)*r/2),y=(b.lat-a.lat)*r;return Math.hypot(x,y)*6371000;};
-function prepare(raw,image){
- if(raw?.schema!=='tracks-v1'||raw.scope!=='self'||raw.coordinateSystem!=='gcj02'||raw.players?.length!==1||!labels[image.id])throw Error('海报仅支持已授权的本人轨迹');
- const project=p=>raw.mapCalibration?geo.project(p,raw.mapCalibration,image.id):osm.project(p,'gcj02',image.id);
+// Tencent static image coordinates are inferred from a standard 256 px Web Mercator
+// world at the requested zoom. This must be verified against Tencent imagery.
+function standardProject(p, layer){
+ const {center,zoom,width,height}=layer||{};
+ if(!center||![center.lat,center.lng,zoom,width,height].every(Number.isFinite)||center.lat<3.5||center.lat>53||center.lng<73.5||center.lng>135||!Number.isInteger(zoom)||zoom<4||zoom>18||width!==800||height!==800)throw Error('普通地图参数无效');
+ if(!p||![p.lat,p.lng].every(Number.isFinite)||Math.abs(p.lat)>=85||Math.abs(p.lng)>180)return null;
+ const world=256*Math.pow(2,zoom),project=v=>({x:(v.lng+180)/360*world,y:(1-Math.log(Math.tan(Math.PI/4+v.lat*Math.PI/360))/Math.PI)/2*world});
+ const a=project(p),c=project(center);return {u:.5+(a.x-c.x)/width,v:.5+(a.y-c.y)/height};
+}
+function prepare(raw,image,layer){
+ const standard=layer?.kind==='standard';
+ if(raw?.schema!=='tracks-v1'||raw.scope!=='self'||raw.coordinateSystem!=='gcj02'||!Array.isArray(raw.players)||raw.players.length!==1||!image||(!standard&&!labels[image.id]))throw Error('海报仅支持已授权的本人轨迹');
+ if(standard)standardProject(layer.center,layer); // validate even if there are no points
+ const rect=standard?STANDARD_RECT:RECT;
+ const project=p=>standard?standardProject(p,layer):(raw.mapCalibration?geo.project(p,raw.mapCalibration,image.id):osm.project(p,'gcj02',image.id));
  const runs=[];let meters=0,chaseMs=0,movingMs=0,pairs=0,omitted=0;
+ // Compute statistics using accepted GPS segments, independently of which map is visible.
  for(const part of exporter.segments(raw.players[0].points)){let run=[],last=null,anchor=null;
   const split=()=>{if(run.length)runs.push(run);run=[];};
-  for(const p of part){const q=project(p);if(!q||![q.u,q.v].every(Number.isFinite)||q.u<0||q.u>1||q.v<0||q.v>1){split();last=null;anchor=null;omitted++;continue;}
-   const current={x:RECT.x+q.u*RECT.width,y:RECT.y+q.v*RECT.height};
+  for(const p of part){
    if(last){const dt=p.sampledAt-last.sampledAt,d=distance(last,p);
     if(d/(dt/1000)>12||Math.max(last.accuracy||0,p.accuracy||0)>50){split();last=null;anchor=null;continue;}
-    else{pairs++;if(p.phase==='CHASING')chaseMs+=dt;const noise=Math.max(3,Math.min(25,Math.max(anchor?.accuracy||0,p.accuracy||0))),net=distance(anchor||last,p);if(net>noise){meters+=net;movingMs+=Math.min(p.sampledAt-(anchor||last).sampledAt,net/.8*1000);anchor=p;}}
+    pairs++;if(p.phase==='CHASING')chaseMs+=dt;const noise=Math.max(3,Math.min(25,Math.max(anchor?.accuracy||0,p.accuracy||0))),net=distance(anchor||last,p);if(net>noise){meters+=net;movingMs+=Math.min(p.sampledAt-(anchor||last).sampledAt,net/.8*1000);anchor=p;}
    }
-   run.push({...p,...current});last=p;anchor=anchor||p;
+   const q=project(p);if(!q||![q.u,q.v].every(Number.isFinite)||q.u<0||q.u>1||q.v<0||q.v>1){split();omitted++;}
+   else if(standard&&(q.u<.09||q.u>.91||q.v<.09||q.v>.91)){split();omitted++;}
+   else run.push({...p,x:rect.x+q.u*rect.width,y:rect.y+q.v*rect.height});
+   last=p;anchor=anchor||p;
   }split();
  }
- const all=runs.flat(),flags=all.length?[{kind:'start',point:all[0]},{kind:'finish',point:all[all.length-1]}]:[],fast=runs.map(run=>highlights.fastest(run)).filter(Boolean).sort((a,b)=>b.speedMps-a.speedMps)[0],bubbles=[];
+ const all=runs.flat(),source=exporter.segments(raw.players[0].points).flat(),samePoint=(a,b)=>a&&b&&a.sampledAt===b.sampledAt&&a.recordedAt===b.recordedAt&&a.segment===b.segment,flags=[];
+ if(all.length&&samePoint(all[0],source[0]))flags.push({kind:'start',point:all[0]});
+ if(all.length&&samePoint(all[all.length-1],source[source.length-1]))flags.push({kind:'finish',point:all[all.length-1]});
+ const fast=runs.map(run=>highlights.fastest(run)).filter(Boolean).sort((a,b)=>b.speedMps-a.speedMps)[0],bubbles=[];
  if(fast)bubbles.push({kind:'fastest',point:fast.point,lines:['你在这里','跑得最快'],detail:'约'+fast.speedMps.toFixed(1)+'米/秒 · '+Math.round(fast.windowMs/1000)+'秒窗口'});
  const near=raw.players[0].highlights?.schema==='track-highlights-v1'?raw.players[0].highlights.closestCat:null,nearPoint=near&&raw.players[0].role==='mouse'&&all.find(p=>p.sampledAt===near.sampledAt&&p.recordedAt===near.recordedAt&&p.segment===near.segment&&p.phase==='CHASING');
  if(nearPoint&&Number.isFinite(near.distanceM)&&near.distanceM>=0&&near.alignmentMs<=1500)bubbles.push({kind:'nearest',point:nearPoint,lines:['你在这里','离猫最近'],detail:'约'+Math.round(near.distanceM)+'米 · GPS估计'});
  const kcal=60*4*movingMs/3600000;
- const callouts=highlights.callouts(bubbles,flags),omittedHighlights=bubbles.length-callouts.length;
- return {runs,flags,callouts,omitted,omittedHighlights,metrics:{distance:pairs?(meters>=1000?(meters/1000).toFixed(2)+' km':Math.round(meters)+' 米'):'',duration:chaseMs?Math.floor(chaseMs/60000)+'分'+Math.floor(chaseMs%60000/1000)+'秒':'',calories:movingMs?(kcal<1?'<1':'约'+Math.round(kcal))+' 千卡':'',note:(raw.outcome==='cancelled'?'本局取消 · ':'')+'GPS有效片段 · 断点不补线'+(movingMs?' · 热量按60kg/4MET粗估':'')},notice:(omitted?'有'+omitted+'个点不在本局图面配准范围，已省略；原始坐标仍可导出':pairs?'已使用本局本人记录，断点与暂停处未连线':'缺少有效连续定位，轨迹与未知统计保持空白')+'。旗子为记录起终点；亮点按有效GPS估计，数据不足省略'+(omittedHighlights?'；空间不足，已省略'+omittedHighlights+'个亮点':'')};
+ let callouts,decor=null,omittedHighlights,omittedFlags=0;
+ if(standard){
+  // Build decorations in the pixel-art layout's coordinate system, then scale
+  // as one group. Reserve the map border so source attribution is never covered.
+  const factor=RECT.width/rect.width,toVirtual=p=>({...p,x:RECT.x+(p.x-rect.x)*factor,y:RECT.y+(p.y-rect.y)*factor});
+  const inside=box=>box.x>=RECT.x+85&&box.y>=RECT.y+85&&box.x+box.w<=RECT.x+RECT.width-85&&box.y+box.h<=RECT.y+RECT.height-85;
+  const virtualFlags=flags.map(f=>({...f,point:toVirtual(f.point)}));
+  const safeFlags=highlights.flagPlacements(virtualFlags).filter(f=>inside(f.box)).map(({kind,point})=>({kind,point}));
+  const virtualBubbles=bubbles.map(b=>({...b,point:toVirtual(b.point)}));
+  const safeCallouts=highlights.callouts(virtualBubbles,safeFlags).filter(c=>inside(c.box));
+  decor={flags:safeFlags,callouts:safeCallouts};callouts=safeCallouts;omittedFlags=flags.length-safeFlags.length;omittedHighlights=bubbles.length-safeCallouts.length;
+ }else{callouts=highlights.callouts(bubbles,flags);omittedHighlights=bubbles.length-callouts.length;}
+ return {runs,flags,callouts,decor,omitted,omittedFlags,omittedHighlights,kind:standard?'standard':'pixel',mapRect:rect,venueLabel:labels[image.id]||image.label||'本场场地',metrics:{distance:pairs?(meters>=1000?(meters/1000).toFixed(2)+' km':Math.round(meters)+' 米'):'',duration:chaseMs?Math.floor(chaseMs/60000)+'分'+Math.floor(chaseMs%60000/1000)+'秒':'',calories:movingMs?(kcal<1?'<1':'约'+Math.round(kcal))+' 千卡':'',note:(raw.outcome==='cancelled'?'本局取消 · ':'')+'GPS有效片段 · 断点不补线'+(movingMs?' · 热量按60kg/4MET粗估 · 有效移动约'+Math.floor(movingMs/60000)+'分'+Math.floor(movingMs%60000/1000)+'秒':'')},notice:(omitted?'有'+omitted+'个点'+(standard?'位于图面边缘或范围外':'不在本局图面配准范围')+'，已省略；原始坐标仍可导出':pairs?'已使用本局本人记录，断点与暂停处未连线':'缺少有效连续定位，轨迹与未知统计保持空白')+'。旗子为记录起终点；亮点按有效GPS估计，数据不足省略'+(omittedFlags?'；地图边缘的起终点旗标已省略':'')+(omittedHighlights?'；空间不足，已省略'+omittedHighlights+'个亮点':'')};
 }
 function text(ctx,value,x,y,size,color,maxWidth){if(!value)return;ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+size+'px CatMouseFusionUI,sans-serif';const width=ctx.measureText(value).width;if(width>maxWidth)ctx.font='bold '+Math.max(12,Math.floor(size*maxWidth/width))+'px CatMouseFusionUI,sans-serif';ctx.fillText(value,x,y);}
 function drawFlags(ctx,data,sprites){
@@ -48,12 +79,18 @@ function decorate(ctx,data,sprites){
  }
  drawFlags(ctx,data,sprites);
 }
-function paint(ctx,map,frame,data,image,sprites){ctx.fillStyle='#fcf6d2';ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.imageSmoothingEnabled=false;ctx.drawImage(map,RECT.x,RECT.y,RECT.width,RECT.height);ctx.save();ctx.beginPath();ctx.rect(RECT.x,RECT.y,RECT.width,RECT.height);ctx.clip();ctx.lineCap='round';ctx.lineJoin='round';
- for(const run of data.runs){if(run.length<2)continue;ctx.beginPath();run.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle='#fffbed';ctx.lineWidth=13;ctx.stroke();ctx.strokeStyle='#ff9419';ctx.lineWidth=7;ctx.stroke();}ctx.restore();ctx.drawImage(frame,0,0,WIDTH,HEIGHT);
- ctx.save();ctx.beginPath();ctx.rect(RECT.x,RECT.y,RECT.width,RECT.height);ctx.clip();ctx.lineCap='round';ctx.lineJoin='round';decorate(ctx,data,sprites);ctx.restore();
- text(ctx,labels[image.id],239,378,24,'#123b24',285);text(ctx,'记录起终点',470,1253,23,'#fffbed',155);for(const [key,x]of [['distance',193],['duration',480],['calories',766]])text(ctx,data.metrics[key],x,1373,52,'#f47716',240);
- text(ctx,data.metrics.note,470,1481,17,'#638052',800);text(ctx,'地图数据 © OpenStreetMap contributors',470,1504,13,'#638052',720);
+function paint(ctx,map,frame,data,image,sprites){const standard=data.kind==='standard',rect=data.mapRect||RECT;ctx.fillStyle='#fcf6d2';ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.imageSmoothingEnabled=standard;
+ if(!standard)ctx.drawImage(map,rect.x,rect.y,rect.width,rect.height);
+ else{ctx.drawImage(frame,0,0,WIDTH,HEIGHT);ctx.fillStyle='#fffdf0';ctx.fillRect(rect.x-5,rect.y-5,rect.width+10,rect.height+10);ctx.drawImage(map,rect.x,rect.y,rect.width,rect.height);}
+ ctx.save();ctx.beginPath();ctx.rect(rect.x,rect.y,rect.width,rect.height);ctx.clip();ctx.lineCap='round';ctx.lineJoin='round';
+ for(const run of data.runs){if(run.length<2)continue;ctx.beginPath();run.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle='#fffbed';ctx.lineWidth=13;ctx.stroke();ctx.strokeStyle='#ff9419';ctx.lineWidth=7;ctx.stroke();}ctx.restore();if(!standard)ctx.drawImage(frame,0,0,WIDTH,HEIGHT);
+ ctx.save();ctx.beginPath();ctx.rect(rect.x+(standard?60:0),rect.y+(standard?60:0),rect.width-(standard?120:0),rect.height-(standard?120:0));ctx.clip();ctx.lineCap='round';ctx.lineJoin='round';if(standard){ctx.translate(rect.x,rect.y);ctx.scale(rect.width/RECT.width,rect.height/RECT.height);ctx.translate(-RECT.x,-RECT.y);decorate(ctx,data.decor,sprites);}else decorate(ctx,data,sprites);ctx.restore();
+ // Do not let paths or flags obscure the source map's bottom attribution.
+ if(standard){const edge=70,dx=edge*rect.width/map.width,dy=edge*rect.height/map.height;ctx.drawImage(map,0,0,map.width,edge,rect.x,rect.y,rect.width,dy);ctx.drawImage(map,0,map.height-edge,map.width,edge,rect.x,rect.y+rect.height-dy,rect.width,dy);ctx.drawImage(map,0,edge,edge,map.height-2*edge,rect.x,rect.y+dy,dx,rect.height-2*dy);ctx.drawImage(map,map.width-edge,edge,edge,map.height-2*edge,rect.x+rect.width-dx,rect.y+dy,dx,rect.height-2*dy);}
+ text(ctx,data.venueLabel||labels[image.id],239,378,24,'#123b24',285);text(ctx,'记录起终点',470,1253,23,'#fffbed',155);for(const [key,x]of [['distance',193],['duration',480],['calories',766]])text(ctx,data.metrics[key],x,1373,52,'#f47716',240);
+ text(ctx,data.metrics.note,470,1469,17,'#638052',800);if(!standard)text(ctx,'地图数据 © OpenStreetMap contributors',470,1489,13,'#506d40',720);
 }
 const loadImage=(canvas,src)=>new Promise((resolve,reject)=>{const im=canvas.createImage();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('海报图片加载失败，请重试'));im.src=src;});
-async function render(canvas,raw,image){const data=prepare(raw,image);canvas.width=WIDTH;canvas.height=HEIGHT;const [map,frame,start,finish,bubbleEntries]=await Promise.all([loadImage(canvas,image.src),loadImage(canvas,'/room-tools/assets/track-share-frame.png'),loadImage(canvas,'/room-tools/assets/start-flag.png'),loadImage(canvas,'/room-tools/assets/finish-flag.png'),Promise.all(data.callouts.map(async h=>{const q=h.placement,expected=bubbleAssets.sprites[q.key].files[0],img=await loadImage(canvas,'/room-tools/assets/'+q.file);if(img.width!==expected.width||img.height!==expected.height)throw Error('气泡素材尺寸不匹配');return [q.file,img];}))]);if(map.width!==image.width||map.height!==image.height||map.width!==map.height||frame.width!==WIDTH||frame.height!==HEIGHT||[start,finish].some(i=>i.width!==192||i.height!==192))throw Error('海报素材尺寸不匹配');paint(canvas.getContext('2d'),map,frame,data,image,{start,finish,bubbles:Object.fromEntries(bubbleEntries)});return data;}
-module.exports={prepare,paint,render,decorate,drawFlags,anchors,WIDTH,HEIGHT,RECT};
+async function render(canvas,raw,image,layer){const data=prepare(raw,image,layer),standard=data.kind==='standard';if(standard&&(!layer.path||typeof layer.path!=='string'))throw Error('普通地图图片未就绪');canvas.width=WIDTH;canvas.height=HEIGHT;const [map,frame,start,finish,bubbleEntries]=await Promise.all([loadImage(canvas,standard?layer.path:image.src),loadImage(canvas,'/room-tools/assets/track-share-frame.png'),loadImage(canvas,'/room-tools/assets/start-flag.png'),loadImage(canvas,'/room-tools/assets/finish-flag.png'),Promise.all((standard?data.decor.callouts:data.callouts).map(async h=>{const q=h.placement,expected=bubbleAssets.sprites[q.key].files[0],img=await loadImage(canvas,'/room-tools/assets/'+q.file);if(img.width!==expected.width||img.height!==expected.height)throw Error('气泡素材尺寸不匹配');return [q.file,img];}))]);const expectedWidth=standard?layer.width:image.width,expectedHeight=standard?layer.height:image.height;if(map.width!==expectedWidth||map.height!==expectedHeight||map.width!==map.height||frame.width!==WIDTH||frame.height!==HEIGHT||[start,finish].some(i=>i.width!==192||i.height!==192))throw Error('海报素材尺寸不匹配');paint(canvas.getContext('2d'),map,frame,data,image,{start,finish,bubbles:Object.fromEntries(bubbleEntries)});return data;}
+
+module.exports={prepare,paint,render,decorate,drawFlags,anchors,WIDTH,HEIGHT,RECT,STANDARD_RECT,standardProject};

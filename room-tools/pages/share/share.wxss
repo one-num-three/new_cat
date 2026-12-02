@@ -73,9 +73,8 @@
 }
 
 .shareEmptyArt{
-  width:118px;
-  aspect-ratio:240 / 95;
-  height:auto!important;
+  width:128px;
+  height:90px;
   image-rendering:pixelated;
 }
 
@@ -143,3 +142,13 @@
   top:0;
   pointer-events:none;
 }
+
+.mapLayerSwitch{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.mapLayerChoice{flex:1 1 120px;width:auto;max-width:220px;box-sizing:border-box;margin:0;padding:6px 12px;min-height:44px;line-height:1.4;border:2px solid #7b5836;border-radius:0;background:#fff8e5;color:#5e3616;font-size:calc(13px * var(--font-scale,1))}
+.mapLayerChoice::after{border:0}
+.mapLayerSelected{border-color:#35692a;background:#d4ebba;color:#24451c}
+.sdvNight .mapLayerChoice{background:#4d3826;color:#faecd0;border-color:#a36a35}
+.sdvNight .mapLayerSelected{background:#29472c;color:#dff5d4;border-color:#599c4a}
+
+.mapLayerPrivacy{display:block;text-align:center;font-size:calc(11px * var(--font-scale,1));line-height:1.45;color:#5e4c3c}
+.sdvNight .mapLayerPrivacy{color:#e7dfcb}

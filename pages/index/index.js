@@ -104,9 +104,16 @@ Page({
   },
   scanInvite(){if(this.data.loading||this.scanning)return;if(!this.ensureConsent('scan'))return;tapHaptic();if(this.devPreview){this.setData({error:'演示模式不使用相机，请在真实首页扫码'});return;}this.scanning=true;wx.scanCode({scanType:['qrCode'],success:r=>{if(this.unloaded)return;try{this.setData({code:invitation.readInvite(r),clipCode:'',inviteHint:'已填邀请码，点下方加入',error:''});}catch(e){this.setData({error:e.message});}},fail:e=>{if(!this.unloaded&&!/cancel/.test(e.errMsg||''))this.setData({error:'扫码未完成，请检查相机权限'});},complete:()=>{this.scanning=false;}});},
   startEditName(){tapHaptic();this.setData({editingName:true});},
-  finishEditName(){const clean=(this.data.nickname||'').trim();if(clean){this.setData({nickname:clean,editingName:false});if(!this.devPreview&&typeof wx!=='undefined'&&'setStorageSync' in wx){try{wx.setStorageSync('nickname',clean);}catch{}}}},
+  finishEditName(){
+    const clean=(this.data.nickname||'').trim();
+    this.setData({nickname:clean,editingName:false});
+    if(clean&&!this.devPreview&&typeof wx!=='undefined'&&'setStorageSync' in wx){
+      try{wx.setStorageSync('nickname',clean);}catch{}
+    }
+  },
   clearCode(){tapHaptic();this.setData({code:'',inviteHint:'',error:''});},
-  nameInput(e) { this.setData({ nickname:e.detail.value }); }, codeInput(e) { const code=e.detail.value.toUpperCase();this.setData({ code, clipCode:code?'':this.data.clipCode }); },
+  nameInput(e) { this.setData({ nickname:e.detail.value, editingName:true }); },
+  codeInput(e) { const code=e.detail.value.toUpperCase();this.setData({ code, clipCode:code?'':this.data.clipCode }); },
   async prepare() { if(this.devPreview)return this.data.nickname.trim() || '演示成员';let nickname=this.data.nickname.trim(); if (!nickname){nickname=FUN_NAMES[Math.floor(Math.random()*FUN_NAMES.length)]||FUN_NAMES[0];this.setData({nickname,editingName:false});} wx.setStorageSync('nickname',nickname); await api.session(); return nickname; },
   async create() {
     if(!this.ensureConsent('create'))return;

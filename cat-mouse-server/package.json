@@ -1,6 +1,6 @@
 {
   "name": "cat-mouse-server",
-  "version": "0.2.0",
+  "version": "0.7.0",
   "description": "猫鼠行动小程序后端服务器",
   "main": "v2/server.js",
   "scripts": {
@@ -15,10 +15,12 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.16",
+    "@mapbox/vector-tile": "2.0.5",
     "express": "^4.22.3",
+    "pbf": "4.0.2",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
-    "ws": "^8.22.0"
+    "ws": "^8.23.1"
   },
   "author": "",
   "license": "MIT",

@@ -102,27 +102,17 @@
 
 .settingsBanner,.settingsError{margin:0}
 .sdvNight .supplySettings .settingsNote{color:#e2d3b8}
-.supplySurveyMap{width:100%;height:160px}
 .settingsCard{padding:8px 10px;gap:7px}
 .supplySettings{gap:9px}
-.supplySwitchRow,.siteDisclosure,.siteRow,.spectateRow{display:flex;align-items:center;gap:10px}
+.supplySwitchRow,.spectateRow{display:flex;align-items:center;gap:10px}
 .supplyEmblem{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none;background:#d4ebba;border:2px solid #2c6122;box-shadow:inset 0 2px 0 #ecf7df,0 2px 0 #9bc97b}
 .supplySwitchLabel{flex:1;min-width:0}
 .supplyTitle,.supplyState{display:block;line-height:1.4}
-.supplyState{display:flex;flex-wrap:wrap;column-gap:.4em}
-.supplyModeLabel{white-space:nowrap}
-.supplyModeLabel::before{content:"·";margin-right:.4em}
-.fontLarge .supplyModeLabel::before{content:none}
 .supplyTitle{font-size:calc(18px * var(--font-scale,1));font-weight:700}
 .supplyState,.supplyFeedback{color:#295e4e;font-size:calc(13px * var(--font-scale,1))}
 .supplyToggleBtn{flex:none;min-height:36px!important;min-width:74px;padding:4px 10px;gap:4px}
-.siteDisclosure{box-sizing:border-box;width:100%!important;min-height:42px;text-align:left;margin:2px 0 0;padding:6px 10px;color:#3b1d0b;background:#fff3d6;border:2px solid #b58447;border-radius:0;box-shadow:inset 0 2px 0 #fff9e8,0 2px 0 #e2be7b;font:inherit}
-.siteDisclosure::after{border:0}
-.siteDisclosure text{flex:1;min-width:0;font-size:calc(14px * var(--font-scale,1));line-height:1.4}
-.sitePanel,.settingsErrorBox{display:flex;flex-direction:column;gap:6px}
-.siteRow{justify-content:space-between}
+.settingsErrorBox{display:flex;flex-direction:column;gap:6px}
 .supplySettings button.sdvBtn{margin:0;min-height:36px;white-space:normal}
-.siteAdd{width:100%}
 .stepperBlock{padding:8px 10px;background:#fff3d6;border:2px solid #b58447;border-radius:0;box-shadow:inset 0 2px 0 #fff9e8;display:flex;flex-direction:column;gap:6px}
 .stepperRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .stepperMeta{flex:1;min-width:0}
@@ -145,17 +135,141 @@
 .settingsScreen.sdvNight.sdvDeepNight .stepperTitle,.settingsScreen.sdvNight.sdvDeepNight .stepperValue{color:#cfc3af}
 .settingsScreen.sdvNight.sdvDeepNight .stepperSub{color:#8f8474}
 .sdvNight .supplyEmblem{background:#283e3b;border-color:#678982;box-shadow:none}
-.sdvNight .siteDisclosure{background:#4d3826;border-color:#a36a35;box-shadow:none;color:#faecd0}
 .sdvNight .supplyState,.sdvNight .supplyFeedback{color:#b2d9c6}
 .settingsScreen.sdvNight .supplyTitle,.settingsScreen.sdvNight .sdvIconTitle{color:#ece0cb}
-.settingsScreen.sdvNight .settingsCopy,.settingsScreen.sdvNight .siteDisclosure{color:#d5c8b2}
+.settingsScreen.sdvNight .settingsCopy{color:#d5c8b2}
 .settingsScreen.sdvNight .settingsNote{color:#bcb09a}
 .settingsScreen.sdvNight.sdvDeepNight .settingsSwitch{background:#1b2c1a;border-color:#446e42;box-shadow:none}
 .settingsScreen.sdvNight.sdvDeepNight .switchMain{color:#9be889}
 .settingsScreen.sdvNight.sdvDeepNight .switchSub{color:#8f8474}
 .settingsScreen.sdvNight.sdvDeepNight .supplyEmblem{background:#192826;border-color:#476963;box-shadow:none}
-.settingsScreen.sdvNight.sdvDeepNight .siteDisclosure{background:#1d1814;border-color:#4a392a;box-shadow:none;color:#cfc3af}
 .settingsScreen.sdvNight.sdvDeepNight .supplyTitle,.settingsScreen.sdvNight.sdvDeepNight .sdvIconTitle{color:#cfc3af}
-.settingsScreen.sdvNight.sdvDeepNight .settingsCopy,.settingsScreen.sdvNight.sdvDeepNight .siteDisclosure{color:#b0a491}
+.settingsScreen.sdvNight.sdvDeepNight .settingsCopy{color:#b0a491}
 .settingsScreen.sdvNight.sdvDeepNight .settingsNote{color:#8f8474}
 .settingsScreen.sdvNight.sdvDeepNight .supplyState,.settingsScreen.sdvNight.sdvDeepNight .supplyFeedback{color:#84b89f}
+
+/* 主卡片承载分组；内层只用轻底色区分设置项。 */
+.settingsCard .stepperBlock{background:#fff9e9;border:0;border-left:3px solid #d2b47c;box-shadow:none}
+.supplyGuide{padding:5px 6px 7px;background:linear-gradient(180deg,#f9e2b4 0%,#f3d8a5 100%);border-left:3px solid #c5a36b}
+.supplyGuideArt{display:block;width:100%;height:58px}
+.supplyGuideLabels{display:flex;align-items:flex-start;text-align:center;gap:4px;color:#40583b;font-size:calc(11px * var(--font-scale,1));line-height:1.35}
+.supplyGuideLabels text{flex:1;min-width:0}
+.sdvNight .supplyGuide{background:linear-gradient(180deg,#493725 0%,#3d2e21 100%);border-color:#98784e}
+.sdvNight .supplyGuideLabels{color:#d7e7ce}
+.sdvNight .settingsCard .stepperBlock{background:#4d3826;border-color:#a36a35}
+.settingsScreen.sdvNight.sdvDeepNight .settingsCard .stepperBlock{background:#1d1814;border-color:#6b533a}
+.settingsScreen.sdvNight.sdvDeepNight .supplyGuide{background:linear-gradient(180deg,#2a2018 0%,#211a15 100%);border-color:#6b533a}
+
+/* 增大轻触区域，窄屏时让数值控制换行。 */
+.supplyToggleBtn,.supplySettings button.sdvBtn{min-height:44px!important}
+.stepSquareBtn{width:44px!important;min-width:44px;min-height:44px!important;height:44px}
+.quickPresetBtn,.shareModeBtn{min-height:44px!important}
+@media (max-width:360px){.stepperRow{flex-wrap:wrap}.stepperCtrl{margin-left:auto}}
+.fontLarge .stepperRow{flex-wrap:wrap}
+.fontLarge .stepperCtrl{margin-left:auto}
+
+.quickPresetRow{flex-wrap:nowrap;gap:4px}
+.quickPresetBtn{flex:1 1 0;min-width:0;padding:2px 2px!important;white-space:nowrap}
+.fontLarge .quickPresetRow{flex-wrap:wrap}
+.fontLarge .quickPresetBtn{flex:1 1 25%;white-space:normal}
+
+/* 统一设置面板：木框承载整页，内容区用羊皮纸和装饰分隔。 */
+.settingsCenter{gap:0;padding:4px 0 8px}
+.settingsPanel{position:relative;display:flex;flex-direction:column;gap:0;padding:8px 9px 14px;overflow:visible}
+.settingsPanel .settingsCard{padding:8px 4px;gap:8px;background:transparent;border:0;box-shadow:none}
+.settingsPanel .supplySettings{gap:8px;padding-top:12px}
+.settingsCorner{position:absolute;width:48px;height:48px;z-index:1;pointer-events:none}
+.settingsCornerTop{left:-13px;top:-17px}
+.settingsCornerBottom{right:-13px;bottom:-15px;transform:rotate(180deg)}
+.settingsDivider{display:flex;align-items:center;gap:0;width:100%;height:15px;margin:4px 0 7px}
+.dividerLine{height:1px;flex:1;background:#c59c60}
+.dividerArt{display:block;flex:none;width:86px;height:15px}
+.settingsPanel .settingsCardHead{gap:8px;min-height:30px}
+.settingsPanel .settingsCardHead .sdvIconTitle{font-size:calc(17px * var(--font-scale,1));font-weight:700;line-height:1.25}
+.settingsPanel .supplySwitchRow{gap:9px}
+.settingsPanel .supplyEmblem{width:42px;height:42px;background:#d9eabc;border-color:#608345;box-shadow:inset 0 2px 0 #f3f8d6,0 2px 0 #bba169}
+.settingsPanel .supplyTitle{font-size:calc(19px * var(--font-scale,1));line-height:1.2}
+.settingsPanel .supplyState{margin-top:3px;font-size:calc(12px * var(--font-scale,1));line-height:1.3}
+.settingsPanel .supplyToggleBtn{min-width:76px;min-height:44px!important}
+.settingsPanel .supplyGuide{padding:0;background:transparent;border:0;box-shadow:none}
+.settingsPanel .supplyGuideArt{display:block;width:100%;height:auto;image-rendering:pixelated}
+.settingsPanel .supplyGuideLabels{display:flex;align-items:stretch;gap:3px;margin:2px 0 0;color:#633f20;font-size:calc(10px * var(--font-scale,1));line-height:1.3}
+.settingsPanel .supplyGuideLabels>view{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 2px;background:#f2d5a3;border:1px solid #e1bd81;box-sizing:border-box;text-align:center}
+.settingsPanel .guideNum{flex:none;display:flex;align-items:center;justify-content:center;width:17px;height:17px;background:#9d6a36;color:#fff4d9;font-size:10px;font-weight:700}
+.settingsPanel .settingsNote{margin-top:1px}
+.settingsPanel .stepperBlock{padding:8px 9px;background:#f7deb0;border:1px solid #e4c38b;box-shadow:none;gap:7px}
+.settingsPanel .stepperBlock+.stepperBlock{margin-top:-8px;border-top:1px solid #dcbc87}
+.settingsPanel .stepperTitle{font-size:calc(15px * var(--font-scale,1));line-height:1.25}
+.settingsPanel .stepperSub{font-size:calc(11px * var(--font-scale,1));line-height:1.35}
+.settingsPanel .stepperCtrl{gap:4px}
+.settingsPanel .stepSquareBtn{width:44px!important;min-width:44px;height:44px;min-height:44px!important}
+.settingsPanel .stepperValueBox{height:38px;min-width:64px;background:#fff2d7;border-color:#976237;box-shadow:inset 0 2px 0 #fff9e8}
+.settingsPanel .stepperValue{font-size:calc(15px * var(--font-scale,1))}
+.settingsPanel .quickPresetRow{gap:4px;padding-top:2px}
+.settingsPanel .quickPresetBtn{min-height:44px!important}
+.settingsPanel .shareModeGrid{gap:6px;padding-top:4px}
+.settingsPanel .shareModeBtn{min-height:44px!important}
+.settingsPanel .settingRuleRow{padding:4px 2px}
+.settingsPanel .spectateRow{align-items:center}
+.settingsPanel .settingsBanner,.settingsPanel .settingsErrorBox{margin:8px 4px}
+.settingsScreen .sdvStickyBar{padding-left:18px;padding-right:18px}
+.sdvNight .settingsPanel .supplyGuide{background:transparent}
+.sdvNight .settingsPanel .stepperBlock{background:#4a3425;border-color:#795538;box-shadow:none}
+.sdvNight .settingsPanel .stepperValueBox{background:#38271b;border-color:#9a6c44;box-shadow:none}
+.sdvNight .settingsPanel .supplyGuideLabels{color:#f0e2c8}
+.sdvNight .settingsPanel .supplyGuideLabels>view{background:#523b29;border-color:#7e5b3a}
+.sdvNight .settingsPanel .guideNum{background:#a97b48;color:#fff1d6}
+.sdvNight .settingsPanel .supplyGuideArt,.sdvNight .settingsPanel .settingsCorner,.sdvNight .settingsPanel .settingsDivider{filter:brightness(.75) saturate(.8)}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .stepperBlock{background:#271e18;border-color:#514032}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .stepperValueBox{background:#17110d;border-color:#6a5039}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .supplyGuideLabels{color:#cfc3af}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .supplyGuideLabels>view{background:#2c2119;border-color:#574332}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .guideNum{background:#6a4b30;color:#e8dbc4}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .supplyGuideArt,.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .settingsCorner,.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .settingsDivider{filter:brightness(.56) saturate(.72)}
+@media (max-width:360px){.settingsPanel{padding-left:5px;padding-right:5px}.settingsPanel .supplyGuideLabels{font-size:calc(9px * var(--font-scale,1))}.settingsPanel .guideNum{width:15px;height:15px;font-size:9px}.settingsPanel .stepperRow{flex-wrap:wrap}}
+.fontLarge .settingsPanel .supplyGuideLabels{flex-wrap:wrap;font-size:calc(10px * var(--font-scale,1))}
+.fontLarge .settingsPanel .supplyGuideLabels>view{flex:1 1 28%}
+.fontLarge .settingsPanel .stepperRow{flex-wrap:wrap}
+
+.settingsPanel .settingRuleRow{align-items:flex-start}
+.settingsRuleDetails{display:flex;flex:1;min-width:0;flex-wrap:wrap;column-gap:10px;row-gap:1px}
+.settingsRuleDetails .ruleDetail{white-space:nowrap;overflow-wrap:normal;font-size:calc(12px * var(--font-scale,1));line-height:1.45}
+/* 夜间仍保留营火暖色，但说明文字与场景须可辨认。 */
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .supplyGuideArt{filter:brightness(.88) saturate(.82)}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .stepperSub,
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .settingsNote,
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .settingsCopy{color:#d4c4ae}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .supplyGuideLabels{color:#eadbc4}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .supplyGuideLabels>view{background:#392a20;border-color:#79604b}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .guideNum{background:#8a6543;color:#fff1db}
+
+.stepperIconMeta{display:flex;align-items:center;gap:7px}
+.stepperMetaCopy{flex:1;min-width:0}
+.settingsMetaIcon{display:block;width:24px;height:24px;flex:none;image-rendering:pixelated}
+.settingsHeadingIcon{display:block;width:21px;height:21px;flex:none;image-rendering:pixelated}
+.settingsScreen.sdvNight.sdvDeepNight .settingsMetaIcon,.settingsScreen.sdvNight.sdvDeepNight .settingsHeadingIcon{filter:brightness(.85) saturate(.82)}
+
+/* 窄屏和大字号时先保证完整文字，再将操作控件排到下一行。 */
+.fontLarge .settingsPanel .stepperRow,.narrowCanvas .settingsPanel .stepperRow{flex-direction:column;align-items:stretch}
+.fontLarge .settingsPanel .stepperRow .stepperMeta,.narrowCanvas .settingsPanel .stepperRow .stepperMeta{flex:none;width:100%}
+.fontLarge .settingsPanel .stepperRow .stepperCtrl,.narrowCanvas .settingsPanel .stepperRow .stepperCtrl{align-self:flex-start;margin-left:0}
+.fontLarge .settingsPanel .supplySwitchRow,.narrowCanvas .settingsPanel .supplySwitchRow{flex-wrap:wrap}
+.fontLarge .settingsPanel .supplySwitchLabel,.narrowCanvas .settingsPanel .supplySwitchLabel{flex:1 1 calc(100% - 58px)}
+.fontLarge .settingsPanel .supplySwitchRow>.supplyToggleBtn,.narrowCanvas .settingsPanel .supplySwitchRow>.supplyToggleBtn{margin-left:51px!important}
+.fontLarge .settingsPanel .spectateRow,.narrowCanvas .settingsPanel .spectateRow{flex-wrap:wrap}
+.fontLarge .settingsPanel .spectateRow>.stepperMeta,.narrowCanvas .settingsPanel .spectateRow>.stepperMeta{flex:1 1 100%}
+.fontLarge .settingsPanel .spectateRow>.supplyToggleBtn,.narrowCanvas .settingsPanel .spectateRow>.supplyToggleBtn{align-self:flex-start}
+
+.stepperSubSplit{display:flex;flex-wrap:wrap;column-gap:5px;row-gap:0}
+.stepperSubSplit text{white-space:nowrap}
+/* 透明场景在夜间也直接融入木框底色。 */
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .supplyGuide{background:transparent;border:0}
+
+/* 流程说明使用轻量编号，和插画共用暖纸底。 */
+.settingsScreen .settingsPanel .supplyGuideLabels{gap:5px;margin-top:4px}
+.settingsScreen .settingsPanel .supplyGuideLabels>view{align-items:center;gap:4px;padding:2px 0;background:transparent;border:0}
+.settingsScreen .settingsPanel .guideNum{width:17px;height:17px;border-radius:50%;background:#a8733e;color:#fff7df;font-size:10px;line-height:17px}
+.settingsScreen .settingsPanel .guideCopy{flex:0 1 auto;min-width:0;line-height:1.3}
+.settingsScreen.sdvNight .settingsPanel .supplyGuideLabels>view,.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .supplyGuideLabels>view{background:transparent;border:0}
+.settingsScreen.sdvNight .settingsPanel .guideNum{background:#a87847;color:#fff4dd}
+.settingsScreen.sdvNight.sdvDeepNight .settingsPanel .guideNum{background:#956e47;color:#fff3de}

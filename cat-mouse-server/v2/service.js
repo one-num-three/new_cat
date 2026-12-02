@@ -5,6 +5,8 @@ const venueImages=require('../shared/venue-images.js').concat([require('../share
 const venueGeometry=require('../shared/venue-boundary');
 const visibility=require('./visibility'),tracks=require('./tracks');
 const supply=require('./supply-zones');
+const {roadSites}=require('./supply-roads');
+const {createBasemap}=require('./organizer/basemap');
 const activity = require('./organizer/activity');
 const { preset, targetFor, distance, nextRoundRules, visionFor } = require('./rules');
 const { hash, isUuid } = require('./store');
@@ -21,6 +23,7 @@ class Service {
   constructor(store, options = {}) { this.store = store; this.positions = new Map(); this.outside = new Map(); this.lastSeen = new Map(); this.localTest = !!options.localTest; this.now = options.now || Date.now;
     this.operators = new Set(options.operatorIds || []);
     this.passwordOperatorId = options.passwordOperatorId;
+    this.getMapTile = options.getMapTile || createBasemap();
     this.updates = new EventEmitter();
     this.qualityReports=new Map();
     this.updates.setMaxListeners(0);
@@ -137,6 +140,7 @@ class Service {
     }
     const result = {
       matchId:m.id, outcome:m.outcome, reason:m.reason, startedAt:m.startedAt, endedAt:m.endedAt,
+      activityName:room.state.activityName||null,roomCode:room.code,
       captured:m.captured, target:m.target, score:activity.score(m), rule:activity.rule(m),
       rulesVersion:m.rulesVersion || room.state.rules.version, joinPolicy:m.joinPolicy || null,
       targetMouseCount:m.targetMouseCount || null, initialTeams:m.initialTeams || null, venue:m.venue || room.state.venue,
@@ -392,6 +396,18 @@ class Service {
   });}
   exportTracks(matchId,actor,scope='self'){return tracks.read(this.store,matchId,actor,scope,this.now());}
   async setSupply(id,actor,input) {
+    // Network reads happen before taking the room's write lock. Only a current,
+    // authorized enable command may initiate them. Recheck version and receipt
+    // in the transaction so a concurrent venue change cannot adopt these sites.
+    let generated, roadError;
+    if(input?.action==='enable' && validUuid(input.commandId) && Number.isSafeInteger(input.expectedVersion) &&
+       Object.keys(input).every(k=>['action','expectedVersion','commandId'].includes(k))){
+      const current=await this.store.room(id), s=current?.state;
+      if(current && current.owner_id===actor && s.version===input.expectedVersion && (!s.match||terminal(s.match)) && !s.supplyConfig?.sites?.length){
+        try{generated=await roadSites(s.venue,this.getMapTile);}
+        catch(e){roadError=e;}
+      }
+    }
     return this.mutate(id,actor,async(room,db)=>{
       if(room.owner_id!==actor)fail('FORBIDDEN');
       const actions=['enable','disable','addHere','remove'];
@@ -408,6 +424,11 @@ class Service {
       if(s.match&&!terminal(s.match))fail('IN_PROGRESS');
       if(s.version!==input.expectedVersion)fail('VERSION_CONFLICT');
       const config=s.supplyConfig||{enabled:false,sites:[]};
+      if(input.action==='enable'&&!config.sites.length){
+        if(roadError)throw roadError;
+        if(!generated?.length)fail('SUPPLY_NO_WALKABLE_ROAD');
+        config.sites=generated;
+      }
       supply.edit(config,input,s.venue,this.fresh(actor,room.id,s.venueRevision||0),this.now());
       s.supplyConfig=config;s.version++;s.members.forEach(p=>{p.ready=false;});
       const result={version:s.version};
@@ -553,7 +574,7 @@ class Service {
     }
     return base;
   }
-  fresh(id,roomId,revision) { const key=positionKey(roomId,id),p=this.positions.get(key),o=this.outside.get(key);return p&&(revision===undefined||(p.venueRevision||0)===revision)&&(!o||(o.venueRevision||0)!==(p.venueRevision||0))&&this.now()-p.receivedAt<=5000?p:null; }
+  fresh(id,roomId,revision) { const key=positionKey(roomId,id),p=this.positions.get(key),o=this.outside.get(key),now=this.now();return p&&(revision===undefined||(p.venueRevision||0)===revision)&&(!o||(o.venueRevision||0)!==(p.venueRevision||0))&&now-p.receivedAt<=5000&&now-p.sampledAt<=5000?p:null; }
   async ready(id, actor, ready) { return this.mutate(id, actor, room => { if (room.state.match && !terminal(room.state.match)) fail('IN_PROGRESS'); if (ready && !this.fresh(actor,room.id,room.state.venueRevision||0)) fail('LOCATION_REQUIRED'); room.state.members.find(p => p.id === actor).ready = !!ready; room.state.version++; return this.view(room, actor); }); }
   async location(id, actor, input, simulationExpected) {
     let committed;
@@ -584,7 +605,7 @@ class Service {
         if(old && sampledAt>=old.sampledAt)committed=()=>{delete old.supplyStay;old.supplyInvalidAt=Math.max(old.supplyInvalidAt||0,sampledAt);};
         return {accepted:false,warning:'INVALID_LOCATION',tracking:tracking()};
       }
-      if (![lat, lng, accuracy, sampledAt, sampleSeq].every(Number.isFinite) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || accuracy < 0 || accuracy > 50 || !Number.isInteger(sampleSeq) || coordinateSystem !== 'gcj02' || sampledAt > this.now() + 2000 || this.now() - sampledAt > 10000) fail('INVALID_LOCATION');
+      if (![lat, lng, accuracy, sampledAt, sampleSeq].every(Number.isFinite) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || accuracy < 0 || accuracy > 50 || !Number.isSafeInteger(sampleSeq) || sampleSeq < 0 || coordinateSystem !== 'gcj02' || sampledAt > this.now() + 2000 || this.now() - sampledAt > 5000) fail('INVALID_LOCATION');
       const key=positionKey(room.id,actor),revision=room.state.venueRevision||0,rawPrev=this.positions.get(key),prev=(rawPrev?.venueRevision||0)===revision?rawPrev:null,rawOutside=this.outside.get(key),lastOutside=(rawOutside?.venueRevision||0)===revision?rawOutside:null;if(lastOutside&&sampledAt<=lastOutside.sampledAt)fail('STALE_LOCATION'); if (prev && (sampledAt < prev.sampledAt || sampleSeq <= prev.sampleSeq && this.now()-prev.receivedAt<=5000)) fail('STALE_LOCATION');
       if (prev) {
         const dtSec = Math.max(0, Math.min(this.now() - prev.receivedAt, sampledAt - prev.sampledAt)) / 1000;

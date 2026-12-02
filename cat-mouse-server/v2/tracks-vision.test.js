@@ -1,6 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm');
 const {Store}=require('./store'),{Service}=require('./service'),tracks=require('./tracks');
-const root=path.resolve(__dirname,'../..'),plain=x=>JSON.parse(JSON.stringify(x)),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const {fixtureOrRuntimePath}=require('./historical-fixtures.cjs');
+const root=path.resolve(__dirname,'../..'),plain=x=>JSON.parse(JSON.stringify(x)),read=f=>fs.readFileSync(fixtureOrRuntimePath(f),'utf8');
 const origin={lat:32.0719,lng:118.7933},point=x=>({lat:origin.lat,lng:origin.lng+x/(111320*Math.cos(origin.lat*Math.PI/180))});
 async function fixture(){
  const temp=fs.realpathSync(os.tmpdir()),dir=fs.mkdtempSync(path.join(temp,'catmouse-tracks-'));const store=new Store({dataDir:dir});await store.init();let now=Date.now(),seq=0;
@@ -17,7 +18,7 @@ async function chase(h,legacyShare){
  if(legacyShare!==undefined){
   const {RULES}=require('./rules');
   room.state.rules={...room.state.baseRules,hidingMs:RULES.hidingMs};
-  delete m.rulesVersion;
+  delete m.rulesVersion; delete m.vision;
   m.endsAt=h.now()+RULES.hidingMs;
   room.state.settings=m.settings={mouseTeamVision:legacyShare};
   await h.store.save(h.store.db,room);
@@ -35,7 +36,7 @@ test('settings are host-only, typed, versioned and atomic, retrying once does no
   await assert.rejects(s.setSettings(id,ids[1],body),/FORBIDDEN/);await assert.rejects(s.setSettings(id,host,{...body,owner:true}),/INVALID_CONFIG/);await assert.rejects(s.setSettings(id,host,{...body,mouseTeamVision:'true'}),/INVALID_CONFIG/);
   await assert.rejects(s.setSettings(id,host,{...body,mouseTeamVision:true}),/VISION_POLICY_FIXED/);
   const save=store.save;store.save=()=>{throw Error('WRITE_FAIL');};await assert.rejects(s.setSettings(id,host,body),/WRITE_FAIL/);store.save=save;assert.equal((await s.read(id,host)).settings.mouseTeamVision,false);assert.ok((await s.read(id,host)).roster.every(p=>p.ready));
-  const changed=await s.setSettings(id,host,body);assert.equal(changed.settings.mouseTeamVision,false);assert.ok((await s.read(id,host)).roster.every(p=>!p.ready));await s.ready(id,ids[1],true);assert.deepEqual(await s.setSettings(id,host,body),changed);assert.equal((await s.read(id,ids[1])).roster.find(p=>p.id===ids[1]).ready,true);
+  const changed=await s.setSettings(id,host,body);assert.equal(changed.settings.mouseTeamVision,false);assert.ok((await s.read(id,host)).roster.every(p=>p.ready));await s.ready(id,ids[1],true);assert.deepEqual(await s.setSettings(id,host,body),changed);assert.equal((await s.read(id,ids[1])).roster.find(p=>p.id===ids[1]).ready,true);
   await assert.rejects(s.setSettings(id,host,{...body,mouseTeamVision:true}),/COMMAND_CONFLICT/);
   const version=(await s.read(id,host)).version,out=await Promise.allSettled([1,2].map(()=>s.setSettings(id,host,{commandId:crypto.randomUUID(),expectedVersion:version,mouseTeamVision:false})));assert.equal(out.filter(x=>x.status==='fulfilled').length,1);assert.match(out.find(x=>x.status==='rejected').reason.message,/VERSION_CONFLICT/);
   await h.prepare();const started=await s.start(id,host);await assert.rejects(s.setSettings(id,host,{commandId:crypto.randomUUID(),expectedVersion:started.version,mouseTeamVision:true}),/IN_PROGRESS/);
@@ -45,10 +46,10 @@ test('settings are host-only, typed, versioned and atomic, retrying once does no
 test('legacy shared mouse vision unions fresh active observers, disappears on capture/expiry/pause, and never upgrades cat intel',async()=>{
  const h=await fixture();try{const {service:s,id}=h,{cat,mice}=await chase(h,true),far=mice[1],near=mice[0];
   const a=await s.read(id,far);assert.equal(a.nearbyCat,false);assert.equal(a.match.settings.mouseTeamVision,true);assert.equal(a.visiblePositions.filter(p=>p.relation==='enemy').length,1);assert.equal(a.visiblePositions.find(p=>p.relation==='enemy').id,cat);assert.equal(a.visiblePositions.find(p=>p.relation==='enemy').lat,point(40).lat);assert.equal((await s.read(id,near)).nearbyCat,true);
-  const catView=await s.read(id,cat);assert.equal(catView.visiblePositions.some(p=>mice.includes(p.id)),false);assert.equal(catView.intel.length,3);assert.equal(JSON.stringify(catView.intel).includes('accuracy'),false);
+  const catView=await s.read(id,cat);assert.equal(catView.visiblePositions.some(p=>mice.includes(p.id)),false);assert.deepEqual(catView.intel,[]);
   h.advance(5001);await h.loc(cat,40);await h.loc(far,300);await h.loc(mice[2],400);assert.equal((await s.read(id,far)).visiblePositions.some(p=>p.relation==='enemy'),false,'expired observer cannot reveal cats');
   await h.loc(near,0);assert.equal((await s.read(id,far)).visiblePositions.filter(p=>p.relation==='enemy').length,1);
-  const token=await s.token(id,near);await s.capture(id,cat,{commandId:crypto.randomUUID(),matchId:token.matchId,token:token.token});assert.deepEqual((await s.read(id,near)).visiblePositions,[]);assert.equal((await s.read(id,far)).visiblePositions.some(p=>p.relation==='enemy'),false,'captured mouse cannot remain an observer');
+  const token=await s.token(id,near);await s.capture(id,cat,{commandId:crypto.randomUUID(),matchId:token.matchId,token:token.token});assert.deepEqual((await s.read(id,near)).visiblePositions.map(p=>p.id),[near]);assert.equal((await s.read(id,far)).visiblePositions.some(p=>p.relation==='enemy'),false,'captured mouse cannot remain an observer');
   await s.pause(id,h.host,'host');for(const p of [cat,far])assert.deepEqual((await s.read(id,p)).visiblePositions,[]);
   const recovered=new Service(h.store,{localTest:true,now:h.now});await recovered.recover();assert.deepEqual((await recovered.read(id,far)).visiblePositions,[]);
  }finally{await h.close();}
@@ -96,13 +97,13 @@ test('late mouse contributes to team vision only after locating; finished settin
 test('authorized cat and mouse points use their own art and disappear after disconnect or newer snapshots',()=>{
  let def;const loc={start:()=>false,stop(){},syncMatch(){}};vm.runInNewContext(read('pages/map/map.js'),{Page:p=>def=p,require:n=>n.endsWith('/v2')?{config:{}}:n.includes('location-v2')?loc:require(path.resolve(root,'pages/map',n)),wx:{getStorageSync:()=> 'me'},Date,Math,Number,setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){}});
  const p={...def,data:plain(def.data),active:true,selectComponent:()=>null,setData(v,cb){Object.assign(this.data,plain(v));cb?.();}};
- const snapshot={viewerId:'me',roomId:'room',version:4,serverTime:100,owner:false,venue:{...origin,radiusM:200},rules:{mice:3},roster:[{id:'me',role:'mouse'},{id:'cat',role:'cat'}],visiblePositions:[{id:'me',...origin},{id:'cat',...point(40),relation:'enemy',visibility:'team'}],intel:[],match:{id:'match',myRole:'mouse',myStatus:'active',phase:'CHASING',remainingMs:30000,captured:0,target:2,settings:{mouseTeamVision:true}}};p.apply(snapshot);assert.equal(p.data.geoData.points[1].tone,'enemy');assert.match(p.data.markers.find(m=>m.iconPath.includes('cat-seen')).iconPath,/cat-seen(?:-flash)?-shared/);assert.equal(p.data.sharedEnemyCount,1);p.setOffline('offline');assert.deepEqual(p.data.geoData.points,[]);assert.equal(p.data.sharedEnemyCount,0);p.apply({...snapshot,version:5,serverTime:101,visiblePositions:[{id:'me',...origin}]});p.apply(snapshot);assert.equal(p.data.geoData.points.some(p=>p.tone==='enemy'),false);
+ const snapshot={viewerId:'me',roomId:'room',version:4,serverTime:100,owner:false,venue:{...origin,radiusM:200},rules:{mice:3},roster:[{id:'me',role:'mouse'},{id:'cat',role:'cat'}],visiblePositions:[{id:'me',...origin},{id:'cat',...point(40),relation:'enemy',visibility:'team'}],intel:[],match:{id:'match',myRole:'mouse',myStatus:'active',phase:'CHASING',remainingMs:30000,captured:0,target:2,settings:{mouseTeamVision:true}}};p.apply(snapshot);assert.equal(p.data.geoData.points[1].tone,'enemy');assert.match(require('../../utils/board-pieces').sprite(p.data.geoData.points[1].piece),/cat-seen-shared/);assert.ok(p.nativePieces.groups.some(g=>g.keys.includes('p/cat')));assert.equal(p.data.sharedEnemyCount,1);p.setOffline('offline');assert.deepEqual(p.data.geoData.points,[]);assert.equal(p.data.sharedEnemyCount,0);p.apply({...snapshot,version:5,serverTime:101,visiblePositions:[{id:'me',...origin}]});p.apply(snapshot);assert.equal(p.data.geoData.points.some(p=>p.tone==='enemy'),false);
  const near={id:'mouse',role:'mouse',relation:'enemy',visibility:'team',...point(60)},clue={cellLat:point(360).lat,cellLng:point(360).lng,radiusM:80};
  p.apply({...snapshot,version:6,serverTime:102,roster:[{id:'me',role:'cat'},{id:'mouse',role:'mouse'}],visiblePositions:[{id:'me',...origin},near],intel:[clue],match:{...snapshot.match,id:'new',myRole:'cat',vision:{version:'range-team-v1',teamShare:true},hidingMs:60000}});
  assert.equal(p.data.geoData.points[1].tone,'enemyMouse');assert.equal(p.data.geoData.points[1].piece.shared,true);
- assert.equal(p.data.sharedEnemyCount,1);assert.match(p.data.markers.find(m=>m.iconPath.includes('mouse-seen')).iconPath,/mouse-seen(?:-flash)?-shared/);
+ assert.equal(p.data.sharedEnemyCount,1);assert.match(require('../../utils/board-pieces').sprite(p.data.geoData.points[1].piece),/mouse-seen-shared/);assert.ok(p.nativePieces.groups.some(g=>g.keys.includes('p/mouse')));
  assert.deepEqual(p.data.geoData.regions,[{lat:clue.cellLat,lng:clue.cellLng,radiusM:80}]);
- assert.equal(p.data.markers.filter(m=>m.id<9001).length,2,'coincident self and flag share a point and intel creates no pin');
+ assert.ok(p.nativePieces.groups.some(g=>g.keys.includes('p/mouse')),'grouped opponent remains selectable');assert.equal(p.data.geoData.regions.length,1,'intel remains a region');
 });
 
 function settingsPage(api,wx={}){let def;vm.runInNewContext(read('room-tools/pages/settings/settings.js'),{Page:p=>def=p,require:n=>n.endsWith('/v2')?api:require(path.resolve(root,'room-tools/pages/settings',n)),wx,Math,Number,JSON,Promise,Error});const p={...def,data:plain(def.data),active:true,serial:1,setData(v){Object.assign(this.data,plain(v));}};p.data.roomId='room';return p;}
@@ -121,7 +122,7 @@ test('track UI clears stale views, blocks exports across identities, writes real
 });
 
 test('poster uses unchanged irregular alpha artwork and the selected map without stretching or canned routes',()=>{
- const poster=require('../../room-tools/utils/track-poster'),catalog=require('../../utils/venue-catalog'),source=fs.readFileSync(path.join(root,'design/2026-10-21/trajectory-share-irregular-v4/overlay-source.png')),runtime=fs.readFileSync(path.join(root,'room-tools/assets/track-share-frame.png'));
+ const poster=require('../../room-tools/utils/track-poster'),catalog=require('../../utils/venue-catalog'),source=fs.readFileSync(fixtureOrRuntimePath('design/2026-10-21/trajectory-share-irregular-v4/overlay-source.png')),runtime=fs.readFileSync(path.join(root,'room-tools/assets/track-share-frame.png'));
  assert.equal(crypto.createHash('sha256').update(runtime).digest('hex'),crypto.createHash('sha256').update(source).digest('hex'));assert.equal(runtime.readUInt32BE(16),941);assert.equal(runtime.readUInt32BE(20),1672);assert.equal(runtime[25],6,'RGBA alpha frame');
  for(const image of require('../../utils/venue-images')){assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,image.src.slice(1)))).digest('hex'),image.sha256);const raw={schema:'tracks-v1',scope:'self',coordinateSystem:'gcj02',players:[{points:[]}]},d=poster.prepare(raw,image),draws=[];const ctx=new Proxy({measureText:t=>({width:t.length*12}),drawImage:(...a)=>draws.push(a)},{get:(t,k)=>t[k]||(()=>{})});poster.paint(ctx,'map','frame',d,image);assert.deepEqual(draws[0],['map',0,328,941,941]);assert.deepEqual(draws[1],['frame',0,0,941,1672]);assert.deepEqual(d.runs,[]);assert.deepEqual(d.metrics,{distance:'',duration:'',calories:'',note:'GPS有效片段 · 断点不补线'});assert.throws(()=>poster.prepare({...raw,scope:'all'},catalog.get(image.id)),/本人/);}
 });
@@ -134,7 +135,7 @@ test('historical track projection keeps the calibration acknowledged at match st
 test('poster splits invalid/late/outside/paused samples, rejects teleport statistics and fails closed on a bad room calibration',()=>{
  const poster=require('../../room-tools/utils/track-poster'),image=require('../../utils/venue-catalog').get('seu-jiulonghu-v1'),o=image.demoPoints[0],p=(t,x=0,extra={})=>({...o,lng:o.lng+x/(111320*Math.cos(o.lat*Math.PI/180)),accuracy:5,sampledAt:t,recordedAt:t,phase:'CHASING',segment:0,...extra}),raw={schema:'tracks-v1',scope:'self',coordinateSystem:'gcj02',players:[{points:[p(1000),p(3000,8),null,p(5000,16),p(7000,24),p(25000,32),p(27000,40,{segment:1}),p(29000,48,{segment:1})]}]};
  assert.equal(require('../../room-tools/utils/track-export').segments(raw.players[0].points).length,4);const d=poster.prepare(raw,image);assert.equal(d.runs.length,4);assert.equal(d.metrics.distance,'24 米');assert.equal(d.metrics.duration,'0分6秒');assert.match(d.metrics.calories,/千卡/);assert.match(d.metrics.note,/60kg\/4MET/);
- const invalid=poster.prepare({...raw,mapCalibration:{status:'invalid'}},image);assert.equal(invalid.runs.length,0);assert.equal(invalid.metrics.distance,'');assert.ok(invalid.omitted>0);
+ const invalid=poster.prepare({...raw,mapCalibration:{status:'invalid'}},image);assert.equal(invalid.runs.length,0);assert.equal(invalid.metrics.distance,d.metrics.distance,'GPS statistics remain independent of map calibration');assert.ok(invalid.omitted>0);
  const teleport=poster.prepare({...raw,players:[{points:[p(1000),p(3000,200)]}]},image);assert.ok(teleport.runs.every(r=>r.length===1));assert.equal(teleport.metrics.calories,'');
  const slow=poster.prepare({...raw,players:[{points:Array.from({length:9},(_,i)=>p(1000+i*2000,i*3,{accuracy:10}))}]},image);assert.equal(slow.metrics.distance,'24 米','accumulate short steps instead of rejecting every walking sample');
  const cancelled=poster.prepare({...raw,outcome:'cancelled'},image);assert.match(cancelled.metrics.note,/本局取消/);

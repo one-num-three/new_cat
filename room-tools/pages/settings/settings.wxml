@@ -1,44 +1,34 @@
-<view class="screen settingsScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
+<view class="screen settingsScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
   <nav-bar pinned="{{true}}" title="详细设置" back="{{true}}" appearance="{{themeMode}}" />
 
   <view class="settingsWrap">
     <view class="settingsCenter">
+      <view class="sdvWoodCard settingsPanel">
       <text wx:if="{{loading && !loaded && !supplySetup}}" class="sdvNotice settingsBanner">正在同步房间设置…</text>
-      <view wx:if="{{supplySetup}}" class="sdvWoodCard settingsCard supplySettings">
+      <view wx:if="{{supplySetup}}" class="settingsCard supplySettings">
         <view class="supplySwitchRow">
           <view class="supplyEmblem"><map-icon kind="bag" size="26" tone="teal" /></view>
           <view class="supplySwitchLabel">
             <text class="supplyTitle">使用道具</text>
-            <view class="supplyState"><text>{{saving?'保存中…':supplySetup.enabled?'已开启':'已关闭'}}</text><text wx:if="{{!saving}}" class="supplyModeLabel">{{supplySetup.enabled?'步行补给':'常规追逐'}}</text></view>
+            <text class="supplyState">{{supplyChecked!==supplySetup.enabled?(supplyChecked?'正在查找步行道路…':'正在关闭…'):supplySetup.enabled?'追逐中沿路补给':'常规追逐'}}</text>
           </view>
-          <button class="sdvBtn sdvBtnSm sdvBtnInline supplyToggleBtn {{supplyChecked?'sdvBtnGreen':'sdvBtnPaper'}}" hover-class="sdvPressed" disabled="{{!canManageSupply || saving || loading || !supplySetup.siteCount}}" bindtap="toggleSupplyBtn" aria-label="使用道具">
+          <button class="sdvBtn sdvBtnSm sdvBtnInline supplyToggleBtn {{supplyChecked?'sdvBtnGreen':'sdvBtnPaper'}}" hover-class="sdvPressed" disabled="{{!canManageSupply || saving || loading}}" bindtap="toggleSupplyBtn" aria-role="switch" aria-checked="{{supplySetup.enabled}}" aria-label="使用道具">
             <map-icon wx:if="{{supplyChecked}}" kind="check" size="13" tone="light" />
             <text>{{supplyChecked?'已开启':'未开启'}}</text>
           </button>
         </view>
-        <text class="settingsCopy">追逐时在补给圈内停稳 10 秒可领阵营道具。</text>
-        <block wx:if="{{canManageSupply}}">
-          <text wx:if="{{!supplySetup.siteCount}}" class="settingsNote">先步行登记第一处补给点后即可开启。</text>
-          <button wx:if="{{supplySetup.siteCount}}" class="siteDisclosure" bindtap="toggleSites" aria-expanded="{{sitesOpen}}">
-            <map-icon kind="pin" size="16" tone="teal" /><text>补给点（{{supplySetup.siteCount}}）</text>
-            <map-icon kind="{{sitesOpen?'chevronUp':'chevronDown'}}" size="14" tone="muted" />
-          </button>
-          <view wx:if="{{!supplySetup.siteCount || sitesOpen}}" class="sitePanel">
-            <map wx:if="{{supplyCircles.length}}" class="supplySurveyMap" latitude="{{supplyCenter.lat}}" longitude="{{supplyCenter.lng}}" include-points="{{supplyCircles}}" circles="{{supplyCircles}}" scale="16" />
-            <view wx:for="{{supplySetup.sites}}" wx:key="id" class="siteRow">
-              <text class="settingsCopy">步行点 {{index+1}}</text>
-              <button class="sdvBtn sdvBtnPaper sdvBtnSm" data-action="remove" data-site-id="{{item.id}}" bindtap="changeSupply" disabled="{{saving||loading}}" aria-label="移除步行点 {{index+1}}"><map-icon kind="trash" size="14" tone="danger" /><text>移除</text></button>
-            </view>
-            <button class="sdvBtn sdvBtnPaper sdvBtnSm siteAdd" data-action="addHere" bindtap="changeSupply" disabled="{{saving||loading||supplySetup.siteCount>=8}}"><map-icon kind="pin" size="16" tone="teal" /><text>{{supplySetup.siteCount>=8?'已登记 8 处':supplySetup.siteCount?'登记当前步行点':'登记第一处补给点'}}</text></button>
-          </view>
-          <text wx:if="{{supplyMessage}}" class="supplyFeedback" aria-live="polite">{{supplyMessage}}</text>
-        </block>
-        <text wx:else class="settingsNote">{{supplyLocked?'本局道具设置已锁定':'仅房主可更改此项'}}</text>
+        <view class="supplyGuide" aria-label="补给圈沿场内步行道路自动生成。追逐中进圈停稳 10 秒，领取阵营道具。">
+          <image class="supplyGuideArt" src="/room-tools/assets/settings-scene-pixel-transparent-v1.png" mode="widthFix" aria-hidden="true" />
+          <view class="supplyGuideLabels"><view><text class="guideNum">1</text><text class="guideCopy">场内道路生成</text></view><view><text class="guideNum">2</text><text class="guideCopy">进圈停稳 10 秒</text></view><view><text class="guideNum">3</text><text class="guideCopy">领取阵营道具</text></view></view>
+        </view>
+        <text wx:if="{{canManageSupply && supplyMessage}}" class="supplyFeedback" aria-live="polite">{{supplyMessage}}</text>
+        <text wx:if="{{!canManageSupply}}" class="settingsNote">{{supplyLocked?'本局道具设置已锁定':'仅房主可更改此项'}}</text>
       </view>
 
       <view wx:if="{{error}}" class="settingsErrorBox" role="alert"><text class="sdvError settingsError">{{error}}</text><button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="load" disabled="{{loading||saving}}">重新读取</button></view>
 
-      <view class="sdvWoodCard settingsCard">
+      <view class="settingsCard">
+        <view class="settingsDivider" aria-hidden="true"><view class="dividerLine" /><image class="dividerArt" src="/room-tools/assets/settings-paw-divider.svg" mode="aspectFit" /><view class="dividerLine" /></view>
         <view class="settingsCardHead">
           <view class="sdvIconTitle">
             <map-icon kind="clock" size="18" tone="amber" />
@@ -49,9 +39,9 @@
 
         <view class="stepperBlock">
           <view class="stepperRow">
-            <view class="stepperMeta">
-              <text class="stepperTitle">躲藏时间</text>
-              <text class="stepperSub">30 – 300 秒（鼠队分散躲藏）</text>
+            <view class="stepperMeta stepperIconMeta">
+              <image class="settingsMetaIcon" src="/room-tools/assets/settings-icon-grass.svg" mode="aspectFit" aria-hidden="true" />
+              <view class="stepperMetaCopy"><text class="stepperTitle">躲藏时间</text><view class="stepperSub stepperSubSplit"><text>30–300 秒</text><text>鼠队躲藏</text></view></view>
             </view>
             <view class="stepperCtrl">
               <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper stepSquareBtn" hover-class="sdvPressed" data-field="hidingSeconds" data-delta="-15" data-min="30" data-max="300" bindtap="stepRule" disabled="{{!canEditRules || saving || loading || hidingSeconds<=30}}" aria-label="减少躲藏时间"><map-icon kind="minus" size="15" tone="ink" /></button>
@@ -63,9 +53,9 @@
 
         <view class="stepperBlock">
           <view class="stepperRow">
-            <view class="stepperMeta">
-              <text class="stepperTitle">抓人时间</text>
-              <text class="stepperSub">3 – 60 分钟（追逐阶段）</text>
+            <view class="stepperMeta stepperIconMeta">
+              <image class="settingsMetaIcon" src="/room-tools/assets/settings-icon-flag.svg" mode="aspectFit" aria-hidden="true" />
+              <view class="stepperMetaCopy"><text class="stepperTitle">抓人时间</text><view class="stepperSub stepperSubSplit"><text>3–60 分钟</text><text>追逐阶段</text></view></view>
             </view>
             <view class="stepperCtrl">
               <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper stepSquareBtn" hover-class="sdvPressed" data-field="chaseMinutes" data-delta="-1" data-min="3" data-max="60" bindtap="stepRule" disabled="{{!canEditRules || saving || loading || chaseMinutes<=3}}" aria-label="减少抓人时间"><map-icon kind="minus" size="15" tone="ink" /></button>
@@ -74,15 +64,16 @@
             </view>
           </view>
           <view wx:if="{{canEditRules}}" class="quickPresetRow">
-            <button wx:for="{{[3,6,10,15,20]}}" wx:key="*this" class="sdvBtn sdvBtnSm sdvBtnInline quickPresetBtn {{chaseMinutes===item?'sdvBtnAmber':'sdvBtnPaper'}}" hover-class="sdvPressed" data-minutes="{{item}}" bindtap="pickChaseMinutes" disabled="{{saving || loading}}">{{item}}分钟</button>
+            <button wx:for="{{[3,6,10,15,20]}}" wx:key="*this" class="sdvBtn sdvBtnSm sdvBtnInline quickPresetBtn {{chaseMinutes===item?'sdvBtnAmber':'sdvBtnPaper'}}" hover-class="sdvPressed" data-minutes="{{item}}" bindtap="pickChaseMinutes" disabled="{{saving || loading}}">{{item}}分</button>
           </view>
         </view>
       </view>
 
-      <view class="sdvWoodCard settingsCard">
+      <view class="settingsCard">
+        <view class="settingsDivider" aria-hidden="true"><view class="dividerLine" /><image class="dividerArt" src="/room-tools/assets/settings-paw-divider.svg" mode="aspectFit" /><view class="dividerLine" /></view>
         <view class="settingsCardHead">
           <view class="sdvIconTitle">
-            <map-icon kind="eye" size="18" tone="leaf" />
+            <image class="settingsHeadingIcon" src="/room-tools/assets/settings-icon-eye.svg" mode="aspectFit" aria-hidden="true" />
             <text>视野范围与共享</text>
           </view>
           <text class="sdvBadge {{(catTeamShare || mouseTeamShare)?'sdvBadgeGreen':'sdvBadgeGray'}}">{{visionShareLabel}}</text>
@@ -103,7 +94,7 @@
           <view class="stepperRow">
             <view class="stepperMeta">
               <text class="stepperTitle">猫队视野</text>
-              <text class="stepperSub">50 – 1000 米（直接看到鼠位置）</text>
+              <text class="stepperSub">50–1000 米 · 看到鼠的位置</text>
             </view>
             <view class="stepperCtrl">
               <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper stepSquareBtn" hover-class="sdvPressed" data-field="catVisionM" data-delta="-50" data-min="50" data-max="1000" bindtap="stepRule" disabled="{{!canEditRules || saving || loading || catVisionM<=50}}" aria-label="缩小猫队视野"><map-icon kind="minus" size="15" tone="ink" /></button>
@@ -117,7 +108,7 @@
           <view class="stepperRow">
             <view class="stepperMeta">
               <text class="stepperTitle">鼠队视野</text>
-              <text class="stepperSub">50 – 1000 米（发现猫并触发预警）</text>
+              <text class="stepperSub">50–1000 米 · 发现猫并预警</text>
             </view>
             <view class="stepperCtrl">
               <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper stepSquareBtn" hover-class="sdvPressed" data-field="mouseVisionM" data-delta="-50" data-min="50" data-max="1000" bindtap="stepRule" disabled="{{!canEditRules || saving || loading || mouseVisionM<=50}}" aria-label="缩小鼠队视野"><map-icon kind="minus" size="15" tone="ink" /></button>
@@ -129,11 +120,12 @@
 
         <view class="settingRuleRow">
           <map-icon kind="route" size="14" tone="leaf" />
-          <text class="settingsCopy">每 2s 记录有效 GPS · 保留 7 天 · 线索缓冲区 > {{clueBufferM}}m</text>
+          <view class="settingsRuleDetails"><text class="settingsCopy ruleDetail">每 2 秒记录有效 GPS</text><text class="settingsCopy ruleDetail">保留 7 天</text><text class="settingsCopy ruleDetail">线索缓冲区 > {{clueBufferM}}m</text></view>
         </view>
       </view>
 
-      <view class="sdvWoodCard settingsCard">
+      <view class="settingsCard">
+        <view class="settingsDivider" aria-hidden="true"><view class="dividerLine" /><image class="dividerArt" src="/room-tools/assets/settings-paw-divider.svg" mode="aspectFit" /><view class="dividerLine" /></view>
         <view class="spectateRow">
           <view class="stepperMeta">
             <text class="stepperTitle">被抓后允许观战</text>
@@ -147,6 +139,8 @@
       </view>
 
       <text wx:if="{{notice}}" class="sdvNotice settingsBanner">{{notice}}</text>
+      <image class="settingsCorner settingsCornerBottom" src="/room-tools/assets/settings-floral-corner.svg" mode="aspectFit" aria-hidden="true" />
+      </view>
     </view>
     <view class="meadowFooterStage meadowBleed14">
       <image class="fenceMascot" src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" aria-hidden="true" />
@@ -161,18 +155,4 @@
     </button>
   </view>
 
-  <sdv-modal
-    visible="{{siteConfirmOpen}}"
-    mode="dialog"
-    title="现场确认步行点"
-    content="我已从集合点步行到这里。通路开放，这里可安全停留，周围没有水面、车道、围栏或施工风险。"
-    showCancel="{{true}}"
-    cancelText="取消"
-    confirmText="确认到场"
-    confirmTone="green"
-    fontScale="{{fontScale}}"
-    bindconfirm="confirmSiteModal"
-    bindcancel="cancelSiteModal"
-    bindclose="cancelSiteModal"
-  />
 </view>

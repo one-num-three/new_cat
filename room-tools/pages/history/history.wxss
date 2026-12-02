@@ -181,3 +181,18 @@
 
 .fontLarge .historyStatGrid{grid-template-columns:1fr}
 .fontLarge .historyActions{flex-direction:column}
+
+/* 统计数字属于同一张概览卡，使用柔和分隔而非再次套框。 */
+.historyStatGrid{gap:0;background:#fff2d4}
+.historyStatBox{border:0;box-shadow:none;background:transparent}
+.historyStatBox+.historyStatBox{border-left:1px solid #e2c799}
+.sdvNight .historyStatGrid{background:#4d3826}
+.sdvNight .historyStatBox+.historyStatBox{border-left-color:#7b593a}
+.sdvNight.sdvDeepNight .historyStatGrid{background:#1d1814}
+.sdvNight.sdvDeepNight .historyStatBox+.historyStatBox{border-left-color:#514033}
+
+.historyVenue{white-space:normal;overflow-wrap:anywhere}
+.historyActions>button,.historyBackBtn,.historyStatsHead button{min-height:44px}
+.fontLarge .historyStatBox+.historyStatBox{border-left:0;border-top:1px solid #e2c799}
+.sdvNight.fontLarge .historyStatBox+.historyStatBox{border-top-color:#7b593a}
+.sdvNight.sdvDeepNight.fontLarge .historyStatBox+.historyStatBox{border-top-color:#514033}

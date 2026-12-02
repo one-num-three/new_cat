@@ -1,6 +1,6 @@
 'use strict';
 const {randomUUID, randomInt} = require('node:crypto');
-const {distance} = require('./rules');
+const {distance, visionFor, TEAM_RANGE_VISION} = require('./rules');
 const {insideClearance} = require('../shared/venue-boundary');
 
 const VERSION = 'supply-v1';
@@ -27,7 +27,7 @@ function edit(config, input, venue, fix, now) {
     config.sites=config.sites.filter(s=>s.id!==input.siteId);
     if (!config.sites.length) config.enabled=false;
   } else {
-    if (input.action==='enable' && !config.sites.length) reject('SUPPLY_SITE_REQUIRED');
+    if (input.action==='enable' && !config.sites.length) reject('SUPPLY_NO_WALKABLE_ROAD');
     config.enabled=input.action==='enable';
   }
 }
@@ -40,10 +40,13 @@ function masked(m,id,now) {
 // A public circle must not encode a private enemy fix. Only score positions already
 // disclosed to both teams. A mutually visible pair is a conservative subset.
 function publicObservers(m,positions,now) {
+  const vision=m.vision||visionFor(m.rulesVersion)||TEAM_RANGE_VISION;
+  if(!(vision.catTeamShare??vision.teamShare)||!(vision.mouseTeamShare??vision.teamShare)) return [];
+  const sharedRadius=Math.min(vision.catM,vision.mouseM);
   const known=m.participants.filter(p=>p.status==='active' && positions.has(p.id) && !masked(m,p.id,now));
   const shared=new Set(),cats=known.filter(p=>p.role==='cat'),mice=known.filter(p=>p.role==='mouse');
   for(const cat of cats) for(const mouse of mice) {
-    if(distance(positions.get(cat.id),positions.get(mouse.id))<=200) {shared.add(cat);shared.add(mouse);}
+    if(distance(positions.get(cat.id),positions.get(mouse.id))<=sharedRadius) {shared.add(cat);shared.add(mouse);}
   }
   return Array.from(shared,p=>({role:p.role,lat:positions.get(p.id).lat,lng:positions.get(p.id).lng}));
 }

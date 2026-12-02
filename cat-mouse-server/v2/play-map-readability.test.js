@@ -16,7 +16,7 @@ function snapshot(){
 test('dense cross-team markers keep the real self anchor, hide names, and count players exactly once',()=>{
   const s=snapshot(),points=board.scene(s,'me').points;
   const groups=board.layout(points.map(p=>({...p,x:p.id===1||p.id===1000?2:50,y:0})));
-  assert.deepEqual(groups.map(g=>[g.piece.kind,g.count,g.showTag]),[['self',1,true],['cat',3,false]]);
+  assert.deepEqual(groups.map(g=>[g.piece.kind,g.count]),[['self',1],['cat',3]]);
   assert.equal(groups[0].x,2);assert.deepEqual(groups[0].hitKeys,['p/me','venue']);
   const cluster=groups[1];assert.equal(board.card(points,cluster.keys,cluster.keys[1]).name,'小林');
   const visible=points.filter(p=>p.piece.key!==cluster.keys[1]);assert.equal(board.card(visible,cluster.keys,cluster.keys[1]),null);
@@ -28,18 +28,51 @@ test('zoom splits actual fixes and single shared opponents carry a pictogram on 
   const near=points.filter(p=>p.tone==='enemy').map((p,i)=>({...p,x:i*15,y:1}));
   assert.equal(board.layout(near,1).length,1);assert.equal(board.layout(near,4).length,3);
   for(const pin of board.layout(near,4)){
-    assert.match(pin.sprite,/-shared\.png$/);assert.equal(pin.showTag,false);
+    assert.match(pin.sprite,/-shared\.png$/);
     assert.ok(fs.existsSync(path.resolve(__dirname,'../..','.'+pin.sprite)));
   }
   const native=board.native(points,19,10000);
   assert.ok(native.markers.every(m=>!m.callout&&(!m.label||!m.label.content.includes('小'))));
   assert.equal(Math.max(...native.markers.map(m=>m.zIndex)),native.markers.find(m=>m.id===1).zIndex);
 });
-test('public-only states discard all stale player fixes, including a competing host with an injected allPositions field',()=>{
- for(const state of ['captured','left','joining']){
-   const s=snapshot();s.match.myStatus=state;s.owner=true;s.godView=true;s.allPositions=s.visiblePositions;
+test('joining, left and terminal views discard all stale player fixes, including an injected full-view flag',()=>{
+ for(const [state,phase] of [['left','CHASING'],['joining','CHASING'],['captured','FINISHED'],['active','CANCELLED']]){
+   const s=snapshot();Object.assign(s.match,{myStatus:state,phase,capturedSpectate:true});
+   s.owner=true;s.godView=true;s.allPositions=s.visiblePositions;
    const p=board.scene(s,'me');assert.deepEqual(p.points.map(v=>v.piece.key),['venue']);assert.equal(p.accuracyRing.length,0);
+   assert.equal(p.godView,false);assert.equal(p.mine,null);assert.equal(p.headingTip,null);
  }
+});
+test('captured players retain self and other captured fixes only, including when full-view data is stale',()=>{
+ const s=snapshot();s.owner=true;s.match.myStatus='captured';
+ s.roster.find(p=>p.id==='a').status='captured';
+ s.visiblePositions.find(p=>p.id==='b').status='captured'; // stale position disagrees with the current roster
+ s.visiblePositions.push({...s.visiblePositions[1],id:'unknown',status:'captured'});
+ s.allPositions=[...s.visiblePositions,{...s.visiblePositions[0],id:'full-only'}];
+ for(const [roomAllows,serverGranted] of [[false,false],[false,true],[true,false]]){
+  s.match.capturedSpectate=roomAllows;s.godView=serverGranted;
+  const view=board.scene(s,'me');assert.equal(view.godView,false);
+  assert.deepEqual(view.points.map(p=>p.piece.key),['p/me','p/a','venue']);
+  assert.equal(view.points[0].piece.state,'out');assert.equal(view.points[1].piece.state,'out');
+  assert.equal(view.mine.id,'me');assert.doesNotMatch(view.points[0].piece.description,/活动中/);
+ }
+ s.godView=true;
+ const granted=board.scene(s,'me');assert.equal(granted.godView,true);
+ assert.equal(granted.points.find(p=>p.piece.key==='p/me').piece.state,'out');
+ assert.ok(granted.points.some(p=>p.piece.key==='p/full-only'));
+ s.match.capturedSpectate=false;
+ assert.deepEqual(board.scene(s,'me').points.map(p=>p.piece.key),['p/me','p/a','venue']);
+});
+test('an active host sees only the authorized visible set and a referee sees the full set only when granted',()=>{
+ const s=snapshot();s.owner=true;s.match.capturedSpectate=true;s.godView=true;
+ s.allPositions=s.visiblePositions;s.visiblePositions=[s.allPositions[0]];
+ const actor=board.scene(s,'me');
+ assert.equal(actor.godView,false);assert.deepEqual(actor.points.map(p=>p.piece.key),['p/me','venue']);
+ s.isReferee=true;const referee=board.scene(s,'judge');
+ assert.equal(referee.godView,true);assert.equal(referee.mine,null);
+ assert.deepEqual(referee.points.map(p=>p.piece.key),['p/me','p/a','p/b','p/c','venue']);
+ s.godView=false;assert.deepEqual(board.scene(s,'judge').points.map(p=>p.piece.key),['venue']);
+ s.godView=true;s.match.phase='FINISHED';assert.deepEqual(board.scene(s,'judge').points.map(p=>p.piece.key),['venue']);
 });
 test('initial zoom fits the spread on a narrow screen and clamps tightly stacked fixes',()=>{
  const a=fit.initialNative([origin,origin],320,568),b=fit.initialNative([origin,{lat:origin.lat+.006,lng:origin.lng+.007}],320,568);

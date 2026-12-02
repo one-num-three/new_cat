@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {computed,reactive,ref,watch} from 'vue';
 import FieldMap from './FieldMap.vue';
+import RoomDirectory from './RoomDirectory.vue';
 import {useDesk,reason} from './useDesk';
 import {api,ApiError,phases,qualityNames,age,memberState,team,time,type Capture,type Member} from './types';
 import hudCat from './assets/hud-cat.svg';
 import hudMouse from './assets/hud-mouse.svg';
 
-const {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,directEntry,passwordEntry,entryError,serverClock,loading,pick,choose,login,loginPassword,enterDemo,logout,refresh,pullDetail,directory,discardRoom}=useDesk();
+const {rooms,room,current,role,signed,selected,person,detail,focusEvent,feedback,status,demo,directEntry,passwordEntry,entryError,serverClock,loading,pick,choose,login,loginPassword,enterDemo,logout,refresh,pullDetail,directory,discardRoom,roomList}=useDesk();
 const map=ref<InstanceType<typeof FieldMap>>();
 const tab=ref<'controls'|'people'|'events'>('controls');
 const sidebarOpen=ref(true),switcherOpen=ref(false),roomQuery=ref('');
@@ -307,6 +308,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
   </section>
  </main>
 
+ <RoomDirectory v-else-if="!current" :rooms="rooms" :feedback="feedback" @choose="choose" @refresh="directory" @logout="logout"/>
  <main v-else class="workspace" @keydown.esc="dismiss">
   <header class="console-header">
    <div class="header-left">
@@ -320,7 +322,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
      <span>切换 ({{rooms.length}})</span>
      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button v-if="!demo" type="button" class="switch-btn" title="退出当前房间并输入新配对码" @click="logout">换房</button>
+    <button v-if="!demo" type="button" class="header-btn" title="退出当前会话，使用新配对码登录" @click="logout">重新配对</button>
    </div>
 
    <div v-if="room" class="header-board">
@@ -340,9 +342,9 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 2.5v11" stroke="currentColor" stroke-width="1.5"/></svg>
      <span>{{sidebarOpen?'收起':'中控'}}</span>
     </button>
-    <button class="header-btn danger" @click="logout">
+    <button class="header-btn" @click="roomList">
      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5H3.5A1.5 1.5 0 0 0 2 4v8a1.5 1.5 0 0 0 1.5 1.5H6M10.5 11.5L14 8l-3.5-3.5M14 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-     <span>退出中控</span>
+     <span>房间列表</span>
     </button>
    </div>
   </header>
@@ -352,8 +354,8 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
     <FieldMap v-if="room" ref="map" :room="room" :selected="selected" :detail="detail" :focus-event="focusEvent" :show-track="showTrack" @pick="selectPlayer" @clear="dismiss"/>
     <div v-else class="map-empty">
      <div class="empty-card sdv-card">
-      <p>{{rooms.length?'正在加载房间地图…':directEntry?'演练房间已清空':'房间不存在或已被删除'}}</p>
-      <button class="primary" @click="logout">退出中控台</button>
+      <p>{{status==='重连中'?'房间暂时无法连接':'正在加载房间地图…'}}</p>
+      <button class="primary" @click="roomList">返回房间列表</button>
      </div>
     </div>
 
@@ -363,7 +365,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
     </div>
     <div v-if="ended && room" class="ended-banner" role="status">
      <span>{{room.board.phase==='CANCELLED'?'本场活动已取消':'本场活动已结束'}} · 房间 {{room.code}}</span>
-     <button class="primary" @click="logout">退出中控台</button>
+     <button class="primary" @click="roomList">返回房间列表</button>
     </div>
 
     <button v-if="pendingSos.length&&!person" class="sos-alert" @click="find(pendingSos[0])">SOS · {{pendingSos[0].name}} 请求帮助</button>
@@ -533,7 +535,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
 
       <section class="ctrl-section room-ops">
        <a v-if="role==='host'" class="primary block" :href="deskLink">主持投屏与战报复盘</a>
-       <button class="secondary-block" @click="logout">退出当前房间中控台</button>
+       <button class="secondary-block" @click="roomList">返回房间列表</button>
        <div v-if="canDelete" class="remove-room">
         <template v-if="deleteTarget">
          <h4>删除「{{deleteTarget.name}}」？</h4>

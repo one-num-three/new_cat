@@ -52,7 +52,14 @@ Page({
       }
     }finally{if(this.supplyRequest===request){this.supplyRequest=null;if(!this.unloaded)this.setData({supplyBusy:false});}}
   },
-  focusSupply(){const z=this.data.supply?.zone;if(!z||this.data.offline)return;this.closeDrawer();mapCamera.manual(this);this.hasCenter=true;const target={mapScale:17,latitude:z.lat,longitude:z.lng};this.setData({artMode:false,modelMode:false,...target,...this.nativeFogPatch(this.data.geoData?.vision,this.data.venuePolygons,target)});},
+  focusSupply(){
+    const z=this.data.supply?.zone;if(!z||this.data.offline)return;
+    this.closeDrawer();mapCamera.manual(this);this.hasCenter=true;
+    const target={mapScale:17,latitude:z.lat,longitude:z.lng};
+    if(!this.data.artMode&&!this.data.modelMode){mapCamera.setView(this,target);return;}
+    this.nativeViewport=null;
+    this.setData({artMode:false,modelMode:false,...target,...this.nativeFogPatch(this.data.geoData?.vision,this.data.venuePolygons,target)});
+  },
   remeasureVenue() { if(this.active)this.selectComponent('.venueArt')?.remeasure(); },
   resetBoard(){
     this.stopMapEntry();
@@ -82,9 +89,9 @@ Page({
     if(this.data.artMode||this.data.modelMode||!this.nativePieces)return {};
     const patch={};
     this.nativePieces.groups.forEach((g,i)=>{
-      if((g.piece.kind!=='self'&&g.piece.state!=='seen') || (effect && g.piece.kind==='self'))return;
+      if(g.piece.state!=='seen')return;
       const flash=g.piece.state==='seen'&&now-this.seenPieces?.get(g.piece.key)<800;
-      const icon=mapMarkers.board.sprite(g.piece,g.heading,Math.floor(now/1000)%2===1,flash);
+      const icon=mapMarkers.board.sprite(g.piece,g.heading,flash);
       if(this.data.markers[i]?.id===g.id && this.data.markers[i].iconPath!==icon)patch['markers['+i+'].iconPath']=icon;
     });
     return patch;
@@ -92,7 +99,7 @@ Page({
   onArtProjection(e){const n=e.detail.omittedRegions||0,s=e.detail.source,b=!!e.detail.omittedBoundary;if(this.active&&(n!==this.data.omittedArtRegions||s!==this.data.artReferenceState||b!==this.data.omittedArtBoundary))this.setData({omittedArtRegions:n,omittedArtBoundary:b,artReferenceState:s});},
   onArtCamera(e){if(this.active)this.setData({artCanZoomIn:e.detail.canZoomIn,artCanZoomOut:e.detail.canZoomOut});},
   zoomMapIn(){this.zoomMap(1);},zoomMapOut(){this.zoomMap(-1);},
-  zoomMap(direction){mapCamera.manual(this);if(this.data.artMode||this.data.modelMode){const c=this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt');if(direction>0)c?.zoomIn();else c?.zoomOut();}else{this.setData({mapScale:Math.max(3,Math.min(20,(this.data.mapScale||17)+direction))});this.refreshNativePixels();}},
+  zoomMap(direction){if(this.data.artMode||this.data.modelMode){mapCamera.manual(this);const c=this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt');if(direction>0)c?.zoomIn();else c?.zoomOut();}else mapCamera.zoom(this,direction);},
   onReady(){
     if(typeof wx.createSelectorQuery!=='function'){this.entryPreferenceKnown=true;this.onMapReady();return;}
     wx.createSelectorQuery().in(this).select('.motionPreference').boundingClientRect(rect=>{
@@ -163,8 +170,9 @@ Page({
   refreshNativePixels(){
     if(!this.active||this.data.offline||this.data.artMode||this.data.modelMode)return;
     const patch=this.nativeFogPatch(this.data.geoData?.vision,this.data.venuePolygons);
-    if(this.nativePieceScale!==this.data.mapScale && this.data.geoData?.points){
-      this.nativePieceScale=this.data.mapScale;
+    const scale=mapCamera.view(this).mapScale;
+    if(this.nativePieceScale!==scale && this.data.geoData?.points){
+      this.nativePieceScale=scale;
       patch.markers=this.nativePiecesAt(this.data.geoData.points,this.nativePieceScale,Date.now());
     }
     if(Object.keys(patch).length)this.setData(patch);
@@ -180,8 +188,10 @@ Page({
   tiltModel(){this.selectComponent('.campusModel')?.tilt();},
   useArtMap(){this.selectMapLayer('art');},
   onResize(e) { this.stopMapEntry();this.setData(presentation.resize(e));this.refreshNativePixels(); },
+  onResultArtError(e){if(this.active && e?.currentTarget?.dataset?.artKey===this.data.resultArtKey)this.setData({resultArtFailed:true});},
+  retryResultArt(){if(this.active && this.data.resultArtFailed)this.setData({resultArtFailed:false});},
   data:{ legendTip:false,clockLabel:'剩余',navHeight:64, statusHeight:20, viewportWidth:390, viewportHeight:844, safeBottom:0, locationSignal:null, trackingText:'',trackingNotice:'',backgroundReady:false,fgTipDismissed:false,captureRetry:false,mapCompatible:true,fontScale:1, themeMode:'day', nightMode:false, roomId:'', match:null, roster:[], events:[], unreadEvents:0, vibeOn:true, meetingGuideText:'', supply:null, supplyBusy:false, supplyError:'', sharedEnemyCount:0, pieceCard:null, accuracyLines:[], markers:[], circles:[],nativePolygons:[],venuePolygons:[],omittedArtBoundary:false, nearbyCat:false, offline:false, latitude:32.0584,longitude:118.7968, clock:'--:--', clockAlert:'', roleText:'', phaseText:'', pauseReasonText:'', connection:'正在连接', error:'', drawer:false, owner:false, isReferee:false, godView:false, onlineCount:0, totalParticipants:0, canEmergencyControl:false, activeNotice:null,  rulingModal:{visible:false,playerId:'',nickname:'',role:'',status:''}, extendSheetOpen:false, extendSheetItems:[{value:-5,label:'缩短 -5 分钟',hint:'追逐时间减少 5 分钟（最少留 10 秒）'},{value:-2,label:'缩短 -2 分钟',hint:'追逐时间减少 2 分钟（最少留 10 秒）'},{value:2,label:'延长 +2 分钟',hint:'追逐时间加 2 分钟并全员广播'},{value:5,label:'延长 +5 分钟',hint:'追逐时间加 5 分钟并全员广播'}], canManage:false, activeMiceCount:0, capturedMiceCount:0, loading:false, devPreview:false, artMode:true,modelMode:false,layerLoading:false,trayExpanded:true,trayDragging:false,trayDragY:0, drawerTab:'team', drawerClosing:false, codeOpen:false, image:'',seconds:0,codeError:'',hasSelf:false,locationText:'等待定位',mapScale:17, layerSheetOpen:false, layerOptions:[], confirmModal:{visible:false,action:'',title:'',content:'',confirmText:'确认',cancelText:'先不',confirmTone:'amber'} },
-  onLoad(o={}) { this.entryPreferenceKnown=false;this.devPreview=preview.accepts(o.devPreview);if(o.devPreview && !this.devPreview){this.previewDenied=true;wx.reLaunch({url:'/pages/index/index'});return;}this.previewCase=o.devPreview;this.previewMapId=this.devPreview&&venueCatalog.get(o.mapId)?o.mapId:venueCatalog.DEFAULT_ID;let vibeOn=true;try{if(typeof wx!=='undefined'&&'getStorageSync' in wx&&wx.getStorageSync('vibeOn')===false)vibeOn=false;}catch{}this.setData({...presentation.metrics(),roomId:this.devPreview?'dev-preview-room':o.roomId || wx.getStorageSync('v2RoomId'),devPreview:this.devPreview,artMode:true,vibeOn,legendTip:this.devPreview||!wx.getStorageSync?.("playMapLegendSeenV1")}); },
+  onLoad(o={}) { this.entryPreferenceKnown=false;this.devPreview=preview.accepts(o.devPreview);if(o.devPreview && !this.devPreview){this.previewDenied=true;wx.reLaunch({url:'/pages/index/index'});return;}this.previewCase=o.devPreview;this.previewMapId=this.devPreview&&venueCatalog.get(o.mapId)?o.mapId:venueCatalog.DEFAULT_ID;let vibeOn=true;try{if(typeof wx!=='undefined'&&'getStorageSync' in wx&&wx.getStorageSync('vibeOn')===false)vibeOn=false;}catch{}this.setData({...presentation.metrics(),resultArtBase:(api.config?.settlementAssetBase||'').replace(/\/+$/,''),resultArtFailed:false,resultArtKey:'',roomId:this.devPreview?'dev-preview-room':o.roomId || wx.getStorageSync('v2RoomId'),devPreview:this.devPreview,artMode:true,vibeOn,legendTip:this.devPreview||!wx.getStorageSync?.("playMapLegendSeenV1")}); },
   toggleVibe(){const next=!this.data.vibeOn;this.setData({vibeOn:next});if(!this.devPreview){try{if(typeof wx!=='undefined'&&'setStorageSync' in wx)wx.setStorageSync('vibeOn',next);}catch{}try{if(typeof wx!=='undefined'&&typeof wx.showToast==='function')wx.showToast({title:next?'已开启震动提醒':'已关闭震动提醒',icon:'none',duration:1400});}catch{}}if(next)tapHaptic('medium');},
   toggleNightMode(){tapHaptic();const cur=this.data.themeMode||(this.data.nightMode?'night':'day');const next=cur==='day'?'dusk':cur==='dusk'?'night':'day';const patch={themeMode:next,nightMode:next!=='day'};this.setData(patch,()=>this.refreshNativePixels());try{if(typeof wx!=='undefined'&&'setStorageSync' in wx)wx.setStorageSync('sdvTheme',next);}catch{}},
   clearError(){this.errorExpiresAt=0;if(this.data.error)this.setData({error:''});},
@@ -251,13 +261,14 @@ Page({
     if(!this.devPreview)loc.syncMatch?.(s);
     if(s?.match?.id&&this._stepMatch===s.match.id)require('../../utils/organizer-player').syncSteps(this);
     if(!s.match){this.resetBoard();this.lastSnapshot={roomId:s.roomId,viewerId:s.viewerId,version:s.version,serverTime:s.serverTime};this.nativeFogKey=null;this.closeCode();syncKeepAwake(this,false);if(this.locationRunning&&!this.devPreview)loc.stop();this.locationRunning=false;this.setData({supply:null,supplyError:'',pieceCard:null,accuracyLines:[],markers:[],circles:[],nativePolygons:[],venuePolygons:[],hasSelf:false,meetingGuideText:'',clockAlert:'',mapCalibration:null,geoData:{playMap:true,points:[],regions:[]},match:null,nearbyCat:false,sharedEnemyCount:0,error:'活动尚未开始，请返回准备房间',canScan:false,canShowCode:false,canResume:false,canReplay:false,canEmergencyControl:false});return;}
-    if(this.data.match?.id && this.data.match.id!==s.match.id){this.closeCode();this.cameraTouched=false;this.setData({extendSheetOpen:false,'rulingModal.visible':false});}
+    if(this.data.match?.id && this.data.match.id!==s.match.id){this.closeCode();this.cameraTouched=false;this.nativeViewport=null;this.setData({extendSheetOpen:false,'rulingModal.visible':false});}
     if(this.data.match?.id!==s.match.id){this.resetBoard();this.closeBoardCard();this.cameraRevision=(this.cameraRevision||0)+1;this.hasCenter=false;this.boardIds=new Map();this.initialMapFocus=null;this.initialNativeFocus=false;this.resultCenteredMatch=null;this.nativeFogKey=null;this.supplyRetry=null;this.supplyRequest=null;this.setData({supplyBusy:false,supplyError:''});this.localQuality=null;this.snapshotQuality=null;this.seenEventSeq=null;this.lastNoticeSeq=null;this.lastVibeAlert='';this.lastTickAlertSec=-1;this.errorExpiresAt=0;}
     this.lastSnapshot={roomId:s.roomId,viewerId:s.viewerId,version:s.version,serverTime:s.serverTime,match:{id:s.match.id}};
-    const m=s.match,isReferee=!!s.isReferee,godView=!!s.godView&&!done(m),myId=this.devPreview?'dev-preview-me':wx.getStorageSync('v2UserId'),visible=Array.isArray(s.visiblePositions)?s.visiblePositions:[],mine=isReferee?null:(visible.find(p=>p.id===myId)||(godView&&Array.isArray(s.allPositions)?s.allPositions.find(p=>p.id===myId):null));
+    const m=s.match,isReferee=!!s.isReferee,myId=this.devPreview?'dev-preview-me':wx.getStorageSync('v2UserId');
     if(this.qualityViewer!==myId){this.qualityViewer=myId;this.localQuality=null;this.snapshotQuality=null;}
-    if(mine&&Number.isFinite(mine.receivedAt)&&Number.isFinite(s.serverTime))this.snapshotQuality={accuracy:mine.accuracy,at:Date.now()-Math.max(0,s.serverTime-mine.receivedAt),issue:'',accepted:true};
     const board=mapMarkers.board.scene(s,myId,this.localQuality,this.boardCourse,this.boardOrdinals),geoPoints=board.points,now=Date.now();
+    const {mine,godView}=board;
+    if(mine&&Number.isFinite(mine.receivedAt)&&Number.isFinite(s.serverTime))this.snapshotQuality={accuracy:mine.accuracy,at:Date.now()-Math.max(0,s.serverTime-mine.receivedAt),issue:'',accepted:true};
     if(!this.boardIds)this.boardIds=new Map();
     for(const p of geoPoints){
       if(p.piece.kind==='flag')continue;
@@ -274,13 +285,14 @@ Page({
     if(done(m) && outline.length>=3 && this.resultCenteredMatch!==m.id){
       firstCenter=playFit.initialNative(outline,Math.max(200,(this.data.viewportWidth||390)-40),180);
       this.resultCenteredMatch=m.id;
-    }else if(!this.cameraTouched && (outline.length>=3 || geoPoints.some(p=>p.tone==='self')) && !this.initialNativeFocus){
+    }else if(!done(m) && !this.cameraTouched && (outline.length>=3 || geoPoints.some(p=>p.tone==='self')) && !this.initialNativeFocus){
       const fitPoints=outline.length>=3?outline:geoPoints;
       firstCenter=playFit.initialNative(fitPoints,this.data.viewportWidth||390,this.data.viewportHeight||720);
       this.initialNativeFocus=true;
     }else if(!this.cameraTouched&&!this.hasCenter)firstCenter={latitude:s.venue.lat,longitude:s.venue.lng};
     this.hasCenter=true;
-    this.nativePieceScale=firstCenter.mapScale||this.data.mapScale;
+    if(firstCenter.mapScale)this.nativeViewport=null;
+    this.nativePieceScale=firstCenter.mapScale||mapCamera.view(this).mapScale;
     const supply=isReferee?null:this.dataSupply(s.supply,m);
     this.itemSession=mapMarkers.items.sync(supply,m,mine,this.itemSession,now,mapMarkers.board.distance);
     const itemEffect=mapMarkers.items.frame(this.itemSession,now);
@@ -313,6 +325,9 @@ Page({
     if(requireNative&&(this.data.artMode||this.data.modelMode))this.setData({artMode:false,modelMode:false});
     const nativePatch=requireNative||(!this.data.artMode&&!this.data.modelMode)?this.nativeFogPatch(vision,venuePolygons,firstCenter):{};
     const projected=presentation.project(s);if(!projected.canScan||this.captureFeedback?.matchId!==m.id)this.captureFeedback=null;if(!projected.canShowCode)this.closeCode();
+    const resultArtKey=String(m.id||'')+':'+projected.uiState;
+    projected.resultArtFailed=resultArtKey===this.data.resultArtKey&&!!this.data.resultArtFailed;
+    projected.resultArtKey=resultArtKey;
     const events=(s.events||[]).map(e=>({...e,timeText:presentation.eventTime(e.at),label:eventLabel(e)}));
     const maxSeq=events.reduce((acc,e)=>Math.max(acc,Number(e.seq)||0),0);
     let unreadEvents=0;
@@ -411,7 +426,11 @@ Page({
       this.cameraTouched=layer==='native'&&views.native?.key===key+'native'&&!!views.native.manual;
       this.cameraRevision=(this.cameraRevision||0)+1;
       const polygons=layer==='native'?this.nativeFogPatch(this.data.geoData?.vision,this.data.venuePolygons):this.clearNativeFog();
-      this.setData({artMode:layer==='art',modelMode:layer==='model',error:'',...polygons},()=>this.onMapReady());
+      // Commit the observed camera only while removing the native map. It will
+      // initialize at the same zoom and center when the layer is reopened.
+      const remembered=previous==='native'?this.nativeViewport:null;
+      this.nativeViewport=null;
+      this.setData({...remembered,artMode:layer==='art',modelMode:layer==='model',error:'',...polygons},()=>this.onMapReady());
     }catch(e){if(this.active)this.setTransientError(e.message);}
     finally{if(layer==='model'&&!this.unloaded)this.setData({layerLoading:false});}
   },
@@ -567,7 +586,7 @@ Page({
   backToDev(){if(this.devPreview)wx.reLaunch({url:'/pages/dev/dev'});},
   backToRoom(){if(this.data.roomId){this.cleanup();wx.redirectTo({url:'/pages/room/room?roomId='+encodeURIComponent(this.data.roomId)});}else this.goHome();},
   goHome() { this.cleanup(); if(this.devPreview)this.backToDev();else wx.reLaunch({url:'/pages/index/index'}); },
-  openTracks(e){if(this.devPreview||this.data.offline||!done(this.data.match)||this.data.match.trackVersion!=='tracks-v1')return;const scope=e?.currentTarget?.dataset?.scope==='all'?'all':'self';if(scope==='all'&&!this.data.owner)return;wx.navigateTo({url:'/room-tools/pages/tracks/tracks?matchId='+encodeURIComponent(this.data.match.id)+'&scope='+scope});},
+  openTracks(e){if(this.devPreview||this.data.offline||!done(this.data.match)||this.data.match.trackVersion!=='tracks-v1')return;const scope=e?.currentTarget?.dataset?.scope==='all'?'all':'self';if(scope==='all'&&!this.data.owner)return;const layer=this.data.modelMode?'model':this.data.artMode?'pixel':'standard';wx.navigateTo({url:'/room-tools/pages/tracks/tracks?matchId='+encodeURIComponent(this.data.match.id)+'&scope='+scope+'&mapLayer='+layer});},
   replay() { if(!this.data.canReplay)return;wx.redirectTo({url:this.devPreview?'/pages/room/room?devPreview=ready':'/pages/room/room?roomId='+encodeURIComponent(this.data.roomId)}); }
 });
 function uuid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.floor(Math.random()*16);return(c==='x'?r:(r&3|8)).toString(16);}); }
