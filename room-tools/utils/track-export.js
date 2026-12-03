@@ -18,4 +18,8 @@ function file(data,format){
  const safeId=String(data.matchId||'match').replace(/[^a-zA-Z0-9._-]/g,'_'),safeScope=data.scope==='all'?'all':'self';
  return {name:'catmouse-'+safeId+'-'+safeScope+'.'+format,content};
 }
-module.exports={file,segments};
+// A rejected GPS fix splits the route so the poster never joins across a gap.
+function usableSegments(points) {
+ return segments((points || []).map(p => p && Number.isFinite(p.accuracy) && p.accuracy >= 0 && p.accuracy <= 50 ? p : null));
+}
+module.exports={file,segments,usableSegments};

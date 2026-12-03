@@ -96,7 +96,7 @@ function locationSignal(sample,options={}){
   const precision=valid?(accuracy>999?'>999m':'±'+Math.ceil(accuracy)+'m'):'',base={level:0,tone:'muted',text:'定位中',detail:'正在等待定位，请保持微信前台。',precision,ageSeconds:Number.isFinite(age)?Math.floor(age/1000):null};
   const state=(text,detail)=>({...base,text,detail});
   if(options.stopped)return state('已停止','本轮定位已停止；出局、退出或结算后不会继续采集。');
-  if(options.offline)return state('未同步','连接中断，地图旧位置已隐藏。恢复连接后重新同步。');
+  if(options.offline)return state('未同步','位置信息无法更新。恢复连接后会重新同步。');
   const issue=String(sample?.issue||'');
   if(/auth|deny|denied|permission|authorize|privacy/i.test(issue))return state('未授权','请在小程序及系统设置中检查定位权限。');
   if(!valid)return state(issue?'无定位':'定位中',issue?'尚未获取有效定位，请到开阔处检查定位权限和网络。':base.detail);

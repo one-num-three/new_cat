@@ -189,8 +189,10 @@ test('actual developer map cases use the approved illustration without timers, s
     assert.equal(f.page.data.parkArt,asset,item.id);const before=plain(f.page.data);
     f.page.toggleMapMode();assert.equal(f.page.data.artMode,false);assert.deepEqual({...plain(f.page.data),nativePolygons:before.nativePolygons,artMode:true},before,item.id);
     const boundary=before.venuePolygons,vision=before.geoData?.vision;
-    const shade=require('../../utils/play-boundary').nativeShade(boundary[0]?.points);
-    const smoothFog=require('../../utils/vision-fog').nativeFog(vision);
+    const fog=require('../../utils/vision-fog');
+    const frame=fog.nativeFrame(before);
+    const shade=require('../../utils/play-boundary').nativeShade(boundary[0]?.points,frame);
+    const smoothFog=fog.nativeFog(vision,before.themeMode,frame);
     assert.deepEqual(plain(f.page.data.nativePolygons),plain([...shade,...smoothFog,...boundary]),item.id);
     assert.equal(f.page.locationRunning,undefined,item.id);assert.deepEqual(f.effects,[],item.id);
   }

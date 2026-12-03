@@ -13,6 +13,27 @@ const enemyPoints=s=>s.visiblePositions.filter(p=>p.relation==='enemy');
 const enemies=s=>enemyPoints(s).map(p=>p.id).sort();
 const participants=[{id:'c1',role:'cat',status:'active'},{id:'c2',role:'cat',status:'active'},{id:'m',role:'mouse',status:'active'}];
 
+test('historical sight grants only IDs previously disclosed to this viewer, for one short loss of fixes',()=>{
+ const {retainSight}=require('./visibility'),cat=participants[0],mouse=participants[2];
+ const match={id:'round',phase:'CHASING',endsAt:60000,eventSeq:1,participants},cache=new Map();
+ const enemy={id:cat.id,relation:'enemy'};
+ const grant=(fixes=[],visible=[],time=5000,viewerKey='room:mouse')=>retainSight(cache,viewerKey,match,mouse,new Map(fixes.map(id=>[id,origin])),visible,TEAM_RANGE_VISION,time);
+ const seen=()=>grant([mouse.id,cat.id],[enemy],0);
+ assert.deepEqual(grant(),[]);seen();
+ assert.deepEqual(grant([],[],30000),[cat.id]);
+ assert.deepEqual(grant([],[],30000,'room:other'),[]);
+ assert.deepEqual(grant([],[],30001),[]);
+ seen();assert.deepEqual(grant([cat.id,mouse.id]),[],'current out-of-range observation revokes previous sight');
+ assert.deepEqual(grant(),[]);
+ seen();match.supply={chaseMs:60000,wallets:{c1:{effectUntil:10000}}};assert.deepEqual(grant(),[]);
+ delete match.supply;assert.deepEqual(grant(),[]);
+ for(const status of ['captured','left']){
+   seen();match.participants=[{...cat,status},mouse];assert.deepEqual(grant(),[]);match.participants=participants;
+ }
+ seen();match.eventSeq++;assert.deepEqual(grant(),[],'ruling or role transition invalidates the stream');
+ seen();match.id='next';assert.deepEqual(grant(),[]);
+});
+
 test('pilot-0.4 retains per-player boundaries and anonymous circles for existing rounds',()=>{
  const [c1,c2,mouse]=participants;
  const match={phase:'CHASING',participants,settings:{mouseTeamVision:true},intel:[makeClue('m',origin,0,30000)]};
@@ -193,7 +214,12 @@ test('HTTP and WebSocket share sights within each team and replace precise point
   assert.deepEqual(wire.intel,[]);
   assert.deepEqual(enemyPoints(wire),enemyPoints(first));
   assert.deepEqual((await read(catA)).intel,[]);
-  now+=5001;await locate(catA,-350,id);await locate(mouse,0,id);
+  now+=5001;
+  const lost=await read(catA);
+  assert.deepEqual(lost.visiblePositions,[]);
+  assert.deepEqual(lost.retainedEnemyIds,[nearA.id],'historical grant carries only the last authorized enemy ID');
+  assert.deepEqual((await socketSnapshot(base,roomId,catA.token)).retainedEnemyIds,lost.retainedEnemyIds);
+  await locate(catA,-350,id);await locate(mouse,0,id);
   assert.deepEqual(enemies(await read(mouse)),[],'an expired teammate must stop sharing a cat');
   assert.deepEqual((await socketSnapshot(base,roomId,catA.token)).intel,[]);
   await locate(nearA,-210,id);

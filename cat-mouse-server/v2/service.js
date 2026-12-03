@@ -26,6 +26,7 @@ class Service {
     this.getMapTile = options.getMapTile || createBasemap();
     this.updates = new EventEmitter();
     this.qualityReports=new Map();
+    this.seenOpponents=new Map();
     this.updates.setMaxListeners(0);
   }
   touch(actor) { this.lastSeen.set(actor,this.now()); }
@@ -464,6 +465,8 @@ class Service {
     const s = room.state, m = s.match, me = m?.participants.find(p => p.id === actor);
     const hostMode = s.hostMode || 'player', refereeId = s.refereeId || null, isRef = this.isReferee(s, actor);
     const now = this.now(), rev = s.venueRevision || 0;
+    const sightKey=positionKey(room.id,actor);
+    if(!m||!['HIDING','CHASING'].includes(m.phase)||me?.status!=='active'||isRef)this.seenOpponents.delete(sightKey);
     const roster = s.members.map(p => {
       const refFlag = this.isReferee(s, p.id);
       const mp = m?.participants.find(x => x.id === p.id);
@@ -570,6 +573,8 @@ class Service {
     if (vision) {
       const sight = visibility.rangeSight(m, me, positions, now, vision);
       base.visiblePositions.push(...sight.exact); base.intel = sight.intel; base.nearbyCat = sight.nearby;
+      const retained=visibility.retainSight(this.seenOpponents,sightKey,m,me,positions,sight.exact,vision,now);
+      if(retained.length)base.retainedEnemyIds=retained;
     } else {
       if (me.role === 'mouse' && m.phase === 'CHASING') { const sight = visibility.mouseSight(this, room, me, m.participants, now); base.nearbyCat = sight.nearby; base.visiblePositions.push(...sight.cats); }
       if (me.role === 'cat' && m.phase === 'CHASING') base.intel = [];
@@ -1093,7 +1098,7 @@ class Service {
   }
   afterRoomDeleted(room) {
     const prefix=room.id+':';
-    for(const cache of [this.positions,this.outside,this.qualityReports]){
+    for(const cache of [this.positions,this.outside,this.qualityReports,this.seenOpponents]){
       for(const key of cache.keys())if(key.startsWith(prefix))cache.delete(key);
     }
     const change={roomId:room.id,ownerId:room.owner_id,deleted:true};
@@ -1196,9 +1201,10 @@ class Service {
     for (const [k, v] of this.lastSeen) if (v < cutoff) this.lastSeen.delete(k);
     for (const [k, v] of this.positions) if ((v.receivedAt || 0) < cutoff) this.positions.delete(k);
     for (const [k,v] of this.qualityReports) if(v.at<cutoff)this.qualityReports.delete(k);
+    for (const [k,v] of this.seenOpponents) if(v.at<cutoff)this.seenOpponents.delete(k);
     for (const [k, v] of this.outside) if ((v.firstAt || 0) < cutoff) this.outside.delete(k);
   }
-  clearPositions(m,roomId) { for (const p of m.participants) { this.positions.delete(positionKey(roomId,p.id)); this.outside.delete(positionKey(roomId,p.id)); } }
+  clearPositions(m,roomId) { for (const p of m.participants) { const k=positionKey(roomId,p.id); this.positions.delete(k);this.outside.delete(k);this.seenOpponents.delete(k); } }
 }
 function validUuid(x) { return isUuid(x); }
 function name(x) { if (typeof x !== 'string') fail('INVALID_NAME'); const s = x.replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim(); if (!s || s.length > 20) fail('INVALID_NAME'); return s; }

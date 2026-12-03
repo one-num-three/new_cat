@@ -12,6 +12,45 @@ function fixture(){
 function snap(version=1,phase='CHASING') {return {version,serverTime:Date.now()+version,owner:false,venue:{lat:32,lng:118,radiusM:200},roster:[{id:'me',role:'mouse'},{id:'hidden',role:'cat',lat:99,lng:99}],visiblePositions:phase==='CHASING'?[{id:'me',lat:32.001,lng:118.001,accuracy:7}]:[],intel:[],match:{id:'match',phase,myRole:'mouse',myStatus:'active',captured:1,target:4,remainingMs:50000}};}
 const settle=()=>new Promise(r=>setImmediate(r));
 
+test('loss freezes only last authorized pins; alerts, camera, fog and card distances never use the held fixes',()=>{
+ const {p}=fixture(),s=mouseSnapshot(1,49);
+ s.roomId='r';s.roster=[{id:'me',role:'mouse',status:'active'},{id:'friend',role:'mouse',status:'active'},{id:'cat',role:'cat',status:'active'}];
+ s.visiblePositions.push({id:'friend',lat:32.002,lng:118.002});p.apply(s);
+ const known=p.data.geoData.points.find(p=>p.piece.key==='p/cat');
+ const loss=(v,permissions)=>({...s,version:v,serverTime:s.serverTime+v*1000,visiblePositions:[],retainedEnemyIds:permissions});
+ p.apply(loss(2,['cat','never-seen']));
+ assert.equal(p.data.locationUnavailable,true);assert.equal(p.data.hasSelf,true);assert.equal(p.data.nearbyCat,false);assert.equal(p.encounterTarget,null);
+ assert.equal(p.data.sharedEnemyCount,0);assert.equal(p.data.geoData.vision.centers.length,0);assert.equal(p.data.accuracyLines.length,0);
+ for(const id of ['me','friend','cat']){
+   const pin=p.data.geoData.points.find(p=>p.piece.key==='p/'+id);
+   assert.equal(pin.piece.lastKnown,true);assert.equal(pin.piece.range,'');
+ }
+ assert.equal(p.data.geoData.points.some(p=>p.piece.key==='p/never-seen'),false);
+ assert.equal(p.data.geoData.points.find(p=>p.tone==='enemy').lat,known.lat);
+ p.setOffline('lost');assert.equal(p.data.geoData.points.every(p=>p.piece.lastKnown),true);assert.equal(p.data.supply,null);
+ const old=p.data.geoData.points.find(p=>p.tone==='enemy');old.seenAt=Date.now()-31000;
+ p.pinHistory.pins.get(old.piece.key).seenAt=old.seenAt;p.updateClock();
+ assert.equal(p.data.geoData.points.some(p=>p.tone==='enemy'),false);
+ p.apply(loss(3,[]));p.apply(loss(2,['cat']));assert.equal(p.data.geoData.points.some(p=>p.tone==='enemy'),false);
+ const recovered={...s,version:4,serverTime:s.serverTime+4000};p.apply(recovered);
+ assert.equal(p.data.locationUnavailable,false);assert.equal(p.data.geoData.points.some(p=>p.piece.lastKnown),false);
+ const paused=loss(5,[]);paused.match={...s.match,phase:'PAUSED',pauseReason:'lost_position'};p.apply(paused);
+ assert.ok(p.data.geoData.points.some(p=>p.piece.key==='p/me'&&p.piece.lastKnown));assert.equal(p.data.nearbyCat,false);
+ const switched=loss(6,['cat']);switched.match={...s.match,id:'another-round'};p.apply(switched);
+ assert.equal(p.data.geoData.points.some(p=>p.piece.kind!=='flag'),false);
+ p.apply({...s,version:7,serverTime:s.serverTime+7000});p.setOffline('invalid','身份失效');assert.equal(p.data.geoData.points.length,0);
+});
+
+test('the last-pin cache never crosses a viewer, room, role, terminal result or spectator transition',()=>{
+ const board=require('../../utils/board-pieces'),s=mouseSnapshot(1,40);
+ s.roster=[{id:'me',role:'mouse',status:'active'},{id:'cat',role:'cat',status:'active'}];
+ const cache=board.rememberPins(s,'me','r',board.scene(s,'me').points,null);
+ for(const [viewer,room,patch] of [['other','r',{}],['me','other',{}],['me','r',{myRole:'cat'}],['me','r',{myStatus:'captured'}],['me','r',{myStatus:'left'}],['me','r',{phase:'CANCELLED'}]]){
+   const view={...s,visiblePositions:[],retainedEnemyIds:['cat'],match:{...s.match,...patch}};
+   const pins=[];board.rememberPins(view,viewer,room,pins,cache);assert.equal(pins.length,0);
+ }
+});
+
 function mouseSnapshot(version,metres){
  const s=snap(version),me=s.visiblePositions[0];
  s.serverTime=100000+version*100;
@@ -114,12 +153,12 @@ test('supply drawer, measured countdown and true-radius map obey the current vie
  p.setOffline('');await p.useItem(tap);assert.equal(bodies.length,2);assert.equal(p.data.supply,null);
 });
 
-test('campus map identity survives disconnect and hide while all tactical positions clear',()=>{
+test('campus map retains the last self pin while disconnected and clears it when hidden',()=>{
  const catalog=require('../../utils/venue-catalog');
  for(const id of ['seu-jiulonghu-v1','seu-sipailou-v1']){
   const {p}=fixture(),s=snap();s.venue={...s.venue,mapId:id};p.apply(s);
-  p.setOffline('lost');assert.equal(p.data.venueMapId,id);assert.equal(p.data.parkArt,catalog.get(id).src);assert.equal(p.data.geoData.points.length,0);assert.equal(p.data.markers.length,0);
-  p.cleanup();assert.equal(p.data.venueMapId,id);assert.equal(p.data.parkArt,catalog.get(id).src);
+  p.setOffline('lost');assert.equal(p.data.venueMapId,id);assert.equal(p.data.parkArt,catalog.get(id).src);assert.equal(p.data.geoData.points[0].piece.state,'weak');assert.equal(p.data.markers.length,1);
+  p.cleanup();assert.equal(p.data.geoData.points.length,0);assert.equal(p.pinHistory,null);assert.equal(p.data.venueMapId,id);assert.equal(p.data.parkArt,catalog.get(id).src);
   p.active=true;p.apply({...s,version:2});assert.equal(p.data.offline,false);assert.equal(p.data.venueMapId,id);assert.ok(p.data.geoData.points.length>0);
  }
 });
@@ -178,7 +217,7 @@ test('fresh team GPS updates move the fog without camera writes, and a newer lob
  p.apply(s);assert.equal(p.data.match,null);assert.equal(p.data.geoData.vision,undefined);
 });
 test('offline and invalid models cannot invent self position or expose hidden roster coordinates',()=>{
- const {p}=fixture();p.apply(snap());assert.equal(p.data.markers.length,2);assert.equal(p.data.geoData.points.length,2);assert.ok([...p.data.geoData.points,...p.data.geoData.regions,...(p.data.geoData.boundary||[])].every(q=>q.lat!==99&&q.lng!==99));assert.equal(p.data.artMode,true);p.locateSelf();assert.match(p.data.error,/超出此图参考/);p.toggleMapMode();assert.equal(p.data.artMode,false);p.setOffline('lost');assert.equal(p.data.hasSelf,false);assert.equal(p.data.markers.length,0);assert.equal(p.data.geoData.points.length,0);const before=p.data.latitude;p.locateSelf();assert.equal(p.data.latitude,before);assert.match(p.data.error,/连接恢复/);
+ const {p}=fixture();p.apply(snap());assert.equal(p.data.markers.length,2);assert.equal(p.data.geoData.points.length,2);assert.ok([...p.data.geoData.points,...p.data.geoData.regions,...(p.data.geoData.boundary||[])].every(q=>q.lat!==99&&q.lng!==99));assert.equal(p.data.artMode,true);p.locateSelf();assert.match(p.data.error,/超出此图参考/);p.toggleMapMode();assert.equal(p.data.artMode,false);p.setOffline('lost');assert.equal(p.data.hasSelf,true);assert.equal(p.data.geoData.points.length,1);assert.equal(p.data.geoData.points[0].lat,32.001);assert.equal(p.data.geoData.points[0].piece.lastKnown,true);assert.equal(p.data.locationUnavailable,true);
 });
 test('drawer closes only after exit animation and swipe competes only on its grip',()=>{
  const {p}=fixture();p.openDrawer({currentTarget:{dataset:{tab:'rules'}}});assert.equal(p.data.drawerTab,'rules');p.sheetTouchStart({touches:[{clientX:100,clientY:10}]});p.sheetTouchEnd({changedTouches:[{clientX:105,clientY:90}]});assert.equal(p.data.drawer,true);assert.equal(p.data.drawerClosing,true);p.drawerAnimationEnd({detail:{animationName:'sheetEnter'}});assert.equal(p.data.drawer,true);p.drawerAnimationEnd({detail:{animationName:'sheetExit'}});assert.equal(p.data.drawer,false);
@@ -211,7 +250,7 @@ test('tray downward and upward grip gestures snap to state, suppress duplicate t
 });
 
 
-test('new pixel markers use only authorized positions, share anchors and clear on disconnect',()=>{
+test('new pixel markers use only authorized positions, share anchors and retain last known allies on disconnect',()=>{
  const {p}=fixture(),s=snap();s.visiblePositions.push({id:'friend',lat:32.002,lng:118.002});s.roster.push({id:'friend',role:'mouse'});p.apply(s);
  const board=require('../../utils/board-pieces');assert.equal(p.data.markers.length,3);
  for(const point of p.data.geoData.points){
@@ -219,5 +258,5 @@ test('new pixel markers use only authorized positions, share anchors and clear o
    assert.match(m.iconPath,/board-pieces/);assert.deepEqual(JSON.parse(JSON.stringify(m.anchor)),icon.anchor);
    assert.equal(m.width,icon.width);assert.equal(m.height,icon.height);assert.equal(m.callout,undefined);
  }
- assert.ok(!JSON.stringify(p.data.markers).includes('hidden'));assert.equal(p.data.geoData.points.length,3);p.setOffline('lost');assert.equal(p.data.markers.length,0);assert.equal(p.data.geoData.points.length,0);
+ assert.ok(!JSON.stringify(p.data.markers).includes('hidden'));assert.equal(p.data.geoData.points.length,3);p.setOffline('lost');assert.equal(p.data.markers.length,2);assert.ok(p.data.geoData.points.every(p=>p.piece.lastKnown));
 });

@@ -90,10 +90,17 @@ test('entry zoom establishes, eases in, settles exactly and stops on first inter
 });
 test('venue exterior leaves the inside of a concave boundary unshaded, including holes in the art overlay',()=>{
  const ring=[[0,0],[.004,0],[.004,.004],[.003,.004],[.003,.001],[.001,.001],[.001,.004],[0,.004]].map(([x,y])=>({latitude:origin.lat+y,longitude:origin.lng+x}));
- const win=fog.nativeWindow({latitude:origin.lat+.002,longitude:origin.lng+.002,mapScale:16,viewportWidth:390,viewportHeight:720});
+ const win=fog.nativeFrame({latitude:origin.lat+.002,longitude:origin.lng+.002,mapScale:16,viewportWidth:390,viewportHeight:720});
  const strips=boundary.nativeShade(ring,win);
  function inside(poly,lat,lng){let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.latitude>lat)!==(b.latitude>lat)&&lng<(b.longitude-a.longitude)*(lat-a.latitude)/(b.latitude-a.latitude)+a.longitude)hit=!hit;}return hit;}
  const covered=(x,y)=>strips.some(p=>inside(p.points,origin.lat+y,origin.lng+x));
  assert.equal(covered(.002,.002),true);assert.equal(covered(.0005,.002),false);assert.equal(covered(.002,.0005),false);
+ const far=fog.nativeFrame({latitude:origin.lat,longitude:origin.lng+3,mapScale:16,viewportWidth:390,viewportHeight:720});
+ assert.equal(boundary.nativeShade(ring,far).filter(p=>inside(p.points,origin.lat,origin.lng+3)).length,1);
+ const diagonal=[[0,0],[2,1],[0,2]].map(([longitude,latitude])=>({latitude,longitude}));
+ const clipped=boundary.nativeShade(diagonal,[[.5,.2,1.5,1.8]]);
+ for(const x of [.51,.75,1.01,1.49])for(const y of [.21,.55,1,1.33,1.79]){
+   assert.equal(clipped.filter(p=>inside(p.points,y,x)).length,inside(diagonal,y,x)?0:1);
+ }
  assert.equal(boundary.artMask([],400,500),'');assert.match(decodeURIComponent(boundary.artMask([{x:20,y:20},{x:80,y:20},{x:50,y:80}],400,500)),/fill-rule="evenodd"/);
 });

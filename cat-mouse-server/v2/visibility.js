@@ -51,4 +51,23 @@ function containsClue(clue,position){
   }
   return sight;
  }
-module.exports={mouseSight,RANGE_M,ALERT_M,makeClue,containsClue,rangeSight};
+// Retention grants name previously seen opponents, never their new coordinates.
+function retainSight(cache,key,match,viewer,positions,exact,vision,now){
+ const scope=[match.id,match.phase,viewer.role,match.eventSeq||0].join('/');
+ const previous=cache.get(key);
+ const current=new Map(exact.filter(p=>p.relation==='enemy').map(p=>[p.id,now]));
+ const retained=[];
+ if(previous?.scope===scope){
+  const share=viewer.role==='cat'?(vision.catTeamShare??vision.teamShare):(vision.mouseTeamShare??vision.teamShare);
+  const observerReady=positions.has(viewer.id) || (share && match.participants.some(p=>p.status==='active'&&p.role===viewer.role&&positions.has(p.id)));
+  for(const p of match.participants){
+   const seenAt=previous.ids.get(p.id);
+   if(seenAt==null||now-seenAt>30000||current.has(p.id)||p.status!=='active'||p.role===viewer.role||masked(match,p.id,now))continue;
+   if(!observerReady || !positions.has(p.id)){retained.push(p.id);current.set(p.id,seenAt);}
+  }
+ }
+ if(current.size)cache.set(key,{scope,ids:current,at:now});
+ else cache.delete(key);
+ return retained;
+}
+module.exports={mouseSight,RANGE_M,ALERT_M,makeClue,containsClue,rangeSight,retainSight};

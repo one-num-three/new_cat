@@ -2,12 +2,7 @@
   <nav-bar pinned="{{true}}" title="个人轨迹海报" back="{{true}}" appearance="{{themeMode}}" />
 
   <view class="shareWrap">
-    <view class="mapLayerSwitch" wx:if="{{mapLayer!=='auto'}}" aria-label="选择海报地图底图">
-      <button wx:if="{{canPixel}}" class="mapLayerChoice {{mapLayer==='pixel'?'mapLayerSelected':''}}" data-layer="pixel" bindtap="selectLayer" disabled="{{loading || saving}}">像素地图</button>
-      <button class="mapLayerChoice {{mapLayer==='standard'?'mapLayerSelected':''}}" data-layer="standard" bindtap="selectLayer" disabled="{{loading || saving}}">普通地图</button>
-    </view>
-    <text wx:if="{{mapLayer!=='auto'}}" class="mapLayerPrivacy">普通地图在线取图时仅提交地图中心，个人轨迹在本机绘制</text>
-    <text wx:if="{{source3D && mapLayer==='standard'}}" class="mapLayerPrivacy">3D 图层暂不支持导出，已改用普通地图</text>
+    <text class="mapLayerPrivacy">腾讯地图提供底图，个人轨迹在手机上绘制</text>
     <view class="sdvWoodCard posterCard">
       <image wx:if="{{posterPath}}" class="posterImage" src="{{posterPath}}" mode="widthFix" show-menu-by-longpress="{{true}}" bindtap="previewImage" />
       <view wx:else class="shareEmpty">
@@ -43,5 +38,5 @@
     </view>
   </view>
 
-  <canvas id="posterCanvas" type="2d" class="posterCanvas" style="width:941px;height:1672px" />
+  <canvas id="posterCanvas" type="2d" class="posterCanvas" />
 </view>

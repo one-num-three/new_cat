@@ -1,6 +1,6 @@
 # 猫鼠行动 · 微信试点
 
-当前源码版本 **v0.7.1**。[地图、沿路补给、房间目录、轨迹海报与体验版说明](RELEASE.md)
+最近发布版本为 **v0.7.1**。当前 `main` 还包含定位中断保留旧点、原生地图迷雾、腾讯轨迹海报及像素首页修订。[改动与试点说明](RELEASE.md)
 
 [组织者现场地图、服务器接口与交接](cat-mouse-server/ORGANIZER-HANDOFF.md) · [演练和使用说明](cat-mouse-server/ORGANIZER.md)
 

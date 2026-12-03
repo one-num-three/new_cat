@@ -94,6 +94,36 @@ function scene(snapshot,myId,localQuality,previous,ordinals=new Map()) {
   return {points,mine,godView,course,accuracyRing,headingTip};
 }
 
+// Cache rendered pins only. Historical points never enter scene(), fog, range or item rules.
+function stalePin(p){
+  if(p.piece.lastKnown)return p;
+  return {...p,piece:{...p.piece,lastKnown:true,state:'weak',heading:null,shared:false,far:false,range:'',
+    description:p.tone==='enemy'?'上次看到的对手位置':'上次确认的位置'}};
+}
+
+function rememberPins(snapshot,viewer,roomId,points,previous){
+  const m=snapshot.match;
+  if(!viewer||!roomId||!m?.id||m.myStatus!=='active'||snapshot.isReferee||snapshot.godView||
+      !(['HIDING','CHASING'].includes(m.phase)||m.phase==='PAUSED'&&m.pauseReason==='lost_position'))return null;
+  const scope=JSON.stringify([roomId,viewer,m.id,m.myRole]);
+  const current=new Map(points.filter(p=>p.piece.kind!=='flag').map(p=>[p.piece.key,p]));
+  for(const p of current.values())if(p.tone==='enemy')p.seenAt=Date.now();
+  if(previous?.scope===scope){
+    const roster=new Map((snapshot.roster||[]).map(p=>[p.id,p]));
+    const retained=new Set(snapshot.retainedEnemyIds||[]);
+    for(const [key,p] of previous.pins){
+      if(current.has(key))continue;
+      const id=key.slice(2),member=roster.get(id);
+      const ally=p.tone==='ally'&&member?.role===m.myRole&&member.status==='active';
+      const opponent=p.tone==='enemy'&&member?.role!==m.myRole&&member?.status==='active'&&retained.has(id)&&Date.now()-p.seenAt<=30000;
+      if(id===viewer||ally||opponent){
+        const pin=stalePin(p);current.set(key,pin);points.push(pin);
+      }
+    }
+  }
+  return {scope,viewer,roomId,pins:current};
+}
+
 function sprite(piece, heading=piece.heading, flash=false) {
   if(piece.kind==='self') {
     const suffix=piece.state==='weak'||piece.state==='out'?'-'+piece.state:hasHeading(heading)?'-course':'';
@@ -172,7 +202,7 @@ function card(points,keys,selected=keys?.[0]) {
   if(!visible.has(selected)) return null;
   const present=keys.filter(key=>visible.has(key)), p=visible.get(selected);
   return {keys:present,index:present.indexOf(selected),key:selected,name:p.name,status:p.description,shared:p.shared,range:p.range,
-    sprite:sprite(p,null),position:p.kind==='self'?'当前位置':p.range?'距'+(p.reference||'你')+' '+p.range:'等待本人定位'};
+    sprite:sprite(p,null),position:p.lastKnown?'位置尚未更新':p.kind==='self'?'当前位置':p.range?'距'+(p.reference||'你')+' '+p.range:'等待本人定位'};
 }
 
 function guidePoint(fix,name) {
@@ -180,4 +210,4 @@ function guidePoint(fix,name) {
     tag:'我',name,description:'本人位置',layer:90,heading:null}};
 }
 
-module.exports={scene,sprite,geometry,layout,native,card,guidePoint,screenHeading,metres,distance,bearing};
+module.exports={scene,rememberPins,stalePin,sprite,geometry,layout,native,card,guidePoint,screenHeading,metres,distance,bearing};

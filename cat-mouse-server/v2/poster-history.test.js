@@ -1,28 +1,17 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const local=require('../../room-tools/utils/poster-local-map'),poster=require('../../room-tools/utils/track-poster');
+const poster=require('../../room-tools/utils/track-poster');
 const root=path.resolve(__dirname,'../..');
 const id=randomUUID(),viewer=randomUUID(),other=randomUUID(),now=Date.now();
 const fix=(lat,lng,t=now)=>({lat,lng,sampledAt:t,recordedAt:t,accuracy:8,phase:'CHASING',segment:0});
 const native=require('../../utils/native-venue');
 
-test('offline ordinary maps follow GPS in both axes, carry attribution, and never substitute a nearby campus',()=>{
- for(const [site,lat,lng] of [['xuanwu-v4',32.068,118.795],['seu-jiulonghu-v1',31.884,118.824],['seu-sipailou-v1',32.054,118.793],['',31.304,121.48]]){
-  const points=[fix(lat,lng),fix(lat+.00002,lng+.00003,now+2000)],layer=local.layerFor(points);
-  assert.equal(layer.kind,site?'streets':'trace');
-  if(site){const image=fs.readFileSync(path.join(root,layer.path));assert.ok(layer.path.endsWith(site+'.png'));assert.ok(image.includes(Buffer.from('OpenStreetMap')));}
-  const raw={schema:'tracks-v1',scope:'self',coordinateSystem:'gcj02',players:[{role:'cat',points}]};
-  const data=poster.prepare(raw,native,layer),[a,b]=data.runs[0];
-  assert.ok(a.x<b.x&&a.y>b.y);
-  const printed=[],ctx=new Proxy({measureText:()=>({width:10}),fillText:t=>printed.push(t)},{get:(obj,key)=>obj[key]||(()=>{})});
-  poster.paint(ctx,site?{}:null,{},data,native,{});
-  assert.ok(printed.some(t=>site?/OpenStreetMap/.test(t):/本人 GPS 轨迹示意 · 无街道底图/.test(t)));
+test('OSM and fallback layers cannot be rendered as Tencent personal posters',()=>{
+ const raw={schema:'tracks-v1',scope:'self',coordinateSystem:'gcj02',players:[{role:'cat',points:[fix(31.88,118.82)]}]};
+ for(const layer of [{kind:'streets'},{kind:'trace'},{kind:'pixel'},undefined]){
+  assert.throws(()=>poster.prepare(raw,native,layer),/腾讯地图/);
  }
- assert.equal(local.layerFor([fix(31.884,118.824),fix(31.304,121.48,now+2000)]).kind,'trace');
- assert.throws(()=>local.layerFor([]),/没有有效 GPS/);
- assert.throws(()=>local.layerFor([{...fix(32,118),accuracy:100}]),/没有有效 GPS/);
 });
-
 function history(records, tracks) {
  let def,current=viewer;const calls=[],urls=[],storage=new Map([['v2MatchHistory',records]]);
  const wx={getStorageSync:k=>k==='v2UserId'?current:storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),navigateTo:o=>urls.push(o.url)};
@@ -33,16 +22,13 @@ function history(records, tracks) {
  const p={...def,data:{...def.data},setData(d){Object.assign(this.data,d);}};p.onShow();
  return {p,calls,urls,storage,switchTo:v=>{current=v;}};
 }
-test('failure to decode a bundled street map still renders an attributed-as-schematic personal route',async()=>{
- const points=[fix(31.884,118.824),fix(31.88402,118.82403,now+2000)];
- const raw={schema:'tracks-v1',scope:'self',coordinateSystem:'gcj02',players:[{role:'cat',points}]};
- const drawn=[],ctx=new Proxy({measureText:()=>({width:10}),fillText:t=>drawn.push(t)},{get:(o,k)=>o[k]||(()=>{})});
- const canvas={getContext:()=>ctx,createImage:()=>({set src(value){
-  if(value.includes('poster-streets')){this.onerror();return;}
+test('failure to decode the authenticated Tencent PNG rejects export',async()=>{
+ const raw={schema:'tracks-v1',scope:'self',coordinateSystem:'gcj02',players:[{role:'cat',points:[fix(31.88,118.82)]}]};
+ const canvas={createImage:()=>({set src(value){
+  if(value==='/map.png'){this.onerror();return;}
   this.width=value.includes('track-share-frame')?941:192;this.height=this.width===941?1672:192;this.onload();
  }})};
- const data=await poster.render(canvas,raw,native,local.layerFor(points));
- assert.equal(data.kind,'trace');assert.ok(drawn.some(s=>s.includes('无街道底图')));
+ await assert.rejects(poster.render(canvas,raw,native,{kind:'standard',center:{lat:31.88,lng:118.82},zoom:16,width:800,height:800,path:'/map.png'}),/图片加载失败/);
 });
 function record(matchId=id,extra={}){return {matchId,viewerId:viewer,endedAt:now-1000,myRole:'mouse',outcome:'mouse_win',nativeOnly:true,trackVersion:'tracks-v1',...extra};}
 const click=id=>({currentTarget:{dataset:{id,owner:true}}});

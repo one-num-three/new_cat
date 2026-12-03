@@ -125,48 +125,70 @@ function shadeCell(cell, center, radius) {
   return pieces;
 }
 
-function nativeFog(vision, appearance) {
-  if (!vision) return [];
-  const tint=pixels.palette(appearance).native;
-  const shade=vertices=>nativePolygon(vertices,tint);
-  const {centers,radiusM}=vision, tiles=[];
-  // Divide the world into short longitude spans so the native SDK never joins
-  // the two sides of the antimeridian across a user's viewport.
-  const bands=[-180,-90,0,90,180];
-  if(!centers.length) return bands.slice(1).map((e,i)=>shade(rect(bands[i],-85,e,85)));
-  const origin=centers[0], east=METRES*Math.cos(origin.lat*RAD);
-  const xy=centers.map(p=>[((p.lng-origin.lng+540)%360-180)*east,(p.lat-origin.lat)*METRES]);
-  const toGeo=([x,y])=>[origin.lng+x/east,origin.lat+y/METRES];
-  const xs=xy.map(p=>p[0]), ys=xy.map(p=>p[1]), pad=radiusM+50;
-  const box=rect(Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)+pad,Math.max(...ys)+pad);
-  const [west,minLat]=toGeo(box[0]), [eastEdge,maxLat]=toGeo(box[2]);
-  const south=Math.max(-85,minLat), north=Math.min(85,maxLat);
-  const spans=[-360,0,360].map(shift=>({w:Math.max(-180,west+shift),e:Math.min(180,eastEdge+shift),shift})).filter(span=>span.w<span.e);
-  const meridians=[...new Set([...bands,...spans.map(s=>s.w),...spans.map(s=>s.e)])].sort((a,b)=>a-b);
-  for(let i=1;i<meridians.length;i++){
-    const w=meridians[i-1], e=meridians[i];
-    if(!spans.some(span=>w<span.e && e>span.w)) tiles.push(shade(rect(w,-85,e,85)));
-    else {
-      if(south>-85) tiles.push(shade(rect(w,-85,e,south)));
-      if(north<85) tiles.push(shade(rect(w,north,e,85)));
+// Cover the observed viewport plus a generous pan margin. Snap the frame to map
+// tiles so repeated location samples and small gestures reuse the same geometry.
+// At country/world zoom split into short Mercator spans the SDK can render.
+function nativeFrame(view) {
+  if (!Number.isFinite(view?.latitude) || !Number.isFinite(view.longitude)) return [];
+  const zoom=Math.max(3,Math.min(20,Math.floor(view.mapScale||17))), count=2**zoom;
+  const width=view.viewportWidth||390,height=view.viewportHeight||844;
+  const group=2**Math.ceil(Math.log2(Math.max(512,width,height)/256));
+  const column=Math.round((view.longitude+180)/360*count/group)*group;
+  const row=Math.round(worldY(view.latitude)*count/group)*group;
+  const mx=group+Math.ceil(width/512)+1,my=group+Math.ceil(height/512)+1;
+  const left=2*mx>=count?0:column-mx,right=2*mx>=count?count:column+mx;
+  const top=Math.max(0,row-my),bottom=Math.min(count,row+my),step=count/8;
+  const latitude=y=>Math.atan(Math.sinh(Math.PI*(1-2*y/count)))/RAD;
+  const frames=[];
+  for(let x=left;x<right;){
+    const nextX=Math.min(right,(Math.floor(x/step)+1)*step);
+    const wrap=Math.floor(x/count)*count;
+    for(let y=top;y<bottom;){
+      const nextY=Math.min(bottom,(Math.floor(y/step)+1)*step);
+      frames.push([(x-wrap)/count*360-180,latitude(nextY),(nextX-wrap)/count*360-180,latitude(y)]);
+      y=nextY;
     }
+    x=nextX;
   }
-  // Inside a Voronoi cell the nearest friendly observer determines visibility.
-  // Each piece is disjoint, so overlap never darkens a shared sight circle.
-  for(const center of xy){
-    let cell=box;
-    for(const other of xy){
-      if(other===center) continue;
-      const dx=other[0]-center[0], dy=other[1]-center[1];
-      const mx=(other[0]+center[0])/2, my=(other[1]+center[1])/2;
-      cell=clip(cell,p=>(mx-p[0])*dx+(my-p[1])*dy);
+  return frames;
+}
+
+function nativeFog(vision, appearance, frames) {
+  if (!vision || !frames?.length) return [];
+  const tint=pixels.palette(appearance).native;
+  const {centers,radiusM}=vision, tiles=[];
+  for(const [w,s,e,n] of frames){
+    const mid=(w+e)/2;
+    const observers=[];
+    for(const c of centers){
+      const lng=mid+((c.lng-mid+540)%360)-180;
+      const latPad=radiusM/METRES, lngPad=latPad/Math.cos(Math.min(89,Math.abs(c.lat)+latPad)*RAD);
+      if(c.lat+latPad>=s && c.lat-latPad<=n && lng+lngPad>=w && lng-lngPad<=e)
+        observers.push({lat:c.lat,lng});
     }
-    for(const piece of shadeCell(cell,center,radiusM)){
-      const geo=piece.map(toGeo);
-      if(spans.length===1 && minLat>=-85 && maxLat<=85) tiles.push(shade(geo));
-      else for(const {shift} of spans){
-        const part=intersection(geo.map(([x,y])=>[x+shift,y]),rect(-180,-85,180,85));
-        if(part.length>=3) tiles.push(shade(part));
+    if(!observers.length){tiles.push(nativePolygon(rect(w,s,e,n),tint));continue;}
+    const origin=observers[0], east=METRES*Math.cos(origin.lat*RAD);
+    const xy=observers.map(p=>[(p.lng-origin.lng)*east,(p.lat-origin.lat)*METRES]);
+    const left=(w-origin.lng)*east,right=(e-origin.lng)*east;
+    const low=(s-origin.lat)*METRES,high=(n-origin.lat)*METRES;
+    const window=rect(left,low,right,high);
+    // shadeCell requires each observer in its own cell even when the circle
+    // reaches the viewport from just outside it. Clip back to the SDK frame.
+    const xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]);
+    const box=rect(Math.min(left,...xs),Math.min(low,...ys),Math.max(right,...xs),Math.max(high,...ys));
+    for(const center of xy){
+      let cell=box;
+      for(const other of xy){
+        if(other===center)continue;
+        const dx=other[0]-center[0],dy=other[1]-center[1];
+        const mx=(other[0]+center[0])/2,my=(other[1]+center[1])/2;
+        cell=clip(cell,p=>(mx-p[0])*dx+(my-p[1])*dy);
+      }
+      for(const piece of shadeCell(cell,center,radiusM)){
+        const part=intersection(piece,window);
+        if(part.length<3||Math.abs(area(part))<.000001)continue;
+        const geo=part.map(([x,y])=>[Math.max(w,Math.min(e,origin.lng+x/east)),Math.max(s,Math.min(n,origin.lat+y/METRES))]);
+        tiles.push(nativePolygon(geo,tint));
       }
     }
   }
@@ -216,4 +238,4 @@ function nativePixels(vision,window,appearance) {
   return tiles;
 }
 
-module.exports={coverage,circle,intersection,artMask,nativeFog,nativeWindow,nativePixels};
+module.exports={coverage,circle,intersection,artMask,nativeFog,nativeFrame,nativeWindow,nativePixels};

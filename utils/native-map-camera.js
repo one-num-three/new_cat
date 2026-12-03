@@ -1,6 +1,18 @@
 const validCenter = p => Number.isFinite(p?.latitude) && Number.isFinite(p?.longitude);
 const validScale = value => Number.isFinite(value) && value > 0;
 
+// A native region is one atomic observation of center and zoom. Midpoint in
+// Mercator Y (and eastward longitude span) also works at the date line.
+function regionView(region,width) {
+  const sw=region?.southwest,ne=region?.northeast;
+  if(!validCenter(sw)||!validCenter(ne)||!(width>0)||ne.latitude<=sw.latitude)return null;
+  const span=(ne.longitude-sw.longitude+360)%360;
+  if(!span)return null;
+  const rad=Math.PI/180,merc=lat=>Math.asinh(Math.tan(lat*rad));
+  return {latitude:Math.atan(Math.sinh((merc(sw.latitude)+merc(ne.latitude))/2))/rad,
+    longitude:(sw.longitude+span/2+540)%360-180,scale:Math.log2(width*360/(256*span))};
+}
+
 // The native map already moved itself. Its observed view is kept off the bound
 // properties so a rounded SDK gesture event cannot start a second camera move.
 function view(page) {
@@ -8,22 +20,31 @@ function view(page) {
   return {latitude,longitude,mapScale,...page.nativeViewport};
 }
 
+function cancelRegionRead(page){
+  clearTimeout(page.nativeRegionTimer);
+  page.nativeRegionTimer=null;
+  page.readingNativeRegion=false;
+  page.cameraRevision=(page.cameraRevision||0)+1;
+}
+
 function manual(page) {
+  cancelRegionRead(page);
   page.stopMapEntry?.(true);
   page.cameraTouched = true;
   page.onManualBrowse?.();
-  page.cameraRevision = (page.cameraRevision || 0) + 1;
 }
 
 function recordGesture(page, event, mapId, platform) {
   const detail = event.detail || {}, cause = detail.causedBy || event.causedBy;
-  if (!page.active || page.data.artMode || page.data.modelMode || !['gesture','drag','scale'].includes(cause)) return;
+  const phase=detail.type||event.type;
+  if (!page.active || page.data.artMode || page.data.modelMode || !(['gesture','drag','scale'].includes(cause) || (!cause&&phase==='end'&&page.readingNativeRegion))) return;
   manual(page);
-  if ((detail.type || event.type) !== 'end') return;
   const revision = page.cameraRevision;
+  const current=()=>page.active && page.cameraRevision===revision && !page.data.artMode && !page.data.modelMode;
   const remember = (point,scale) => {
-    if (!page.active || page.cameraRevision !== revision || page.data.artMode || page.data.modelMode) return;
+    if (!current()) return;
     const actual=view(page);
+    const centerChanged=validCenter(point)&&(actual.latitude!==point.latitude||actual.longitude!==point.longitude);
     if (validCenter(point)) {
       actual.latitude=point.latitude;
       actual.longitude=point.longitude;
@@ -31,18 +52,43 @@ function recordGesture(page, event, mapId, platform) {
     const scaleChanged=validScale(scale)&&scale!==actual.mapScale;
     if(validScale(scale))actual.mapScale=scale;
     page.nativeViewport=actual;
-    if(scaleChanged)page.refreshNativePixels?.();
+    if(scaleChanged||centerChanged)page.refreshNativePixels?.();
   };
-  const center = detail.centerLocation || detail.center;
-  remember(center,detail.scale);
-  if(!validCenter(center)||!validScale(detail.scale)){
+  if(phase==='begin'){
+    if(!page.refreshNativePixels || !(page.data.geoData?.vision || page.data.venuePolygons?.length))return;
+    const ctx=platform.createMapContext?.(mapId,page);
+    if(!ctx?.getRegion)return;
+    // WeChat delivers begin/end, so a long continuous drag needs intermediate
+    // samples. Only one SDK request is in flight; the endpoint wins a late reply.
+    page.readingNativeRegion=true;
+    let lastMovement=Date.now();
+    const sample=()=>{
+      if(!current()||Date.now()-lastMovement>30000)return;
+      ctx.getRegion({success:r=>{
+        if(!current())return;
+        const v=regionView(r,page.data.viewportWidth),prev=view(page);
+        if(v&&(v.latitude!==prev.latitude||v.longitude!==prev.longitude||v.scale!==prev.mapScale)){
+          lastMovement=Date.now();remember(v,v.scale);
+        }
+      },
+        complete:()=>{if(current())page.nativeRegionTimer=setTimeout(sample,180);}});
+    };
+    sample();return;
+  }
+  if(phase!=='end')return;
+  const observed=regionView(detail.region,page.data.viewportWidth);
+  const center = detail.centerLocation || detail.center || observed;
+  const scale=validScale(detail.scale)?detail.scale:observed?.scale;
+  remember(center,scale);
+  if(!validCenter(center)||!validScale(scale)){
     const context=platform.createMapContext?.(mapId,page);
     if(!validCenter(center))context?.getCenterLocation?.({success:p=>remember(p)});
-    if(!validScale(detail.scale))context?.getScale?.({success:r=>remember(null,r.scale)});
+    if(!validScale(scale))context?.getScale?.({success:r=>remember(null,r.scale)});
   }
 }
 
 function setView(page,changes) {
+  cancelRegionRead(page);
   const actual=view(page),target={...actual,...changes},revision=page.cameraRevision;
   const apply=()=>{
     if(page.cameraRevision!==revision||!page.active||page.data.artMode||page.data.modelMode)return;
@@ -74,6 +120,7 @@ function locate(page, point, mapId, platform) {
   }
   const revision=page.cameraRevision;
   page.nativeViewport={...target,mapScale:scale};
+  page.refreshNativePixels?.();
   const refresh=()=>{
     if (!page.active || page.cameraRevision!==revision || page.data.artMode || page.data.modelMode) return;
     // Force a changed native binding after a drag whose end coordinates haven't
@@ -87,4 +134,4 @@ function locate(page, point, mapId, platform) {
   else refresh();
 }
 
-module.exports={manual,recordGesture,locate,view,zoom,setView};
+module.exports={manual,recordGesture,cancelRegionRead,locate,view,zoom,setView};

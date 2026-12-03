@@ -182,11 +182,11 @@
 
   <view class="mapStatusRegion">
     <view wx:if="{{offline}}" class="sdvError mapStatus statusReconnect">
-      <text class="statusTitle">{{connection==='身份失效'?'身份失效 · 请回首页':'断线重连中…'}}</text>
+      <text class="statusTitle">{{connection==='身份失效'?'身份失效 · 请回首页':geoData.points.length?'位置信息无法更新 · 显示上次位置':'断线重连中…'}}</text>
       <button wx:if="{{connection==='身份失效'}}" class="compactButton" bindtap="goHome">回首页</button>
     </view>
     <view wx:elif="{{uiState==='paused'}}" class="sdvPaperCard mapStatus">
-      <text class="statusTitle">活动暂停 · {{pauseReasonText}}</text>
+      <text class="statusTitle">{{heldSelf?'活动暂停 · 位置信息无法更新':'活动暂停 · '+pauseReasonText}}</text>
     </view>
     <view wx:elif="{{uiState==='joining'}}" class="sdvPaperCard mapStatus">
       <text class="statusTitle">已补入{{roleText}} · 请在范围内定位</text>
@@ -196,6 +196,9 @@
     </view>
     <view wx:elif="{{uiState==='captured'}}" class="sdvPaperCard mapStatus">
       <text class="statusTitle">{{godView ? '已核验 · 上帝视角观战中' : '已核验 · 请前往集合点'}}</text>
+    </view>
+    <view wx:elif="{{locationUnavailable}}" class="sdvPaperCard mapStatus" role="status">
+      <text class="statusTitle">{{hasSelf?'位置信息无法更新 · 显示上次位置':'位置信息无法更新 · 等待定位'}}</text>
     </view>
     <view wx:elif="{{nearbyCat}}" class="mapStatus proximityWarning" role="alert">
       <text class="proximityBadge">!</text>

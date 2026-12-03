@@ -14,8 +14,8 @@ test('finished game carries the actual selected map layer into the track page',(
   assert.match(f.getUrl(),/matchId=a%26b/);assert.match(f.getUrl(),new RegExp('&mapLayer='+expected+'$'));
  }
 });
-test('track page passes the selected layer to the personal poster and validates input',()=>{
- for(const [layer,suffix] of [['standard','&mapLayer=standard'],['pixel','&mapLayer=pixel'],['model','&mapLayer=model'],['unknown',''],[undefined,'']]){
-  const f=page('room-tools/pages/tracks/tracks.js');f.p.onLoad({matchId:'m',mapLayer:layer});Object.assign(f.p,{active:true,raw:{},viewer:'me'});f.p.openPoster();assert.equal(f.getUrl(),'/room-tools/pages/share/share?matchId=m'+suffix);
+test('track page exports a Tencent poster independently of the selected game layer',()=>{
+ for(const layer of ['standard','pixel','model','unknown',undefined]){
+  const f=page('room-tools/pages/tracks/tracks.js');f.p.onLoad({matchId:'m',mapLayer:layer});Object.assign(f.p,{active:true,raw:{},viewer:'me'});f.p.openPoster();assert.equal(f.getUrl(),'/room-tools/pages/share/share?matchId=m');
  }
 });
