@@ -106,17 +106,23 @@ page{
   display:flex;
   flex-direction:column;
   overflow:hidden;
-  padding:0;
+  border:2px solid #654126;
+  padding:2px;
+  background:#e6b771;
+  box-shadow:inset 1px 1px 0 #ffdf9e,inset -1px -1px 0 #9b673b;
 }
+.sdvDusk .heroStage{border-color:#543b32;background:#ba9067;box-shadow:inset 1px 1px 0 #e6bc8c,inset -1px -1px 0 #805c47}
+.sdvDeepNight .heroStage{border-color:#342c2a;background:#806c55;box-shadow:inset 1px 1px 0 #aa987b,inset -1px -1px 0 #55483d}
 
 .heroMedia{
-  height:clamp(100px,calc((var(--vh,100vh) - var(--nav-height,64px)) * 0.24),190px);
+  position:relative;
+  height:0;
+  padding-top:44.4444%;
   overflow:hidden;
   background:linear-gradient(180deg,#e0f3ee,#fff4d9);
-  border-bottom:2px solid #c8995d;
 }
-.sdvDusk .heroMedia{background:linear-gradient(180deg,#64576e,#be9b78);border-color:#856141}
-.sdvDeepNight .heroMedia{background:linear-gradient(180deg,#24344e,#455647);border-color:#514635}
+.sdvDusk .heroMedia{background:linear-gradient(180deg,#64576e,#be9b78)}
+.sdvDeepNight .heroMedia{background:linear-gradient(180deg,#24344e,#455647)}
 
 .boardPost{
   position:absolute;
@@ -164,9 +170,18 @@ page{
 }
 
 .homeDuo{
+  image-rendering:pixelated;
+  position:absolute;
+  top:0;
+  left:0;
   display:block;
   width:100%;
   height:100%;
+}
+.sdvDusk .homeDuo{filter:brightness(.91) saturate(.88)}
+.sdvDeepNight .homeDuo{filter:brightness(.74) saturate(.78)}
+@media (min-width:600px){
+  .heroMedia{height:240px;padding-top:0}
 }
 
 .heroCaption{

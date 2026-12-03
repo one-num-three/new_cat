@@ -12,7 +12,7 @@ const expected={
   'result-mouse-scene.png':'608d659835380f7ed1994173739f5cfd4494b1da2753d40f369127ec5386b5b6',
   'summary-banner.png':'2061cb8618b1a4d65eeaf927a49d7138af18431c676490e007978d2afe165828'
 };
-test('settlement files stay versioned and the home duo is the only bundled scene',()=>{
+test('settlement artwork stays versioned and the home banner and navigation badge ship locally',()=>{
   assert.equal(config.settlementAssetBase,manifest.urlBase);
   const u=new URL(config.settlementAssetBase);
   assert.equal(u.protocol,'https:');assert.equal(u.host,new URL(config.baseUrl).host);
@@ -26,11 +26,15 @@ test('settlement files stay versioned and the home duo is the only bundled scene
     const hash=crypto.createHash('sha256').update(source).digest('hex');
     assert.equal(hash,expected[entry.name]);assert.equal(entry.sha256,hash);assert.equal(entry.bytes,source.length);
     assert.ok(source.equals(staged),'staged public artwork must exactly match the preserved original');
-    assert.equal(result.files.some(f=>f.file==='assets/sdv-v1/'+entry.name),entry.name==='result-mouse-scene.png');
+    assert.ok(!result.files.some(f=>f.file==='assets/sdv-v1/'+entry.name));
   }
   assert.ok(!result.files.some(f=>f.file==='assets/sdv-v1/header-banner.png'));
-  for(const page of ['pages/index/index.wxml','components/nav-bar/nav-bar.wxml'])
-    assert.ok(read(page).toString().includes('src="/assets/sdv-v1/result-mouse-scene.png"'));
+  const homeBanner='assets/sdv-v1/home-bridge-chase.webp';
+  assert.ok(result.files.some(f=>f.file===homeBanner));
+  assert.ok(read('pages/index/index.wxml').toString().includes('src="/'+homeBanner+'"'));
+  const kitten='assets/sdv-v1/nav-kitten.svg';
+  assert.ok(result.files.some(f=>f.file===kitten));
+  assert.ok(read('components/nav-bar/nav-bar.wxml').toString().includes('src="/'+kitten+'"'));
 });
 test('an image failure affects only artwork, ignores stale callbacks, and can be retried',()=>{
   const source=read('pages/map/map.js').toString('utf8'),wxml=read('pages/map/map.wxml').toString('utf8');let page;
