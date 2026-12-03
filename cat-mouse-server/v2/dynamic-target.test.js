@@ -68,11 +68,11 @@ test('dynamic targets count admitted mice once across cat joins, concurrent join
  await Promise.all([s.join(id,ids[8],'duplicate'),s.join(id,ids[8],'duplicate')]);assert.equal((await view()).roster.length,12);assert.equal((await view()).match.target,6);
  const save=store.save;store.save=async()=>{throw Error('db target rollback');};await assert.rejects(s.join(id,ids[12],'failed'),/db target rollback/);store.save=save;
  v=await view();assert.equal(v.roster.length,12);assert.equal(v.match.targetMouseCount,9);assert.equal(v.match.target,6);assert.equal((await store.query("SELECT * FROM events WHERE match_id=$1 AND kind='JOIN'",[v.match.id])).rows.length,4);
- // Expiring pending admissions and disconnecting cannot lower the target.
+ // Pending admissions waiting for GPS and disconnecting cannot lower the target.
  f.setNow(f.initial.serverTime+31001);for(const uid of ids.slice(0,8))await f.locate(uid);
- v=await view();assert.ok(v.roster.slice(8).every(p=>p.status==='left'));assert.equal(v.match.target,6);
+ v=await view();assert.ok(v.roster.slice(8).every(p=>p.status==='joining'));assert.equal(v.match.target,6);
  await s.pause(id,ids[0],'host');await serviceRecovery();
- async function serviceRecovery(){const restored=new Service(store,{localTest:true,now:()=>f.initial.serverTime+31001});await restored.recover();const v=await restored.read(id,ids[8]);assert.equal(v.match.target,6);assert.equal(v.match.targetMouseCount,9);assert.equal(v.match.myStatus,'left');assert.equal(v.match.phase,'PAUSED');assert.deepEqual(v.visiblePositions,[]);}
+ async function serviceRecovery(){const restored=new Service(store,{localTest:true,now:()=>f.initial.serverTime+31001});await restored.recover();const v=await restored.read(id,ids[8]);assert.equal(v.match.target,6);assert.equal(v.match.targetMouseCount,9);assert.equal(v.match.myStatus,'joining');assert.equal(v.match.phase,'PAUSED');assert.deepEqual(v.visiblePositions,[]);}
 }));
 test('joining before a near-winning capture raises the target atomically and persists the eventual new result',()=>fixture(async f=>{
  for(const mouse of f.mice.slice(0,3))await f.catchMouse(mouse);
@@ -83,6 +83,15 @@ test('joining before a near-winning capture raises the target atomically and per
  assert.equal((await f.catchMouse(f.mice[4])).outcome,'cat_win');v=await f.view();assert.equal(v.match.target,5);assert.equal(v.match.captured,5);
  const result=(await f.store.query('SELECT result FROM match_results WHERE room_id=$1',[f.roomId])).rows;assert.equal(result.length,1);assert.equal(result[0].result.target,5);assert.equal(result[0].result.targetMouseCount,7);assert.equal(result[0].result.joinPolicy,'reinforce-v2');
  await assert.rejects(f.service.join(f.roomId,f.ids[9],'too late'),/ROOM_FULL/);await f.view();assert.deepEqual((await f.store.query('SELECT result FROM match_results WHERE room_id=$1',[f.roomId])).rows,result);
+}));
+test('waiting members retain their seats without holding the short admission throttle indefinitely',()=>fixture(async f=>{
+ const waiting=Array.from({length:9},()=>crypto.randomUUID());
+ for(const actor of waiting.slice(0,8))await f.service.join(f.roomId,actor,'joining');
+ await assert.rejects(f.service.join(f.roomId,waiting[8],'next'),/JOIN_BUSY/);
+ f.setNow(f.initial.serverTime+30001);
+ await f.service.join(f.roomId,waiting[8],'next');
+ const view=await f.view();
+ assert.equal(view.roster.filter(p=>waiting.includes(p.id)&&p.status==='joining').length,9);
 }));
 test('a committed win or deadline cannot be reopened or rewritten by a late join',()=>fixture(async f=>{
  for(const mouse of f.mice.slice(0,3))await f.catchMouse(mouse);const proof=await f.service.token(f.roomId,f.mice[3]);

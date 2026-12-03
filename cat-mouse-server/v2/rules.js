@@ -1,5 +1,7 @@
 const RULES = Object.freeze({ version: 'pilot-0.2', hidingMs: 30000, chasingMs: 360000, intelMs: 30000, tokenMs: 45000, pauseBudgetMs: 600000 });
 const RANGE_RULE_VERSION = 'pilot-0.4';
+const MAX_ACCURACY_M = 150;
+const acceptsAccuracy = value => Number.isFinite(value) && value >= 0 && value <= MAX_ACCURACY_M;
 const RANGE_VISION = Object.freeze({ version:'range-v1', catM:300, mouseM:200, clueBufferM:200, clueRadiusM:80 });
 const TEAM_VISION_RULE_VERSION = 'pilot-0.5';
 const TEAM_RANGE_VISION = Object.freeze({ ...RANGE_VISION, version:'range-team-v1', teamShare:true });
@@ -35,4 +37,4 @@ function distance(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
   return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
-module.exports = { RULES, RANGE_RULE_VERSION, RANGE_VISION, TEAM_VISION_RULE_VERSION, TEAM_RANGE_VISION, visionFor, nextRoundRules, preset, targetFor, distance };
+module.exports = { RULES, MAX_ACCURACY_M, acceptsAccuracy, RANGE_RULE_VERSION, RANGE_VISION, TEAM_VISION_RULE_VERSION, TEAM_RANGE_VISION, visionFor, nextRoundRules, preset, targetFor, distance };

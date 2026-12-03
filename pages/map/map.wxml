@@ -1,4 +1,4 @@
-<view bindlayout="remeasureVenue" class="mapPage state-{{uiState}} {{terminal?'documentPage':'playPage'}} {{isReferee && !terminal?'refereePage':''}} {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--safe-bottom:{{safeBottom}}px;--tray-duration:{{devPreview && motionPreviewMs?motionPreviewMs:260}}ms">
+<view bindlayout="remeasureVenue" class="mapPage state-{{uiState}} {{terminal && uiState==='cancelled'?'sdvGrassCanvas':''}} {{terminal?'documentPage':'playPage'}} {{isReferee && !terminal?'refereePage':''}} {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--safe-bottom:{{safeBottom}}px;--tray-duration:{{devPreview && motionPreviewMs?motionPreviewMs:260}}ms">
 <view class="motionPreference" aria-hidden="true"></view>
 <nav-bar title="猫鼠行动" pinned="{{terminal}}" preview="{{devPreview}}" custom="{{!!(match && !terminal)}}" appearance="{{themeMode}}">
   <view wx:if="{{match && !terminal}}" class="hudPlaque navRolePlaque {{isReferee?'role-referee':'role-'+match.myRole}}" aria-label="阵营与状态">
@@ -166,6 +166,9 @@
     <button class="pieceCardClose" catchtap="closeBoardCard" aria-label="关闭点位详情">×</button>
   </view>
   <view class="mapTools" aria-label="地图辅助工具">
+    <button wx:if="{{geoData.supplyZone}}" class="edgeButton" hover-class="sdvPressed" bindtap="focusSupply" aria-label="在地图上查看公共补给圈">
+      <pixel-glyph kind="bag" size="21" tone="leaf" />
+    </button>
     <button wx:if="{{!isReferee && !offline && !terminal && match.myStatus==='active' && (match.phase==='CHASING' || match.phase==='HIDING')}}" class="edgeButton emergencyEdgeBtn" hover-class="sdvPressed" bindtap="promptEmergency" aria-label="紧急暂停">
       <pixel-glyph kind="pause" size="16" tone="light" />
       <text class="edgeBtnText">暂停</text>

@@ -54,6 +54,14 @@ Component({
        ctx.closePath();ctx.strokeStyle='#665da5';ctx.lineWidth=2;ctx.stroke();ctx.restore();
      }
    }
+   const supply=this._world.supplyRing?.map(screen);
+   if(supply?.length && supply.every(Boolean)){
+     const ctx=this._output,ratio=this._canvas.width/this._width;
+     ctx.save();ctx.scale(ratio,ratio);ctx.beginPath();ctx.moveTo(supply[0].x,supply[0].y);
+     for(const p of supply.slice(1))ctx.lineTo(p.x,p.y);
+     ctx.closePath();ctx.fillStyle='rgba(33,171,156,.22)';ctx.fill();
+     ctx.strokeStyle='#c3f6e7';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#12766e';ctx.lineWidth=3;ctx.stroke();ctx.restore();
+   }
    const ring=this._world.accuracyRing||[];
    if(ring.length){
      const ctx=this._output, ratio=this._canvas.width/this._width;
@@ -71,7 +79,7 @@ Component({
    }
    this.setData({pins,itemTrail,boardPins:markers.board.layout(pieces),...(this.data.simulatorImage?{previewSrc:this._canvas.toDataURL('image/png')}:{})});this._drawCount=(this._drawCount||0)+1;this._lastDrawMs=Date.now()-start;
   },
-  drawRegions(gl){for(const group of [{rings:this._world.regions,color:[.95,.31,.10]},{rings:this._world.supplyRing?[this._world.supplyRing]:[],color:[.07,.58,.51]},{rings:this._world.boundary?.length?[this._world.boundary]:[],color:[.28,.5,.38]}]){if(!group.rings.length)continue;const values=[];for(const ring of group.rings)for(let i=0;i<ring.length-1;i++)for(const p of [ring[i],ring[i+1]])values.push(p.x*10,15,p.z*10);
+  drawRegions(gl){for(const group of [{rings:this._world.regions,color:[.95,.31,.10]},{rings:this._world.boundary?.length?[this._world.boundary]:[],color:[.28,.5,.38]}]){if(!group.rings.length)continue;const values=[];for(const ring of group.rings)for(let i=0;i<ring.length-1;i++)for(const p of [ring[i],ring[i+1]])values.push(p.x*10,15,p.z*10);
     if(!this._regionBuffer){this._regionBuffer=gl.createBuffer();this._gpu.push(this._regionBuffer);}gl.bindBuffer(gl.ARRAY_BUFFER,this._regionBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.DYNAMIC_DRAW);const [pos,normal,color,uv]=this._attrs;for(const a of [normal,color,uv])gl.disableVertexAttribArray(a);gl.vertexAttrib3f(normal,0,1,0);gl.vertexAttrib3f(color,...group.color);gl.vertexAttrib2f(uv,1,1);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.LINES,0,values.length/3);gl.enable(gl.DEPTH_TEST);}
   },
   drawFog(matrix){
@@ -138,7 +146,7 @@ Component({
     return true;
   },
   focusPoint(tone,initial=false,enemyKey){
-    const points=this._world?.points||[],p=points.find(p=>p.tone===tone);
+    const points=this._world?.points||[],p=tone==='supply'?(this._world?.supplyRing&&model.project(this.data.geoData.supplyZone,this.data.imageId)):points.find(p=>p.tone===tone);
     if(!this._ready||this._shown===false||!p||enemyKey&&!this.data.geoData?.playMap)return false;
     let view={...this._camera,x:p.x,z:p.z};
     if(initial&&this.data.geoData?.playMap){

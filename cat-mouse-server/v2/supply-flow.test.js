@@ -221,11 +221,16 @@ test('four authenticated clients earn independently, privately consume tiers and
   const actors=role=>started.roster.filter(p=>p.role===role).map(p=>members.find(m=>m.id===p.id));
   const [cat,otherCat]=actors('cat'),[mouse,otherMouse]=actors('mouse');
   const use=(level,extra={})=>({commandId:randomUUID(),matchId:f.id,chargeWindow:0,level,...extra});
-  assert.equal(started.match.settings.supplyRules,'supply-v1');assert.equal(started.supply.zone,null);
+  assert.equal(started.match.settings.supplyRules,'supply-v1');assert.equal(started.supply.zone,null);assert.equal(started.supplyZone,null);
   assert.equal((await f.req(host,'PUT','/supply',{expectedVersion:started.version,commandId:randomUUID(),action:'disable'},400)).error,'IN_PROGRESS');
   assert.equal((await f.req(mouse,'POST','/items/use',use(1),400)).error,'SUPPLY_UNAVAILABLE');
   const at=new Map([[otherCat.id,80]]);await f.chase(at);
   assert.equal((await f.read(mouse)).supply.zone.radiusM,50);assert.equal((await f.read(otherCat)).supply.zone,null);
+  const publicZone=(await f.read(mouse)).supplyZone;
+  assert.equal(publicZone.radiusM,50);
+  assert.deepEqual(Object.keys(publicZone).sort(),['closesAt','lat','lng','openedAt','radiusM']);
+  assert.deepEqual((await f.read(otherCat)).supplyZone,publicZone);
+  await f.req(outsider,'GET','',undefined,403);
   assert.equal((await f.read(host)).supplySetup.sites,undefined);
   for(const [p,status] of [[null,401],[outsider,403]])await f.req(p,'POST','/items/use',use(1),status);
   assert.equal((await f.req(mouse,'POST','/items/use',use(1,{matchId:randomUUID()}),400)).error,'MATCH_CHANGED');
@@ -250,6 +255,7 @@ test('four authenticated clients earn independently, privately consume tiers and
   assert.equal((await f.req(mouse,'POST','/items/use',use(1),400)).error,'SUPPLY_EMPTY');
   assert.equal((await f.req(cat,'POST','/items/use',use(1))).kind,'quiet');
   const [a,b]=await Promise.all([f.wire(otherCat),f.wire(otherMouse)]);
+  assert.deepEqual(a.supplyZone,publicZone);assert.deepEqual(b.supplyZone,publicZone);
   assert.equal(a.supply.zone,null);assert.equal(a.supply.points,6);assert.equal(b.supply.held,true);
   assert.equal(a.visiblePositions.some(p=>p.id===mouse.id),false);
   assert.equal(a.visiblePositions.some(p=>p.id===cat.id),true);
@@ -258,6 +264,16 @@ test('four authenticated clients earn independently, privately consume tiers and
   assert.equal(a.events.some(e=>JSON.stringify(e).includes('cloak')),false);
   const qr=await f.req(mouse,'POST','/token',{});const c=await f.req(cat,'POST','/capture',{commandId:randomUUID(),matchId:f.id,token:qr.token});
   assert.equal(c.accepted,true);const out=await f.read(mouse);assert.equal(out.match.myStatus,'captured');assert.equal(out.supply,null);
+  assert.deepEqual(out.supplyZone,publicZone);
+  const room=await f.ctx.store.room(f.roomId);
+  for(const spectate of [false,true]){
+    room.state.match.capturedSpectate=spectate;
+    const v=f.ctx.service.view(room,mouse.id);
+    assert.deepEqual(v.supplyZone,publicZone);assert.equal(v.supply,null);
+  }
+  room.state.refereeId=host.id;room.state.hostMode='referee';
+  const ref=f.ctx.service.view(room,host.id);
+  assert.equal(ref.isReferee,true);assert.deepEqual(ref.supplyZone,publicZone);
   assert.equal((await f.req(mouse,'POST','/items/use',use(1),403)).error,'FORBIDDEN');assert.equal(await count(),3);
 });
 
@@ -280,7 +296,7 @@ test('rollback, disk restart, paused time, deadline and replay isolate durable a
   assert.equal((await f.read(members[1])).supply.confirmedMs,0);
   assert.equal((await f.read(host)).supply.effectMs>0,true);assert.deepEqual(await f.req(host,'POST','/items/use',spent),used);
   assert.equal(await awards(f.id),1);
-  f.step(4000);await f.live();const bad=await f.loc(members[1],0,{accuracy:60});assert.equal(bad.accepted,false);
+  f.step(4000);await f.live();const bad=await f.loc(members[1],0,{accuracy:150.01});assert.equal(bad.accepted,false);
   assert.equal((await f.read(members[1])).supply.zone,null);
   f.step(1);await f.loc(members[1]);assert.equal((await f.read(members[1])).supply.confirmedMs,0);
   f.step(2000);await f.live();
@@ -299,7 +315,9 @@ test('rollback, disk restart, paused time, deadline and replay isolate durable a
 test('reinforcement, lost GPS and delayed use commands cannot transfer or consume a later award',async t=>{
   const f=await roomFixture(t),{host,outsider}=f;await f.start();await f.chase();
   await f.req(outsider,'POST','/join',{nickname:'补入'});
-  assert.equal((await f.read(outsider)).supply,undefined);
+  const newcomer=await f.read(outsider);
+  assert.equal(newcomer.supply,undefined);
+  assert.ok(newcomer.supplyZone);assert.deepEqual(newcomer.supplyZone,(await f.read(host)).supplyZone);
   await f.loc(outsider);let personal=(await f.read(outsider)).supply;
   assert.equal(personal.points,6);assert.equal(personal.held,false);assert.equal(personal.confirmedMs,0);
   for(const dt of [4000,4000,2000]){
@@ -319,6 +337,7 @@ test('reinforcement, lost GPS and delayed use commands cannot transfer or consum
   const acknowledged=await f.req(outsider,'POST','/items/use',second);assert.equal(acknowledged.points,0);
   await f.req(outsider,'POST','/join',{nickname:'补入'});assert.equal((await f.read(outsider)).supply.points,0);
   assert.equal((await f.read(host)).supply.points,6);
-  f.step(31000);assert.equal((await f.read(outsider)).match.pauseReason,'lost_position');
-  assert.equal((await f.read(outsider)).supply,undefined);
+  f.step(31000);const stale=await f.read(outsider);
+  assert.equal(stale.match.phase,'CHASING');assert.equal(stale.match.myStatus,'active');
+  assert.equal(stale.supply.zone,null);assert.equal(stale.supply.held,false);
 });

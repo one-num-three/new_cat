@@ -55,7 +55,7 @@ async function main(){
     const weak=room.bots[2];weak.weakUntil=Date.now()+7000;
     await until(()=>operator.members.find(p=>p.id===weak.user.id)?.quality?.accepted===false);
     const quality=operator.members.find(p=>p.id===weak.user.id);
-    assert(quality.position&&quality.quality.accuracy===76);
+    assert(quality.position&&quality.quality.accuracy===176);
     await until(()=>operator.members.find(p=>p.id===weak.user.id)?.quality?.accepted===true,12000);
     notes.gps={rejectedAccuracyM:quality.quality.accuracy,lastAcceptedAccuracyM:quality.position.accuracy,recovered:true};
     await until(()=>operator.board.phase==='CHASING',95000);

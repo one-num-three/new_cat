@@ -77,7 +77,7 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
   async function upload(r,b,active,now){
     const pos=point(r.venue,b.x,b.y);
     const low=active&&b.weakUntil>now;
-    await send(r,'/location','POST',{...pos,coordinateSystem:'gcj02',accuracy:low?76:b.accuracy,sampledAt:now,sampleSeq:++b.seq,...(active?{matchId:r.matchId}:{})},b.user);
+    await send(r,'/location','POST',{...pos,coordinateSystem:'gcj02',accuracy:low?176:b.accuracy,sampledAt:now,sampleSeq:++b.seq,...(active?{matchId:r.matchId}:{})},b.user);
     if(active&&!r.paused&&now-b.stepAt>6500){b.stepAt=now;await send(r,'/steps/test','POST',{matchId:r.matchId,count:b.steps},b.user);}
   }
   async function startRoom(r){

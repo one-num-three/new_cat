@@ -149,7 +149,7 @@ const result = await fetch('../api/v2/organizer/workspace/rooms/' + room.id + '/
 
 - 工作台 WebSocket 地址为 `wss://seu-link.fit/catmouse/api/v2/organizer/live?room=<UUID>`。浏览器携带同源工作台 Cookie，握手和推送均复核房间权限。消息为 `{"type":"ROOM","room":{…}}`。变更约 250 ms 聚合，约 1.5 s 发送完整快照兜底。切房先关闭旧连接并清空轨迹。
 - 玩家沿用 `/api/v2/live?room=<UUID>` 和 Bearer 鉴权，接收自己的可见范围与 `match.score,myScore,scoringRule,announcement,mySos`。线上既有的小程序裁判 `lobby-swap,become-referee,ruling,broadcast` 路由继续使用房间前缀和原有权限。
-- 定位卡独立展示在线状态和 GPS 质量。误差 ≤10 米为良好，≤25 米为一般，更大为较弱，超过 5 秒为过期，未上报或缺少精度为未知。新鲜但误差超过 50 米的报告可显示误差和时间，服务器过滤其坐标，地图保留最后有效点。
+- 定位卡独立展示在线状态和 GPS 质量。精度 ≤10 米为良好，≤25 米为一般，更大为较弱，超过 5 秒为过期。服务端接受微信报告的 0–150 米水平精度，包含 150 米。超过上限时地图保留最后有效点。玩家定位或网络中断后保留身份，计时继续。上表 15 分钟演练记录采用当时的旧门槛。
 - PostgreSQL `events` 是裁决、抓捕与规则变更的时间线，`operation_commands` 去重，`match_results` 固化赛果。精确位置单独存储于 `match_track_points` 与 `match_capture_sites`，步数增量存储于 `match_steps`。轨迹、抓捕地和步数按已有七日窗口清理。大屏只从聚合白名单生成。
 
 ## 启动、验收与回滚

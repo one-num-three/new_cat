@@ -42,8 +42,8 @@ async function roomSnapshot(store,service,room){
     const low=service.qualityReports.get(room.id+':'+p.id);
     const useLow=low&&low.revision===revision&&low.matchId===(m?.id||null)&&low.at>(p.position?.sampledAt||0);
     const accuracy=useLow?low.accuracy:p.position?.accuracy??null,at=useLow?low.at:p.position?.sampledAt??null;
-    const level=at===null||!accuracy?'missing':now-at>5000?'stale':accuracy<=10?'good':accuracy<=25?'fair':'poor';
-    p.quality={level,accuracy:accuracy>0?accuracy:null,at,accepted:at===null?null:!useLow};
+    const level=at===null||!Number.isFinite(accuracy)?'missing':now-at>5000?'stale':accuracy<=10?'good':accuracy<=25?'fair':'poor';
+    p.quality={level,accuracy,at,accepted:at===null?null:!useLow};
   }
   const supplyZone=supply.fieldZone(m,now);
   return {id:room.id,code:room.code,version:s.version,name:s.activityName||null,venueName:venueName(s.venue.mapId),mapScope:'field',matchId:m?.id||null,resumePhase:m?.resumePhase||null,seq:m?.eventSeq||0,at:now,board:board(s,now),

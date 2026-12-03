@@ -10,7 +10,8 @@ test('viewport centers and fits authorized valid points in a north-up 800 square
  const testPoint=p=>{const x=(p.lng-r.center.lng)/360*256*2**r.zoom;const merc=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));const y=(merc(r.center.lat)-merc(p.lat))/(2*Math.PI)*256*2**r.zoom;assert.ok(Math.abs(x)<320&&Math.abs(y)<320);};sample.players[0].points.forEach(testPoint);
 });
 test('no usable points and unsupported geographic bounds fail closed',()=>{
- const s=clone(sample);s.players[0].points=[{lat:31,lng:118,accuracy:51}];assert.throws(()=>viewport(s),/POSTER_MAP_EMPTY/);
+ const s=clone(sample);s.players[0].points=[{lat:31,lng:118,accuracy:150}];assert.equal(viewport(s).center.lng,118);
+ s.players[0].points[0].accuracy=150.01;assert.throws(()=>viewport(s),/POSTER_MAP_EMPTY/);
  s.players[0].points=[{lat:2,lng:118,accuracy:1}];assert.throws(()=>viewport(s),/POSTER_MAP_UNAVAILABLE/);
  s.players[0].points=[{lat:4,lng:74,accuracy:1},{lat:52,lng:134,accuracy:1}];assert.throws(()=>viewport(s),/POSTER_MAP_UNAVAILABLE/);
 });

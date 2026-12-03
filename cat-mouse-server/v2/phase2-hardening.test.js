@@ -135,7 +135,7 @@ test('remove ruling, allowLateJoin toggle, referee roster status, session cache,
     assert.equal(overLimit.status, 400);
     assert.equal(overLimit.data.error, 'ROOM_LIMIT_REACHED');
 
-    // 3. Referee mode room + allowLateJoin=false + lost_position unblocked via remove ruling
+    // 3. Referee mode room + allowLateJoin=false + signal loss and explicit remove ruling
     const created = (await call('POST', '/api/v2/rooms', { total: 3, cats: 1, mice: 2, nickname: '裁判长', hostMode: 'referee', venue }, ref.token)).data;
     const roomUrl = '/api/v2/rooms/' + created.roomId;
     for (const [u, nick] of [[cat, '猫'], [m1, '鼠1'], [m2, '鼠2']]) {
@@ -187,33 +187,28 @@ test('remove ruling, allowLateJoin toggle, referee roster status, session cache,
     assert.equal(tier1Snap.match.phase, 'CHASING');
     assert.ok(tier1Snap.notices?.some(n => n.kind === 'host_signal'));
 
-    // Tier 2: ALL active mice go silent >30s -> triggers lost_position PAUSED; resume blocked until >=1 mouse fresh
-    for (let s = 0; s < 2; s++) {
-      now += 18000;
-      await loc(onlineCat);
-    }
-    const pausedSnap = (await call('GET', roomUrl, undefined, ref.token)).data;
-    assert.equal(pausedSnap.match.phase, 'PAUSED');
-    assert.equal(pausedSnap.match.pauseReason, 'lost_position');
-    const cantResume = await call('POST', roomUrl + '/resume', {}, ref.token);
-    assert.equal(cantResume.data.error, 'LOCATION_REQUIRED');
-
-    // Online mouse & cat refresh -> resume succeeds cleanly even though offlineId stays silent!
-    for (const u of onlineUsers) await loc(u);
-    const resumed = await call('POST', roomUrl + '/resume', {}, ref.token);
-    assert.equal(resumed.status, 200);
-    assert.equal(resumed.data.match.phase, 'CHASING');
-
-    // Tier 3: offlineId stays silent >= 180s after 30s resume grace -> auto-dropped (LEAVE timeout), target recalculated
+    // Even a whole team losing signal must not change the score or stop the clock.
+    now += 36000;
+    await loc(onlineCat);
+    const silent = (await call('GET', roomUrl, undefined, ref.token)).data;
+    assert.equal(silent.match.phase, 'CHASING');
+    assert.equal(silent.match.pauseReason, null);
     for (let step = 0; step < 9; step++) {
       now += 25000;
       for (const u of onlineUsers) await loc(u);
     }
-    const afterDrop = (await call('GET', roomUrl, undefined, ref.token)).data;
-    assert.equal(afterDrop.match.phase, 'CHASING');
-    assert.equal(afterDrop.roster.find(p => p.id === offlineId).status, 'left');
-    assert.equal(afterDrop.match.targetMouseCount, 1);
-    assert.equal(afterDrop.match.target, 1);
+    const held = (await call('GET', roomUrl, undefined, ref.token)).data;
+    assert.equal(held.match.phase, 'CHASING');
+    assert.equal(held.match.endsAt, silent.match.endsAt);
+    assert.equal(held.roster.find(p => p.id === offlineId).status, 'active');
+    assert.equal(held.match.targetMouseCount, 2);
+    assert.equal(held.match.target, silent.match.target);
+    const manual = await call('POST', roomUrl + '/ruling', {
+      commandId: crypto.randomUUID(), matchId: started.match.id, playerId: offlineId, action: 'remove'
+    }, ref.token);
+    assert.equal(manual.status, 200);
+    assert.equal(manual.data.match.targetMouseCount, 1);
+    assert.equal(manual.data.match.target, 1);
 
     // Manual remove ruling on the last mouse cleanly settles the match and prunes left mice from next-round roster
     const removed = await call('POST', roomUrl + '/ruling', { commandId: crypto.randomUUID(), matchId: started.match.id, playerId: miceIds[0], action: 'remove' }, ref.token);
@@ -314,7 +309,7 @@ test('early start, single-player outside tolerance, 20s capture window, and emer
     assert.equal(afterStray.match.phase, 'CHASING');
     assert.ok(afterStray.notices?.some(n => n.kind === 'host_boundary'));
 
-    // Bring strayMouse back smoothly & test 18s capture window + 650s emergency pause immunity
+    // A valid QR does not authorize use of a stale or distant position.
     for (const latStep of [32.0018, 32.0008, 32]) {
       now += 5000;
       await loc(cat);
@@ -323,7 +318,18 @@ test('early start, single-player outside tolerance, 20s capture window, and emer
     }
     const tokRes = await call('POST', roomUrl + '/token', {}, mice[0].token);
     assert.equal(tokRes.status, 200);
-    now += 15000; // within 20s capture window and 45s token window
+    const tryCapture = () => call('POST', roomUrl + '/capture', {
+      commandId: crypto.randomUUID(), matchId: chasingSnap.match.id, token: tokRes.data.token
+    }, cat.token);
+    now += 20001;
+    assert.equal((await tryCapture()).data.error, 'LOCATION_REQUIRED');
+    await loc(cat);
+    await loc(mice[0], 32.00054, 118); // approximately 60 m
+    assert.equal((await tryCapture()).data.error, 'LOCATION_REQUIRED');
+    now += 1000;
+    await loc(cat);
+    await loc(mice[0]);
+    now += 20000; // inclusive cutoff; neither rejection consumed the 45s token
     const cap = await call('POST', roomUrl + '/capture', { commandId: crypto.randomUUID(), matchId: chasingSnap.match.id, token: tokRes.data.token }, cat.token);
     assert.equal(cap.status, 200);
 
@@ -425,7 +431,7 @@ test('revived player GPS unblock, needsTick idle silence, and lateJoin excluding
   }
 });
 
-test('batch 4 hardening: 401 race, requesting permission hide, toggleReady cancel, lobby expire target, referee/rule left mice, captured leave, ws canonical roomId', async () => {
+test('batch 4 hardening: 401 race, requesting permission hide, toggleReady cancel, delayed lobby target, referee/rule left mice, captured leave, ws canonical roomId', async () => {
   // 1. v2.js concurrent-401 returns UNAUTHENTICATED (not STALE_SESSION), while account switch still returns STALE_SESSION
   {
     const callbacks = [], storage = new Map([['v2Token', 'tok-1'], ['v2UserId', 'u-1']]);
@@ -527,7 +533,7 @@ test('batch 4 hardening: 401 race, requesting permission hide, toggleReady cance
     assert.deepEqual(readyArgs, ['room-1', false]);
   }
 
-  // 4. Backend: JOIN_EXPIRED lobby recalc + becomeReferee/rule-change left mice + captured leave + ws canonical roomId
+  // 4. Backend: delayed lobby admission + becomeReferee/rule-change left mice + captured leave + ws canonical roomId
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catmouse-batch4-'));
   let now = Date.now();
   const ctx = await createServer({
@@ -588,14 +594,14 @@ test('batch 4 hardening: 401 race, requesting permission hide, toggleReady cance
     });
     assert.equal(wsSnap.roomId, created.roomId);
 
-    // Advance past joinDeadline in 20s steps (avoiding lost_position pause) so unready lobby members expire via JOIN_EXPIRED
+    // Unready members keep their places beyond the former join deadline.
     for (let s = 0; s < 5; s++) {
       now += 20000;
       for (const u of [host, u2, u3, u4]) await loc(u);
     }
-    const afterExpire = (await call('GET', roomUrl, undefined, host.token)).data;
-    const activeMiceCount = afterExpire.roster.filter(p => p.role === 'mouse' && p.status !== 'left').length;
-    assert.equal(afterExpire.match.targetMouseCount, activeMiceCount, 'fromLobby JOIN_EXPIRED must recalculate targetMouseCount');
+    const afterWait = (await call('GET', roomUrl, undefined, host.token)).data;
+    const activeMiceCount = afterWait.roster.filter(p => p.role === 'mouse' && p.status !== 'left').length;
+    assert.equal(afterWait.match.targetMouseCount, activeMiceCount, 'pending players must remain counted');
 
     // Host becomes referee -> cats/mice counts must exclude left participants
     const refSnap = (await call('POST', roomUrl + '/become-referee', {}, host.token)).data;

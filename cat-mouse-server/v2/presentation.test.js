@@ -99,6 +99,13 @@ test('responsive UI never uses nonuniform image scaling and narrow canvas keeps 
  }
  for(const name of ['index','room','dev'])assert.match(fs.readFileSync(path.join(root,'pages/'+name+'/'+name+'.wxml'),'utf8'),/viewportWidth<350\?'narrowCanvas'/);
  const styles=fs.readFileSync(path.join(root,'utils/pixel-art-ratios.wxss'),'utf8'),assets=JSON.parse(fs.readFileSync(fixtureOrRuntimePath('design/2026-10-13/pixel-runtime-v1/manifest.json'))).records;
- for(const a of assets.filter(a=>a.kind==='illustration'))assert.ok(styles.includes('aspect-ratio:'+a.width+' / '+a.height+';height:auto!important'),a.id+' missing intrinsic responsive ratio');
+ for(const a of assets.filter(a=>a.kind==='illustration'&&a.id!=='cancelled-hero'))assert.ok(styles.includes('aspect-ratio:'+a.width+' / '+a.height+';height:auto!important'),a.id+' missing intrinsic responsive ratio');
+ const currentBanner=fs.readFileSync(path.join(root,'assets/sdv-v1/summary-banner.png'));
+ const mapStyles=fs.readFileSync(path.join(root,'pages/map/map.wxss'),'utf8'),mapView=fs.readFileSync(path.join(root,'pages/map/map.wxml'),'utf8');
+ assert.match(mapView,/class="resultHero resultCancelledImage"[^>]*summary-banner\.png[^>]*mode="widthFix"/);
+ assert.ok(mapStyles.includes('aspect-ratio:'+currentBanner.readUInt32BE(16)+' / '+currentBanner.readUInt32BE(20)));
+ assert.doesNotMatch(styles,/\.state-cancelled\s+\.resultHero/);
+ assert.match(mapView,/terminal && uiState==='cancelled'\?'sdvGrassCanvas':''/);
+ assert.match(mapStyles,/\.mapPage\.state-cancelled \.terminalScroll\s*\{background:transparent\}/);
  assert.match(fs.readFileSync(path.join(root,'utils/pixel-theme.wxss'),'utf8'),/@import "\.\/pixel-art-ratios.wxss"/);
 });
