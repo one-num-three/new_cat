@@ -34,7 +34,7 @@ function session() {
   return sessionPromise;
 }
 const p = id => `/api/v2/rooms/${encodeURIComponent(id)}`;
-messages.POSTER_MAP_UNAVAILABLE='腾讯地图底图暂不可用，请稍后重试';messages.POSTER_MAP_NOT_CONFIGURED='服务器尚未配置腾讯静态地图';messages.POSTER_MAP_EMPTY='本场缺少可用于地图的定位记录';
+messages.POSTER_MAP_UNAVAILABLE='海报底图暂不可用，请稍后重试';messages.POSTER_MAP_NOT_CONFIGURED='服务器尚未配置海报底图';messages.POSTER_MAP_EMPTY='本场缺少可用于地图的定位记录';
 messages.TRACK_NOT_AVAILABLE='这局未记录轨迹，请使用新版开始新一局';messages.TRACK_EXPIRED='轨迹已超过7天保存期限';messages.MATCH_NOT_FINISHED='本局尚未结算，不能读取轨迹';messages.INVALID_TRACK_SCOPE='轨迹范围无效';
 messages.INVALID_NAME='请输入有效的成员称呼（1–20字）';messages.INVALID_CONFIG='活动参数无效，请检查后重试';messages.NOT_PAUSED='当前未处于暂停状态';messages.LOGIN_FAILED='微信登录校验失败，请重试';messages.PAUSE_LIMIT_REACHED='每名成员每场最多触发1次紧急暂停';messages.JOIN_BUSY='当前补入人数较多，请稍后重试';messages.RATE_LIMITED='操作过于频繁，请稍后再试';messages.RESULT_NOT_FOUND='未找到本场结算记录';messages.ALREADY_REFEREE='当前已是裁判控场模式';messages.INVALID_RULING='判罚指令无效，请重试';messages.INVALID_BROADCAST='通知指令无效，请重试';messages.INVALID_COMMAND='操作指令无效，请重试';messages.EXTEND_LIMIT_REACHED='单场最多延长 30 分钟';messages.INVALID_EXTEND='加时参数无效';messages.LATE_JOIN_DISABLED='本局已关闭中途补入';messages.ROOM_LIMIT_REACHED='房间数量已达上限，请先关闭旧房间';
 Object.assign(messages,{

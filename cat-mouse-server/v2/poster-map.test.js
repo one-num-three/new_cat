@@ -17,6 +17,7 @@ test('no usable points and unsupported geographic bounds fail closed',()=>{
 test('key remains server-side and upstream request contains only map centre and non-sensitive settings',async()=>{
  let seen;const out=await getMap(sample,'fixture-test-key',async(url,options)=>{seen={url:new URL(url),options};return response();});
  assert.deepEqual([...seen.url.searchParams.keys()].sort(),['center','format','key','maptype','scale','size','zoom']);
+ assert.deepEqual(seen.options.headers, { Accept: 'image/png', Referer: 'https://seu-link.fit/' });
  assert.equal(seen.url.origin,'https://apis.map.qq.com');assert.equal(seen.url.pathname,'/ws/staticmap/v2/');assert.equal(seen.url.searchParams.get('size'),'800*800');assert.equal(seen.url.searchParams.get('maptype'),'roadmap');assert.equal(seen.options.redirect,'error');
  assert.equal(out.pngBase64,png().toString('base64'));assert.equal(JSON.stringify(out).includes('fixture-test-key'),false);assert.equal(JSON.stringify(out).includes('31.887'),false);
 });
@@ -25,6 +26,34 @@ test('upstream failures, oversized or invalid images are sanitized',async()=>{
  for(const fn of [async()=>{throw Error('fixture-test-key center=31.887,118.819');},async()=>response(Buffer.from('bad'),'application/json'),async()=>response(png(100,800)),async()=>new Response(new Uint8Array(5*1024*1024+1),{headers:{'content-type':'image/png'}})]){
   await assert.rejects(getMap(sample,'fixture-test-key',fn),e=>e.message==='POSTER_MAP_UNAVAILABLE'&&!e.message.includes('fixture-test-key')&&!e.message.includes('31.887'));
  }
+});
+test('authorized AMap request uses longitude first and caps zoom at 17', async () => {
+  let handler, requested;
+  const raw=clone(sample);
+  raw.players[0].points.length=1;
+  register({app:{post:(_,fn)=>{handler=fn;}},route:fn=>fn,auth:async()=>'viewer',rateLimit:()=>{},
+    service:{exportTracks:async()=>raw},env:{AMAP_WEB_SERVICE_KEY:'test-amap',TENCENT_MAP_KEY:'test-tencent'},
+    fetcher:async(url,opts)=>{requested=new URL(url);assert.equal(opts.redirect,'error');return response();}});
+  const out=await handler({params:{id:'m'}});
+  assert.equal(requested.origin+requested.pathname,'https://restapi.amap.com/v3/staticmap');
+  assert.deepEqual(Object.fromEntries(requested.searchParams),{
+    location:'118.819,31.887',zoom:'17',size:'800*800',scale:'1',key:'test-amap'
+  });
+  assert.equal(out.provider,'amap');
+  assert.equal(out.zoom,18);
+  // Two real AMap level-17 images shifted by 121 px west and 142 px north.
+  const {standardProject}=require('../../room-tools/utils/track-poster');
+  const projected=standardProject({lat:31.883015,lng:118.8274},
+    {...out,center:{lat:31.882368,lng:118.828049}});
+  assert.ok(Math.abs((projected.u-.5)*800+121)<1);
+  assert.ok(Math.abs((projected.v-.5)*800+142)<1);
+  assert.equal(JSON.stringify(out).includes('test-amap'),false);
+  const rejectPlatform=async()=>response('{"status":"0","infocode":"10009","info":"test-amap"}','application/json');
+  await assert.rejects(getMap(raw,'test-amap',rejectPlatform,'amap'),{message:'POSTER_MAP_AMAP_PLATFORM'});
+});
+test('Tencent daily limit returns a stable code without forwarding provider details', async () => {
+  const fetcher = async () => response(JSON.stringify({ status: 121, message: 'fixture-test-key' }), 'application/json');
+  await assert.rejects(getMap(sample, 'fixture-test-key', fetcher), { message: 'POSTER_MAP_DAILY_LIMIT' });
 });
 test('route authenticates and requests only the caller self track before using upstream',async()=>{
  let handler,seen=[],calls=0;const app={post:(path,fn)=>{assert.equal(path,'/api/v2/matches/:id/poster-map');handler=fn;}};

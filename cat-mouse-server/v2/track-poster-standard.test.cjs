@@ -6,7 +6,19 @@ test('standard projection centers map and scales in expected Web Mercator direct
 test('standard map rejects invalid zoom, dimensions, center and points',()=>{for(const change of [{zoom:19},{zoom:12.5},{width:0},{center:{lat:86,lng:0}},{center:{lat:31,lng:NaN}}])assert.throws(()=>poster.standardProject(layer.center,{...layer,...change}));assert.equal(poster.standardProject({lat:Infinity,lng:1},layer),null);});
 test('selected map never changes statistics, including when points are beyond map',()=>{const image=catalog.get('seu-jiulonghu-v1'),standard=poster.prepare(sample,image,layer),outside=poster.prepare(sample,image,{...layer,center:{lat:32,lng:119}});assert.deepEqual(standard.metrics,outside.metrics);assert.ok(standard.metrics.distance);assert.equal(outside.omitted,11);assert.equal(outside.runs.length,0);});
 test('native venues are supported in standard mode, and zero points produce no statistics',()=>{const raw={...sample,players:[{role:'cat',points:[]}]},image=catalog.get('native-gcj02-v1');const result=poster.prepare(raw,image,layer);assert.equal(result.runs.length,0);assert.equal(result.flags.length,0);assert.equal(result.metrics.calories,'');assert.equal(result.metrics.distance,'');assert.throws(()=>poster.prepare(raw,image));});
-test('Tencent is the full-width bottom image. Both frame pieces and all marks stay off its attribution',()=>{
+test('a general venue is framed from the player track outside the preset campuses',()=>{
+ const points=[{lat:31.2380,lng:121.4902},{lat:31.2381,lng:121.4902}]
+   .map((p,i)=>({...sample.players[0].points[i],...p}));
+ const raw={...sample,venue:{mapId:'native-gcj02-v1'},players:[{role:'mouse',points}]};
+ const view=require('./poster-map').viewport(raw,'amap');
+ assert.equal(view.center.lng,121.4902);
+ assert.ok(view.center.lat>31.2380&&view.center.lat<31.2381);
+ const data=poster.prepare(raw,catalog.get(raw.venue.mapId),{...layer,...view,provider:'amap'});
+ assert.equal(data.venueLabel,'通用实时地图');
+ assert.equal(data.omitted,0);
+ assert.equal(data.runs[0].length,2);
+});
+test('the legacy full-width map keeps its footer visible',()=>{
  const calls=[],clips=[],frame={width:941,height:1672},map={width:800,height:800};
  const ctx=new Proxy({drawImage:(...args)=>calls.push(args),rect:(...args)=>clips.push(args),measureText:()=>({width:0})},{get:(o,k)=>o[k]||(()=>{})});
  const data=poster.prepare(sample,catalog.get('native-gcj02-v1'),layer);poster.paint(ctx,map,frame,data,{},{});const r=data.mapRect;
@@ -14,7 +26,21 @@ test('Tencent is the full-width bottom image. Both frame pieces and all marks st
  assert.deepEqual(calls[0],[map,0,r.y,poster.WIDTH,r.height]);assert.equal(calls.filter(c=>c[0]===map).length,1);
  const [header,footer]=calls.filter(c=>c[0]===frame);
  assert.ok(header[6]+header[8]<=r.y);assert.ok(footer[6]>=r.y+r.height);assert.equal(footer[6]+footer[8],poster.HEIGHT);
+ assert.ok(data.runs.flat().every(p=>p.y>header[6]+header[8]));
  assert.ok(clips.some(([x,y,w,h])=>x===0&&y===r.y&&w===poster.WIDTH&&y+h<r.y+r.height-45));
  assert.equal(data.runs[0][0].x,poster.WIDTH/2);assert.equal(data.runs[0][0].y,r.y+r.height/2);
+});
+test('AMap sits under the original portrait frame, with its own bottom-left credit painted last',()=>{
+ const view=require('./poster-map').viewport(sample,'amap');
+ const data=poster.prepare(sample,{}, {...layer,...view,provider:'amap'});
+ const calls=[], map={width:800,height:800}, frame={width:941,height:1672};
+ const ctx=new Proxy({drawImage:(...args)=>calls.push(args),measureText:()=>({width:0})},{get:(o,k)=>o[k]||(()=>{})});
+ poster.paint(ctx,map,frame,data,{},{});
+ assert.deepEqual(calls[0],[map,0,339,941,941]);
+ assert.deepEqual(calls[1],[frame,0,0,941,1672]);
+ const [src,sx,sy,w,h,x,y,dw,dh]=calls.at(-1);
+ assert.equal(src,map);assert.equal(sx,0);assert.equal(sy+h,800);
+ assert.ok(x<10 && y+dh>1660 && y+dh<=1672);
+ assert.equal(dw/w,dh/h);
 });
 test('clipped track never labels a visible middle segment as the start or end',()=>{const points=[{...sample.players[0].points[0],lng:layer.center.lng-.02},...sample.players[0].points.slice(1,10),{...sample.players[0].points[10],lng:layer.center.lng+.02}],raw={...sample,players:[{role:'mouse',points}]};const data=poster.prepare(raw,catalog.get('native-gcj02-v1'),layer);assert.equal(data.flags.length,0);});

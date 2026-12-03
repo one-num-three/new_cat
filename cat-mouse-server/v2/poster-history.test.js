@@ -9,7 +9,7 @@ const native=require('../../utils/native-venue');
 test('OSM and fallback layers cannot be rendered as Tencent personal posters',()=>{
  const raw={schema:'tracks-v1',scope:'self',coordinateSystem:'gcj02',players:[{role:'cat',points:[fix(31.88,118.82)]}]};
  for(const layer of [{kind:'streets'},{kind:'trace'},{kind:'pixel'},undefined]){
-  assert.throws(()=>poster.prepare(raw,native,layer),/腾讯地图/);
+  assert.throws(()=>poster.prepare(raw,native,layer),/底图/);
  }
 });
 function history(records, tracks) {

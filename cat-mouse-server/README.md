@@ -12,9 +12,9 @@
 
 ## 个人轨迹海报
 
-在腾讯位置服务为后端申请启用静态图 API 的 Key，将其设置为服务进程环境变量 `TENCENT_MAP_KEY`，再重启服务。若限制来源 IP，请配置服务实际公网出口。接口 `POST /api/v2/matches/:id/poster-map` 先验证会话及赛后本人轨迹权限，再按中心点和缩放级别请求 800 × 800 像素的腾讯路网图。轨迹点和玩家身份保留在本系统。配置说明见[腾讯静态图 API V2](https://lbs.qq.com/service/staticV2/staticGuide/staticDoc)。
+为后端申请高德「Web 服务」Key，设置服务环境变量 `AMAP_WEB_SERVICE_KEY` 并重启服务。如果启用 IP 白名单，填入后端的公网出口 IP。高德返回 10009 时检查 Key 的服务平台。未配置高德的部署可用 `TENCENT_MAP_KEY`。接口 `POST /api/v2/matches/:id/poster-map` 验证会话和本人轨迹权限，按中心点与缩放级别取 800 × 800 静态图，并返回 `provider` 标识。个人轨迹在手机绘制。[高德静态地图](https://lbs.amap.com/api/webservice/guide/api/staticmaps) · [腾讯静态图](https://lbs.qq.com/service/staticV2/staticGuide/staticDoc)
 
-普通、像素、3D 对局的赛后个人海报统一使用腾讯图。小程序在设备上等比铺满海报宽度，最多绘至底图高度的 93%，给原图底部署名预留位置。缺少 Key 或取图失败时显示原因，CSV 与 GeoJSON 可独立导出。真机验收可从「近期活动」进入有有效定位记录的已结束对局，核对地图、起终点与原图署名，再测试保存与转发。
+普通、像素、3D 对局的个人海报均使用服务端选定的静态图。高德版按 941 × 1672 像素的模板原尺寸导出。地图等比铺满宽度并置于标题与统计卡下方，原图署名和审图号一起绘在海报左下角最上层。缺少 Key 或取图失败时显示原因，CSV 与 GeoJSON 可独立导出。从「近期活动」进入有定位记录的已结束对局，可核对地图、起终点与署名，再测试保存与转发。
 
 ## 试点规则 pilot-0.5
 
