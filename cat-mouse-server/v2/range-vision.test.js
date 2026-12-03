@@ -4,7 +4,7 @@ const {randomUUID}=require('node:crypto');
 const WebSocket=require('ws');
 const {createServer}=require('./server');
 const {distance,RANGE_VISION,TEAM_RANGE_VISION,visionFor,nextRoundRules,RULES}=require('./rules');
-const {makeClue,rangeSight}=require('./visibility');
+const {makeClue,rangeSight,mouseSight}=require('./visibility');
 
 const origin={lat:32,lng:118};
 const north=(meters,base=origin)=>({...base,lat:base.lat+meters/6371000*180/Math.PI});
@@ -54,7 +54,7 @@ test('team sight uses only active fresh observers and local proximity remains pe
  assert.equal(sight(m1).exact.length,1);
  assert.equal(sight(m1).exact[0].id,c1.id);
  assert.equal(sight(m1).nearby,false);
- assert.equal(sight(m2).nearby,true);
+ assert.equal(sight(m2).nearby,false,'a visible cat 199.99m away is outside the warning radius');
  positions.set(m2.id,north(-149.99));
  assert.deepEqual(sight(m1).exact,[]);
  positions.set(m2.id,north(-180));
@@ -68,6 +68,35 @@ test('team sight uses only active fresh observers and local proximity remains pe
  match.phase='PAUSED';
  positions.set(m2.id,north(-180));
  assert.deepEqual(sight(m1).exact,[]);
+});
+
+test('100m personal alert requires an authorized live cat independently of the team sight radius',()=>{
+ const mouse={id:'mouse',role:'mouse',status:'active'},ally={...mouse,id:'ally'},cat={id:'cat',role:'cat',status:'active'};
+ const m={phase:'CHASING',participants:[mouse,ally,cat]};
+ const positions=new Map([[mouse.id,origin],[ally.id,north(110)]]);
+ const sight=(vision=TEAM_RANGE_VISION)=>rangeSight(m,mouse,positions,1000,vision);
+ for(const [metres,alert] of [[170,false],[100.01,false],[100,true],[50,true]]){
+   positions.set(cat.id,north(metres));
+   assert.deepEqual(sight().exact.map(p=>p.id),[cat.id]);assert.equal(sight().nearby,alert);
+ }
+ positions.set(cat.id,north(80));
+ const narrow={...TEAM_RANGE_VISION,mouseM:40,mouseTeamShare:false};
+ assert.deepEqual(sight(narrow),{exact:[],intel:[],nearby:false});
+ assert.equal(sight({...narrow,mouseTeamShare:true}).nearby,true,'authorized by a teammate and close to me');
+ positions.delete(mouse.id);
+ assert.equal(sight().exact.length,1);assert.equal(sight().nearby,false,'a teammate fix cannot stand in for my fix');
+});
+
+test('legacy binary warnings retain exact-coordinate permissions and quiet cats trigger neither channel',()=>{
+ const mouse={id:'m',role:'mouse',status:'active'},cat={id:'c',role:'cat',status:'active'};
+ const match={phase:'CHASING',endsAt:60000,settings:{mouseTeamVision:false}};
+ const positions=new Map([[mouse.id,origin],[cat.id,north(110)]]);
+ const view=()=>mouseSight({fresh:id=>positions.get(id)},{id:'room',state:{match}},mouse,[mouse,cat],1000);
+ assert.deepEqual(view(),{cats:[],nearby:false});
+ positions.set(cat.id,north(100));assert.deepEqual(view(),{cats:[],nearby:true});
+ match.settings.mouseTeamVision=true;assert.equal(view().cats.length,1);
+ match.supply={chaseMs:60000,wallets:{c:{effectUntil:6000}}};
+ assert.deepEqual(view(),{cats:[],nearby:false});
 });
 
 test('new circles contain their sample, use a nonzero offset and legitimately vary',()=>{
@@ -150,7 +179,7 @@ test('HTTP and WebSocket share sights within each team and replace precise point
   assert.deepEqual(shared.intel,[],'a second cat within 300 m shares a point instead of a circle');
   assert.deepEqual(enemies(shared),[mouse.id,nearA.id].sort());
   const farMouse=await read(mouse);
-  assert.equal(farMouse.nearbyCat,false);
+  assert.equal(farMouse.nearbyCat,false);assert.equal(farMouse.catAlertRadiusM,100);
   assert.deepEqual(enemies(farMouse),[catA.id]);
   assert.deepEqual(enemies(await read(nearA)),[catA.id]);
   const mouseWire=await socketSnapshot(base,roomId,mouse.token);

@@ -1,8 +1,13 @@
 // Grid coordinates belong to the map, so a stationary landmark keeps its texture
 // when the camera moves. Any cell touched by a sight polygon stays free of grain.
-const colors = {
-  veil: '#24344838', deep: '#29324b38', ink: '#192d4840', glint: '#c0cddd43'
+// Native maps use a single smooth fill to keep updates over the map bridge small.
+// Art and model layers build comparable opacity with a veil and a map-anchored grain.
+const palettes = {
+  day:   {native:'#20334b77', veil:'#23384d57', deep:'#19273d31', ink:'#14243d46', glint:'#cedce452'},
+  dusk:  {native:'#272d497f', veil:'#2e304e67', deep:'#1a254334', ink:'#171f3c4a', glint:'#d5cae34a'},
+  night: {native:'#121f3b9a', veil:'#1322407f', deep:'#0d193333', ink:'#09122860', glint:'#afc9ee42'}
 };
+const palette = mode => mode==='dusk'||mode==='night' ? palettes[mode] : palettes.day;
 
 function clearRows(rings, bounds) {
   const rows = new Map();
@@ -89,4 +94,4 @@ function rgba(hex) {
   const bytes=hex.slice(1).match(/../g).map(n=>parseInt(n,16));
   return 'rgba('+bytes.slice(0,3).join(',')+','+bytes[3]/255+')';
 }
-module.exports={colors,clearRows,shadowRects,motifs,speckles,rgba};
+module.exports={colors:palettes.day,palette,clearRows,shadowRects,motifs,speckles,rgba};

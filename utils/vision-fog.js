@@ -67,7 +67,7 @@ function intersection(poly, boundary) {
 }
 
 // One filled path (nonzero winding) punches out the union, including overlaps.
-function artMask(polygons, width, height) {
+function artMask(polygons, width, height, appearance) {
   const paths = polygons.filter(p=>p.length>=3).map(poly=>{
     const points = area(poly)<0 ? poly.slice().reverse() : poly;
     return 'M'+points.map(p=>p.map(v=>Math.round(v*10000)/10).join(' ')).join('L')+'Z';
@@ -77,7 +77,8 @@ function artMask(polygons, width, height) {
   const bounds={left:0,top:0,right:columns,bottom:rows};
   const lit=pixels.clearRows(polygons.map(r=>r.map(([u,v])=>[u*columns,v*rows])),bounds);
   const deep=pixels.shadowRects(lit,bounds).map(([l,t,r,b])=>'M'+l+' '+t+'H'+r+'V'+b+'H'+l+'Z').join('');
-  const paint=tone=>'fill="'+pixels.colors[tone].slice(0,7)+'" fill-opacity="'+(parseInt(pixels.colors[tone].slice(7),16)/255).toFixed(3)+'"';
+  const colors=pixels.palette(appearance);
+  const paint=tone=>'fill="'+colors[tone].slice(0,7)+'" fill-opacity="'+(parseInt(colors[tone].slice(7),16)/255).toFixed(3)+'"';
   const marks=pixels.motifs.map(({tone,x,y,shape})=>'<path '+paint(tone)+' transform="translate('+x+' '+y+')" d="M'+shape.map(p=>p.join(' ')).join('L')+'Z"/>').join('');
   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"><defs>'+
     '<mask id="v" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="white"/><path fill="black" d="'+paths+'"/></mask>'+
@@ -88,7 +89,7 @@ function artMask(polygons, width, height) {
 }
 
 const rect = (w,s,e,n) => [[w,s],[e,s],[e,n],[w,n]];
-function nativePolygon(vertices,fillColor=pixels.colors.veil) {
+function nativePolygon(vertices,fillColor) {
   return {points:vertices.map(([longitude,latitude])=>({latitude,longitude})), strokeWidth:0, strokeColor:'#00000000', fillColor, level:'abovebuildings', zIndex:0};
 }
 
@@ -124,8 +125,9 @@ function shadeCell(cell, center, radius) {
   return pieces;
 }
 
-function nativeFog(vision, tint='#1d2c4054') {
+function nativeFog(vision, appearance) {
   if (!vision) return [];
+  const tint=pixels.palette(appearance).native;
   const shade=vertices=>nativePolygon(vertices,tint);
   const {centers,radiusM}=vision, tiles=[];
   // Divide the world into short longitude spans so the native SDK never joins
@@ -185,8 +187,9 @@ function nativeWindow(view) {
   return {count,left:cx-halfW,right:cx+halfW,top:Math.max(0,cy-halfH),bottom:Math.min(count,cy+halfH)};
 }
 
-function nativePixels(vision,window) {
+function nativePixels(vision,window,appearance) {
   if(!vision||!window)return [];
+  const colors=pixels.palette(appearance);
   const {count,left,right}=window, centerX=(left+right)/2;
   const rings=vision.centers.map(c=>{
     let anchor=(c.lng+180)/360*count;
@@ -201,7 +204,7 @@ function nativePixels(vision,window) {
       const seg=start+1===end?poly:clip(clip(poly,p=>p[0]-wrap*count),p=>(wrap+1)*count-p[0]);
       if(seg.length<3)continue;
       const geo=seg.map(([x,y])=>[(x/count-wrap)*360-180,Math.atan(Math.sinh(Math.PI*(1-2*y/count)))/RAD]);
-      tiles.push(nativePolygon(geo,pixels.colors[tone]));
+      tiles.push(nativePolygon(geo,colors[tone]));
     }
   };
   // At low zoom only the native veil is useful beyond the active field.

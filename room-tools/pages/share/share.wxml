@@ -6,7 +6,7 @@
       <button wx:if="{{canPixel}}" class="mapLayerChoice {{mapLayer==='pixel'?'mapLayerSelected':''}}" data-layer="pixel" bindtap="selectLayer" disabled="{{loading || saving}}">像素地图</button>
       <button class="mapLayerChoice {{mapLayer==='standard'?'mapLayerSelected':''}}" data-layer="standard" bindtap="selectLayer" disabled="{{loading || saving}}">普通地图</button>
     </view>
-    <text wx:if="{{mapLayer!=='auto'}}" class="mapLayerPrivacy">普通地图生成时向腾讯地图提供底图中心位置，轨迹由本机绘制</text>
+    <text wx:if="{{mapLayer!=='auto'}}" class="mapLayerPrivacy">普通地图在线取图时仅提交地图中心，个人轨迹在本机绘制</text>
     <text wx:if="{{source3D && mapLayer==='standard'}}" class="mapLayerPrivacy">3D 图层暂不支持导出，已改用普通地图</text>
     <view class="sdvWoodCard posterCard">
       <image wx:if="{{posterPath}}" class="posterImage" src="{{posterPath}}" mode="widthFix" show-menu-by-longpress="{{true}}" bindtap="previewImage" />
@@ -23,7 +23,7 @@
 
     <view class="sdvPaperCard shareMiniNote">
       <map-icon kind="info" size="13" tone="muted" />
-      <text>仅含本人有效GPS · 断线不连线 · {{mapLayer==='standard'?'腾讯地图':'© OpenStreetMap'}}</text>
+      <text>仅含本人有效 GPS · 断线不连线<block wx:if="{{sourceLabel}}"> · {{sourceLabel}}</block></text>
     </view>
   </view>
 

@@ -38,7 +38,7 @@ function frame(data,width,height,imageId=catalog.DEFAULT_ID){
 function overlay(data,registration,width,height,imageId=catalog.DEFAULT_ID){return registration?affine.frame(data,registration,width,height,imageId):frame(data,width,height,imageId);}
 // A sight disc can cross the edge of the registered artwork. Clip it to each
 // surveyed triangle before projecting, so the illuminated edge follows the map.
-function visionMask(vision, registration, imageId) {
+function visionMask(vision, registration, imageId, appearance) {
  if(!vision) return '';
  const patches=[];
  if(registration){
@@ -69,6 +69,6 @@ function visionMask(vision, registration, imageId) {
   }
  }
  const image=catalog.get(imageId);
- return fog.artMask(patches,image?.width,image?.height);
+ return fog.artMask(patches,image?.width,image?.height,appearance);
 }
 module.exports={project,frame,overlay,gcjToWgs,available,region,visionMask};

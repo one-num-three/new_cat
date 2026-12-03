@@ -3,7 +3,9 @@
     <button wx:if="{{back || preview}}" class="navBack" bindtap="goBack" aria-label="{{preview?'返回调试台':'返回'}}"><map-icon kind="chevronLeft" size="18" tone="ink" /></button>
     <view wx:if="{{custom}}" class="navCustom {{back || preview?'withBack':''}}"><slot /></view>
     <view wx:else class="navBrand {{back || preview?'withBack':''}}">
-      <image wx:if="{{!back && !preview}}" class="navLogo" src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" aria-hidden="true" />
+      <view wx:if="{{!back && !preview}}" class="navDuoBadge" aria-hidden="true">
+        <image class="navDuoArt" src="/assets/sdv-v1/result-mouse-scene.png" mode="aspectFit" />
+      </view>
       <text class="navTitle">{{title}}</text>
       <text wx:if="{{preview}}" class="navPreview">预览</text>
     </view>

@@ -85,13 +85,13 @@
       </view>
     </view>
 
-    <view class="sdvWoodCard trackResultCard" wx:if="{{!devPreview && !offline && match.trackVersion==='tracks-v1'}}">
+    <view class="sdvWoodCard trackResultCard" wx:if="{{!devPreview && !offline && match.trackVersion==='tracks-v1' && (owner || match.myRole==='cat' || match.myRole==='mouse')}}">
       <view class="sdvIconTitle">
         <pixel-glyph kind="route" size="16" tone="leaf" />
         <text>轨迹与海报</text>
       </view>
       <view class="trackResultActions">
-        <button class="sdvBtn sdvBtnWood sdvBtnSm" bindtap="openTracks" data-scope="self">
+        <button wx:if="{{match.myRole==='cat' || match.myRole==='mouse'}}" class="sdvBtn sdvBtnWood sdvBtnSm" bindtap="openTracks" data-scope="self">
           <pixel-glyph kind="image" size="15" tone="ink" />
           <text>个人轨迹与海报</text>
         </button>
@@ -119,10 +119,11 @@
  <view class="playSurface">
  <view class="playField">
   <view class="mapCanvas" aria-label="活动定位地图">
-    <campus-model wx:if="{{modelMode}}" class="campusModel" bindpiecepick="openBoardCard" bindpiececlear="closeBoardCard" compact="{{true}}" image-id="{{venueMapId}}" geo-data="{{geoData}}" layout-key="{{viewportWidth+'x'+viewportHeight}}" bindready="onMapReady" bindmanualcamera="markManualCamera" bindfallback="useArtMap" />
-    <venue-art class="venueArt" bindpiecepick="openBoardCard" bindpiececlear="closeBoardCard" style="--venue-dock-display:none" wx:elif="{{artMode}}" bindready="onMapReady" bindmanualcamera="markManualCamera" src="{{parkArt}}" image-id="{{venueMapId}}" registration="{{mapCalibration}}" osm-reference="{{true}}" geo-data="{{geoData}}" bindprojection="onArtProjection" bindcamera="onArtCamera" auto-tour="{{false}}" compact="{{true}}" layout-key="{{viewportWidth+'x'+viewportHeight+'-'+fontScale+'-'+uiState}}" />
+    <campus-model wx:if="{{modelMode}}" class="campusModel" appearance="{{themeMode}}" bindpiecepick="openBoardCard" bindpiececlear="closeBoardCard" compact="{{true}}" image-id="{{venueMapId}}" geo-data="{{geoData}}" layout-key="{{viewportWidth+'x'+viewportHeight}}" bindready="onMapReady" bindmanualcamera="markManualCamera" bindfallback="useArtMap" />
+    <venue-art class="venueArt" appearance="{{themeMode}}" bindpiecepick="openBoardCard" bindpiececlear="closeBoardCard" style="--venue-dock-display:none" wx:elif="{{artMode}}" bindready="onMapReady" bindmanualcamera="markManualCamera" src="{{parkArt}}" image-id="{{venueMapId}}" registration="{{mapCalibration}}" osm-reference="{{true}}" geo-data="{{geoData}}" bindprojection="onArtProjection" bindcamera="onArtCamera" auto-tour="{{false}}" compact="{{true}}" layout-key="{{viewportWidth+'x'+viewportHeight+'-'+fontScale+'-'+uiState}}" />
     <map wx:else id="gameMap" class="gameMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{mapScale}}" markers="{{markers}}" circles="{{circles}}" polygons="{{nativePolygons}}" polyline="{{accuracyLines}}" bindmarkertap="openBoardCard" bindlabeltap="openBoardCard" bindtap="closeBoardCard" show-location="{{false}}" enable-rotate="{{false}}" enable-overlooking="{{false}}" bindregionchange="onMapRegion" />
   </view>
+  <view class="mapStatusScrim" style="--system-top:{{statusHeight}}px" aria-hidden="true"></view>
   <view wx:if="{{nearbyCat && !isReferee && !terminal}}" class="dangerEdgeVignette" aria-hidden="true"></view>
 
   <view class="playHud compactHud {{isReferee?'role-referee':'role-'+match.myRole}}" aria-label="本场活动状态">
@@ -196,12 +197,12 @@
     <view wx:elif="{{uiState==='captured'}}" class="sdvPaperCard mapStatus">
       <text class="statusTitle">{{godView ? '已核验 · 上帝视角观战中' : '已核验 · 请前往集合点'}}</text>
     </view>
-    <view wx:elif="{{uiState==='hiding'}}" class="sdvPaperCard mapStatus">
-      <text class="statusTitle">{{isReferee?'等待队伍就位':match.myRole==='cat'?'留在原地，倒计时结束后出发':sharedEnemyCount?'队友发现 '+sharedEnemyCount+' 处猫的位置':'请分散躲藏'}}</text>
-    </view>
     <view wx:elif="{{nearbyCat}}" class="mapStatus proximityWarning" role="alert">
       <text class="proximityBadge">!</text>
-      <text class="statusTitle">警报 · 附近有猫！</text>
+      <text class="statusTitle">100 米内有猫</text>
+    </view>
+    <view wx:elif="{{uiState==='hiding'}}" class="sdvPaperCard mapStatus">
+      <text class="statusTitle">{{isReferee?'等待队伍就位':match.myRole==='cat'?'留在原地，倒计时结束后出发':sharedEnemyCount?'队友发现 '+sharedEnemyCount+' 处猫的位置':'请分散躲藏'}}</text>
     </view>
     <view wx:elif="{{sharedEnemyCount}}" class="sdvPaperCard mapStatus">
       <text class="statusTitle">{{match.myRole==='cat'?'猫队':'鼠队'}}共享 {{sharedEnemyCount}} 处</text>
@@ -478,7 +479,7 @@
             <view class="legendItem"><view class="legendSwatch swatchFlag"></view><text>集合点</text></view>
             <view class="legendItem"><view class="legendSwatch swatchCat"></view><text>共享</text></view>
           </view>
-          <text class="legendFoot">{{match.vision?'亮区为'+(match.vision.teamShare?'全队':'本人')+'视野 · 橙圈为线索 · ':''}}当面扫码核验 · GPS辅助</text>
+          <text class="legendFoot">{{match.vision?'亮区为可见范围 · 橙圈为线索 · ':''}}当面扫码核验 · GPS辅助</text>
         </view>
       </view>
     </view>

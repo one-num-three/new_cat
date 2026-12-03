@@ -7,9 +7,9 @@ const FRAGMENT='precision mediump float;varying vec3 vColor;varying vec2 vUv;uni
 const read=(name,encoding)=>new Promise((resolve,reject)=>wx.getFileSystemManager().readFile({filePath:'campus3d/assets/'+name,...(encoding?{encoding}:{}),success:r=>resolve(r.data),fail:reject}));
 function shader(gl,type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const message=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(message);}return s;}
 Component({
- properties:{imageId:{type:String,value:'seu-jiulonghu-v1'},geoData:{type:Object,value:null},layoutKey:{type:String,value:''},compact:{type:Boolean,value:false}},
+ properties:{appearance:{type:String,value:'day'},imageId:{type:String,value:'seu-jiulonghu-v1'},geoData:{type:Object,value:null},layoutKey:{type:String,value:''},compact:{type:Boolean,value:false}},
  data:{status:'loading',error:'',pins:[],omittedRegions:0,simulatorImage:false,previewSrc:''},
- observers:{'geoData,imageId':function(){this.updateWorld();},'layoutKey':function(){if(this._alive)this.measure();}},
+ observers:{'geoData,imageId':function(){this.updateWorld();},'layoutKey':function(){if(this._alive)this.measure();},appearance(){if(this._alive)this.schedule();}},
  lifetimes:{attached(){this._alive=true;this._shown=true;this._serial=0;this._gpu=[];this.setData({simulatorImage:wx.getDeviceInfo?.().platform==='devtools'});this.updateWorld();},ready(){this.initialize();},detached(){this._alive=false;this._serial++;this.cancelFrame();this.dispose();this._world=null;this._fogRings=null;this._pixelFrame=null;this._touch=null;}},
  pageLifetimes:{hide(){this._shown=false;this.cancelFrame();this._touch=null;this._world={points:[],regions:[]};this._fogRings=null;this._fogKey=null;this._pixelFrame=null;this.setData({pins:[],itemTrail:[],boardPins:[],previewSrc:''});this._output?.clearRect(0,0,this._canvas.width,this._canvas.height);},show(){this._shown=true;this.updateWorld();this.measure();}},
  methods:{
@@ -75,9 +75,9 @@ Component({
     if(!this._regionBuffer){this._regionBuffer=gl.createBuffer();this._gpu.push(this._regionBuffer);}gl.bindBuffer(gl.ARRAY_BUFFER,this._regionBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.DYNAMIC_DRAW);const [pos,normal,color,uv]=this._attrs;for(const a of [normal,color,uv])gl.disableVertexAttribArray(a);gl.vertexAttrib3f(normal,0,1,0);gl.vertexAttrib3f(color,...group.color);gl.vertexAttrib2f(uv,1,1);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.LINES,0,values.length/3);gl.enable(gl.DEPTH_TEST);}
   },
   drawFog(matrix){
-   const ctx=this._output, width=this._canvas.width, height=this._canvas.height;
+   const ctx=this._output, width=this._canvas.width, height=this._canvas.height, colors=pixels.palette(this.data.appearance);
    ctx.save();
-   ctx.fillStyle=pixels.rgba(pixels.colors.veil);ctx.fillRect(0,0,width,height);
+   ctx.fillStyle=pixels.rgba(colors.veil);ctx.fillRect(0,0,width,height);
    ctx.save();
    ctx.beginPath();
    for(const ring of this._fogRings){
@@ -97,10 +97,10 @@ Component({
      this._pixelFrame={key,rings:this._fogRings,rects:pixels.shadowRects(lit,bounds),marks:pixels.speckles(lit,bounds)};
     }
     ctx.transform(...plane.transform);
-    ctx.fillStyle=pixels.rgba(pixels.colors.deep);
+    ctx.fillStyle=pixels.rgba(colors.deep);
     for(const [l,t,r,b] of this._pixelFrame.rects)ctx.fillRect(l,t,r-l,b-t);
     for(const tone of ['ink','glint']){
-     ctx.fillStyle=pixels.rgba(pixels.colors[tone]);ctx.beginPath();
+     ctx.fillStyle=pixels.rgba(colors[tone]);ctx.beginPath();
      for(const {x,y,motif} of this._pixelFrame.marks){
       if(motif.tone!==tone)continue;
       const [first,...rest]=motif.shape;ctx.moveTo(x+first[0],y+first[1]);
@@ -137,13 +137,16 @@ Component({
     this.schedule();
     return true;
   },
-  focusPoint(tone,initial=false){
+  focusPoint(tone,initial=false,enemyKey){
     const points=this._world?.points||[],p=points.find(p=>p.tone===tone);
-    if(!this._ready||!p)return false;
+    if(!this._ready||this._shown===false||!p||enemyKey&&!this.data.geoData?.playMap)return false;
     let view={...this._camera,x:p.x,z:p.z};
     if(initial&&this.data.geoData?.playMap){
-      const b=playFit.fit(points.map(p=>({x:p.x,y:p.z})),this._width*.72,this._height*.55,this._height/200);
-      view={...view,x:b.x,z:b.y,yaw:0,size:this._height/b.scale};
+      const enemy=enemyKey && points.find(p=>p.tone==='enemy'&&p.piece?.key===enemyKey);
+      if(enemyKey&&!enemy)return false;
+      const subjects=enemy?[p,enemy]:points;
+      const b=playFit.fit(subjects.map(p=>({x:p.x,y:p.z})),this._width*.72,this._height*.55,this._height/200);
+      view={...view,x:b.x,z:b.y,yaw:enemy?view.yaw:0,size:enemy?Math.min(view.size,this._height/b.scale):this._height/b.scale};
     }
     this._camera=camera.constrain(view);this.schedule();return true;
   },

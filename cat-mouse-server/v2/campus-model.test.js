@@ -15,6 +15,19 @@ test('3D camera holds the exact final view when a pinch ends or is cancelled',()
  c.touchEnd({touches:[{x:90,y:310}]});c.touchEnd({touches:[]});c.touchCancel();
  assert.deepEqual(c.getView(),final);assert.equal(frames,1);
 });
+test('3D encounter frames the mouse with the chosen cat without changing yaw or tilt',()=>{
+ let definition;
+ vm.runInNewContext(read('components/campus-model/campus-model.js'),{
+   Component:component=>definition=component,require:n=>require(path.resolve(root,'components/campus-model',n))
+ });
+ const c={...definition.methods,_ready:true,_shown:true,_width:390,_height:700,
+   _camera:{x:15,z:22,yaw:1.1,pitch:.96,size:800},data:{geoData:{playMap:true}},schedule(){}};
+ c._world={points:[{tone:'self',x:20,z:60},{tone:'enemy',x:50,z:90,piece:{key:'p/cat'}},{tone:'ally',x:900,z:800}]};
+ const before=c.getView();assert.equal(c.focusPoint('self',true,'p/absent'),false);assert.deepEqual(c.getView(),before);
+ assert.equal(c.focusPoint('self',true,'p/cat'),true);
+ const view=c.getView();assert.equal(view.x,35);assert.equal(view.z,75);assert.ok(view.size<before.size);
+ assert.equal(view.yaw,before.yaw);assert.equal(view.pitch,before.pitch);
+});
 test('runtime is exported from the supplied filtered Blender: all 331 roots, no planned blocks, finite indexed geometry',()=>{
  const meta=JSON.parse(read('campus3d/assets/campus-meta.bin')),data=fs.readFileSync(path.join(root,'campus3d/assets/campus.bin'));
  assert.equal(meta.buildingComponents,331);assert.deepEqual(meta.statusCounts,{existing:302,under_construction:29});assert.equal(meta.runtimeTrees,720);assert.equal(meta.triangles,27992);assert.equal(meta.parts.length,2);
@@ -48,6 +61,27 @@ test('camera keeps source proportions through portrait/landscape, pan, pinch, ro
  }
 });
 function component(){let def;const jobs=new Map(),writes=[],events=[];let seq=0;vm.runInNewContext(read('components/campus-model/campus-model.js'),{Component:d=>def=d,require:n=>require(path.resolve(root,'components/campus-model',n)),wx:{},Promise,ArrayBuffer,Uint8Array,Uint16Array,Float32Array,Math,Number,Error,JSON,Date,Object});const c={...def.methods,data:{...plain(def.data),imageId:id,geoData:{points:[self],regions:[]}},setData:p=>{writes.push(plain(p));Object.assign(c.data,p);},triggerEvent:(...a)=>events.push(a)};def.lifetimes.attached.call(c);c._canvas={requestAnimationFrame:fn=>{jobs.set(++seq,fn);return seq;},cancelAnimationFrame:key=>jobs.delete(key)};c._ready=true;c.draw=()=>{c.draws=(c.draws||0)+1;};return {c,def,jobs,writes,events};}
+test('switching the model fog palette redraws the same world-space holes without an outline or a camera change',()=>{
+ const pixels=require('../../utils/fog-pixels'),{c,def,jobs}=component();
+ const state=camera.initial(320,600),matrix=camera.matrix(state,320,600);
+ const rings=model.visionRings({radiusM:200,centers:[self]},id);
+ const colors=[],actions=[];
+ c._camera=state;c._height=600;Object.assign(c._canvas,{width:320,height:600});c._fogRings=rings;
+ c._output=new Proxy({},{
+  get:(_,name)=>()=>actions.push(name),
+  set:(_,name,value)=>{if(name==='fillStyle')colors.push(value);return true;}
+ });
+ for(const appearance of ['day','dusk','night']){
+  c.data.appearance=appearance;def.observers.appearance.call(c);
+  colors.length=0;actions.length=0;c.drawFog(matrix);
+  const palette=pixels.palette(appearance);
+  assert.deepEqual(colors,['veil','deep','ink','glint'].map(tone=>pixels.rgba(palette[tone])));
+  assert.ok(actions.includes('clip') && actions.includes('drawImage'));
+  assert.equal(actions.includes('stroke'),false);
+  assert.equal(c._fogRings,rings);assert.equal(c._camera,state);
+ }
+ assert.equal(jobs.size,1);
+});
 test('model coalesces redraws, cancels pending frames on hide/detach and clears stopped position on show',()=>{
  const {c,def,jobs}=component();c.schedule();c.schedule();assert.equal(jobs.size,1);const callback=[...jobs.values()][0];def.pageLifetimes.hide.call(c);assert.equal(jobs.size,0);assert.equal(c._world.points.length,0);callback();assert.equal(c.draws,undefined);c.data.geoData={points:[],regions:[]};c.measure=()=>{};def.pageLifetimes.show.call(c);assert.equal(c._world.points.length,0);assert.equal(jobs.size,1);def.lifetimes.detached.call(c);assert.equal(jobs.size,0);c.schedule();assert.equal(jobs.size,0);callback();assert.equal(c.draws,undefined);
 });

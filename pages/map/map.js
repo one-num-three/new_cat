@@ -13,8 +13,17 @@ const api = require('../../utils/v2'); const loc = require('../../utils/location
 const proof=require('../../utils/capture-proof').create(api,wx);
 const captureFlow=require('../../utils/capture-flow').create(api,loc,wx);
 const done = m => m && (m.phase==='FINISHED' || m.phase==='CANCELLED');
-const fogTints={dusk:'#584d7640',night:'#1b2b467a'};
 const tapHaptic=(type='light')=>{try{if(typeof wx!=='undefined'&&'vibrateShort' in wx)wx.vibrateShort({type});}catch{}};
+const CAT_WARNING_M=100, CAT_FOCUS_M=50;
+function nearestVisibleCat(own,positions){
+  let nearest=null;
+  for(const cat of positions||[]){
+    if(!cat?.id||cat.role!=='cat'||cat.relation!=='enemy'||cat.stale||cat.masked||['captured','left','joining'].includes(cat.status))continue;
+    const metres=mapMarkers.board.distance(own,cat);
+    if(metres!==null&&(!nearest||metres<nearest.metres))nearest={cat,metres};
+  }
+  return nearest;
+}
 function boostBrightness(ctx){presentation.boostBrightness?.(ctx);}
 function restoreBrightness(ctx){presentation.restoreBrightness?.(ctx);}
 function syncKeepAwake(ctx,on){const v=!!on;if(ctx._keepAwake===v)return;ctx._keepAwake=v;if(typeof wx!=='undefined'&&'setKeepScreenOn' in wx){try{wx.setKeepScreenOn({keepScreenOn:v});}catch{}}}
@@ -63,6 +72,7 @@ Page({
   remeasureVenue() { if(this.active)this.selectComponent('.venueArt')?.remeasure(); },
   resetBoard(){
     this.stopMapEntry();
+    this.encounterTarget=null;this.noCatsSince=null;
     this.itemSession=null;
     this.boardCourse=null;this.boardOrdinals=new Map();this.seenPieces=null;this.nativePieces=null;
   },
@@ -111,7 +121,57 @@ Page({
   },
   stopMapEntry(byPlayer=false){
     this.cancelEntry?.();this.cancelEntry=null;
-    if(byPlayer&&this.data.match?.id)this.enteredMatch=this.data.match.id;
+    if(byPlayer&&this.data.match?.id){
+      this.enteredMatch=this.data.match.id;
+      if(this.encounterTarget){this.encounterHandled=true;this.encounterTarget=null;}
+    }
+  },
+  updateEncounter(s,mine,inPlay){
+    this.encounterTarget=null;
+    if(this.encounterMatch!==s.match.id){
+      this.encounterMatch=s.match.id;this.encounterHandled=false;this.wasInWarning=false;
+      this.browsingEncounter=!!this.cameraTouched;
+    }
+    if(!inPlay||s.match.myRole!=='mouse'||!mine||mine.stale){this.noCatsSince=null;return false;}
+    const nearest=nearestVisibleCat(mine,s.visiblePositions);
+    if(!nearest){
+      // A single missing or expired fix must not turn the next fix into another zoom.
+      if(Number.isFinite(s.serverTime)){
+        if(this.noCatsSince==null)this.noCatsSince=s.serverTime;
+        if(s.serverTime-this.noCatsSince>=15000)this.encounterHandled=false;
+      }
+      // Only a server declaring the 100m rule can issue a coordinate-free alert for a legacy match.
+      return s.catAlertRadiusM===CAT_WARNING_M && !s.match.vision && !s.match.settings?.mouseTeamVision && s.nearbyCat===true;
+    }
+    this.noCatsSince=null;
+    if(nearest.metres>CAT_WARNING_M+1e-6){
+      if(this.wasInWarning)this.browsingEncounter=false;
+      this.encounterHandled=false;this.wasInWarning=false;return false;
+    }
+    this.wasInWarning=true;
+    if(nearest.metres<=CAT_FOCUS_M+1e-6 && !this.encounterHandled){
+      if(this.browsingEncounter)this.encounterHandled=true;
+      else this.encounterTarget={mine,cat:nearest.cat};
+    }
+    return true;
+  },
+  onManualBrowse(){this.browsingEncounter=true;},
+  focusEncounter(){
+    if(!this.encounterTarget)return false;
+    const {mine,cat}=this.encounterTarget;
+    if(this.data.artMode||this.data.modelMode){
+      const layer=this.data.modelMode?'model':'art';
+      const component=this.selectComponent?.(layer==='model'?'.campusModel':'.venueArt');
+      if(!component?.focusPoint?.('self',true,'p/'+cat.id))return false;
+      this.initialMapFocus=this.data.match.id+'/'+this.data.venueMapId+'/'+layer;
+    }else{
+      const frame=playFit.initialNative([mine,cat],this.data.viewportWidth,this.data.viewportHeight);
+      frame.mapScale=Math.max(frame.mapScale,mapCamera.view(this).mapScale);
+      this.initialNativeFocus=true;
+      mapCamera.setView(this,frame);
+    }
+    this.stopMapEntry(true);
+    return true;
   },
   claimMapEntry(){
     const m=this.data.match;
@@ -126,7 +186,9 @@ Page({
     return !this.reducedMotion;
   },
   onMapReady(){
-    if(!this.active||this.cameraTouched||this.entryPreferenceKnown===false||!this.data.hasSelf)return;
+    if(!this.active||this.entryPreferenceKnown===false||!this.data.hasSelf)return;
+    if(this.focusEncounter())return;
+    if(this.cameraTouched)return;
     if(!this.data.artMode&&!this.data.modelMode){
       if(!this.initialNativeFocus||!this.claimMapEntry())return;
       const target=this.data.mapScale,from=Math.max(3,target-1);
@@ -178,12 +240,11 @@ Page({
     if(Object.keys(patch).length)this.setData(patch);
   },
   nativeFogPatch(vision,boundary=[],_camera){
-    const tint=fogTints[this.data.themeMode];
-    const key=JSON.stringify([vision||null,boundary,tint]);
+    const key=JSON.stringify([vision||null,boundary,this.data.themeMode]);
     if(key===this.nativeFogKey)return {};
     this.nativeFogKey=key;
     if(!vision&&!boundary.length&&!this.data.nativePolygons?.length)return {};
-    return {nativePolygons:[...playBoundary.nativeShade(boundary[0]?.points,null),...fog.nativeFog(vision,tint),...boundary]};
+    return {nativePolygons:[...playBoundary.nativeShade(boundary[0]?.points,null),...fog.nativeFog(vision,this.data.themeMode),...boundary]};
   },
   tiltModel(){this.selectComponent('.campusModel')?.tilt();},
   useArtMap(){this.selectMapLayer('art');},
@@ -302,6 +363,7 @@ Page({
     const pieceCard=selected&&!done(m)?mapMarkers.board.card(geoPoints,selected.keys,selected.key):null;
     this.venueCenter=s.venue;
     const inPlay=!isReferee&&m.myStatus==='active'&&['CHASING','HIDING'].includes(m.phase);
+    const nearbyCat=this.updateEncounter(s,mine,inPlay);
     if(!inPlay)this.stopMapEntry();
     const intel=(inPlay||godView)&&!done(m)?s.intel||[]:[];
     const circles=intel.map(p=>({latitude:p.cellLat,longitude:p.cellLng,radius:p.radiusM,color:'#E27B20CC',fillColor:'#F4A2362E',strokeWidth:2}));
@@ -309,16 +371,6 @@ Page({
     const venuePolygons=outline.length?[{points:outline.map(p=>({latitude:p.lat,longitude:p.lng})),strokeWidth:3,strokeColor:playBoundary.stroke,fillColor:'#00000000',zIndex:3}]:[];
     const hasSelf=geoPoints.some(p=>p.tone==='self');
     const vision=(isReferee||godView)?null:fog.coverage(s,myId);
-    if(vision?.centers.length){
-      const {radiusM,centers}=vision;
-      const selfColor=m.myRole==='cat'?'#E87F2480':'#4A943B80';
-      const allyColor=m.myRole==='cat'?'#E87F2466':'#4A943B66';
-      if(mine)circles.push({latitude:mine.lat,longitude:mine.lng,radius:radiusM,color:selfColor,fillColor:'#00000000',strokeWidth:2});
-      for(const c of centers){
-        if(mine && c.lat===mine.lat && c.lng===mine.lng)continue;
-        circles.push({latitude:c.lat,longitude:c.lng,radius:radiusM,color:allyColor,fillColor:'#00000000',strokeWidth:1.5});
-      }
-    }
     const locationText=isReferee?'裁判上帝视角 · 全场监控':godView?'已核验 · 上帝视角观战中':hasSelf?'本人 · '+(Number.isFinite(mine.accuracy)?'精度约'+Math.round(mine.accuracy)+'米':'已定位'):m.myStatus==='joining'?'补入'+(m.myRole==='cat'?'猫队':'鼠队')+' · 正在定位':m.myStatus==='left'?'本场退出 · 仅公开状态':m.myStatus==='captured'?'已核验 · 请前往集合点':m.phase==='PAUSED'?'已暂停 · 等待重新定位':'等待本人定位';
     const pauseReasonText={host:'组织者暂停',referee:'裁判暂停，请原地等待',emergency:'成员紧急暂停',lost_position:'定位或连接失联',outside_venue:'超出活动范围',server_restart:'服务重启，等待重新定位',leave:'有成员退出'}[m.pauseReason] || '等待组织者确认';
     const image=venueCatalog.get(s.venue.mapId||venueCatalog.DEFAULT_ID),mapCompatible=!!image&&(!s.mapRevision||s.mapRevision===image.sha256);const requireNative=!mapCompatible||image?.nativeOnly;
@@ -346,9 +398,9 @@ Page({
     const chaseMinutes=Math.round((s.rules?.chasingMs||360000)/60000);
     const phaseText={HIDING:'躲藏中',CHASING:'追逐中',PAUSED:'已暂停',FINISHED:'已结束',CANCELLED:'已取消'}[m.phase]||'等待同步';
     const clockLabel=m.phase==='HIDING'?'距追逐':m.phase==='PAUSED'?'暂停时剩余':'距结束';
-    this.setData({...projected,organizerRole:s.organizerRole||null,isReferee,canManage,activeMiceCount,capturedMiceCount,godView,onlineCount,totalParticipants,supply,...((!supply&&this.data.drawerTab==='supply')||(!projected.canEmergencyControl&&this.data.drawerTab==='control')?{drawerTab:'team',supplyError:''}:{}),mouseTeamVision:!!m.settings?.mouseTeamVision,sharedEnemyCount:geoPoints.filter(p=>p.piece.shared).length,mapCompatible,hasSelf,locationText,meetingGuideText,match:m,roster:s.roster,events,unreadEvents,owner:s.owner,version:s.version,mapCalibration:s.mapCalibration||null,pieceCard,accuracyLines,geoData:{playMap:!done(m),vision,itemEffect,accuracyRing:board.accuracyRing,headingTip:board.headingTip,supplyZone:supply?.zone||null,boundary:outline,points:geoPoints,regions:intel.map(p=>({lat:p.cellLat,lng:p.cellLng,radiusM:p.radiusM}))},markers,circles,venuePolygons,nearbyCat:inPlay&&!!s.nearbyCat,offline:false,...firstCenter,...nativePatch,roleText:isReferee?'裁判控场':(m.myRole==='cat'?'猫队':'鼠队'),phaseText,clockLabel,teamSummary,chaseMinutes,pauseReasonText,connection:this.socketOpen?'实时连接':'轮询同步',error:this.captureFeedback?.message||''},()=>this.onMapReady());
+    this.setData({...projected,organizerRole:s.organizerRole||null,isReferee,canManage,activeMiceCount,capturedMiceCount,godView,onlineCount,totalParticipants,supply,...((!supply&&this.data.drawerTab==='supply')||(!projected.canEmergencyControl&&this.data.drawerTab==='control')?{drawerTab:'team',supplyError:''}:{}),mouseTeamVision:!!m.settings?.mouseTeamVision,sharedEnemyCount:geoPoints.filter(p=>p.piece.shared).length,mapCompatible,hasSelf,locationText,meetingGuideText,match:m,roster:s.roster,events,unreadEvents,owner:s.owner,version:s.version,mapCalibration:s.mapCalibration||null,pieceCard,accuracyLines,geoData:{playMap:!done(m),vision,itemEffect,accuracyRing:board.accuracyRing,headingTip:board.headingTip,supplyZone:supply?.zone||null,boundary:outline,points:geoPoints,regions:intel.map(p=>({lat:p.cellLat,lng:p.cellLng,radiusM:p.radiusM}))},markers,circles,venuePolygons,nearbyCat,offline:false,...firstCenter,...nativePatch,roleText:isReferee?'裁判控场':(m.myRole==='cat'?'猫队':'鼠队'),phaseText,clockLabel,teamSummary,chaseMinutes,pauseReasonText,connection:this.socketOpen?'实时连接':'轮询同步',error:this.captureFeedback?.message||''},()=>this.onMapReady());
     this.processNotices(s);
-    if(!this.devPreview&&this.data.vibeOn){const alertKey=(s.nearbyCat?'near:':'')+m.captured+':'+m.phase;if(this.lastVibeAlert&&this.lastVibeAlert!==alertKey&&((!this.lastVibeNear&&s.nearbyCat)||m.captured>(this.lastVibeCaptured||0)||(m.phase==='PAUSED'&&this.lastVibePhase!=='PAUSED'))){tapHaptic('heavy');}this.lastVibeAlert=alertKey;this.lastVibeNear=!!s.nearbyCat;this.lastVibeCaptured=m.captured;this.lastVibePhase=m.phase;}
+    if(!this.devPreview&&this.data.vibeOn){const alertKey=(nearbyCat?'near:':'')+m.captured+':'+m.phase;if(this.lastVibeAlert&&this.lastVibeAlert!==alertKey&&((!this.lastVibeNear&&nearbyCat)||m.captured>(this.lastVibeCaptured||0)||(m.phase==='PAUSED'&&this.lastVibePhase!=='PAUSED'))){tapHaptic('heavy');}this.lastVibeAlert=alertKey;this.lastVibeNear=!!nearbyCat;this.lastVibeCaptured=m.captured;this.lastVibePhase=m.phase;}
     this.serverRemaining=m.remainingMs; this.syncedAt=Date.now(); this.updateClock();
     if(this.devPreview)return;
     if(done(m)&&m.id&&typeof wx!=='undefined'&&'getStorageSync' in wx&&'setStorageSync' in wx){
@@ -356,8 +408,8 @@ Page({
         const viewerId=s.viewerId||wx.getStorageSync('v2UserId')||'';
         const raw=wx.getStorageSync('v2MatchHistory');
         const list=(Array.isArray(raw)?raw:[]).filter(x=>x&&typeof x==='object');
-        const prevEntry=list.find(x=>x.matchId===m.id&&(!x.viewerId||x.viewerId===viewerId));
-        const endedAt=prevEntry&&Number.isFinite(prevEntry.endedAt)?prevEntry.endedAt:(Number.isFinite(m.endedAt)?m.endedAt:Number.isFinite(s.serverTime)?s.serverTime:Date.now());
+        const prevEntry=list.find(x=>x.matchId===m.id&&x.viewerId===viewerId);
+        const endedAt=Number.isFinite(m.endedAt)?m.endedAt:Number.isFinite(prevEntry?.endedAt)?prevEntry.endedAt:Number.isFinite(s.serverTime)?s.serverTime:Date.now();
         const entry={matchId:m.id,viewerId,roomId:this.data.roomId,venueName:image?.label||'活动场地',mapId:s.venue?.mapId||venueCatalog.DEFAULT_ID,nativeOnly:!!image?.nativeOnly,myRole:m.myRole,myStatus:m.myStatus,outcome:m.outcome||(m.phase==='CANCELLED'?'cancelled':'finished'),captured:m.captured||0,myTeamCaptured:m.myRole==='cat'?(m.captured||0):0,target:m.target||0,totalPlayers:(s.roster||[]).length,owner:!!s.owner,trackVersion:m.trackVersion||'',endedAt};
         wx.setStorageSync('v2MatchHistory',[entry,...list.filter(x=>!(x.matchId===entry.matchId&&(!x.viewerId||x.viewerId===viewerId)))].slice(0,30));
       }catch{}
@@ -444,7 +496,21 @@ Page({
       }else if(this.venueCenter)mapCamera.locate(this,this.venueCenter,'gameMap',wx);
       return;
     }
-    tapHaptic();if(!this.data.hasSelf){this.setTransientError(this.data.offline?'连接恢复后可重新定位':'尚无可用的本人位置，请检查定位权限并等待同步');return;}if(this.data.artMode||this.data.modelMode){mapCamera.manual(this);if(!this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt')?.focusSelf())this.setTransientError('本人位置超出此图参考或地图尚未就绪，请切换实时地图。');else this.clearError();return;}const p=this.data.geoData.points.find(p=>p.tone==='self');if(p)mapCamera.locate(this,p,'gameMap',wx);},
+    tapHaptic();
+    if(!this.data.hasSelf){this.setTransientError(this.data.offline?'连接恢复后可重新定位':'尚无可用的本人位置，请检查定位权限并等待同步');return;}
+    if(this.data.artMode||this.data.modelMode){
+      mapCamera.manual(this);
+      if(!this.selectComponent(this.data.modelMode?'.campusModel':'.venueArt')?.focusSelf()){
+        this.setTransientError('本人位置超出此图参考或地图尚未就绪，请切换实时地图。');return;
+      }
+      this.clearError();
+    }else{
+      const self=this.data.geoData.points.find(p=>p.tone==='self');
+      if(!self)return;
+      mapCamera.locate(this,self,'gameMap',wx);
+    }
+    this.browsingEncounter=false;
+  },
   onMapRegion(e){mapCamera.recordGesture(this,e,'gameMap',wx);},
   ignoreTouch() {},
   showCode() {

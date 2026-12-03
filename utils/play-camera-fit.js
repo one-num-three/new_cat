@@ -12,11 +12,18 @@ function fit(points,width,height,maxScale,minScale=0){
 }
 function initialNative(points,width,height){
   const isOutline=points.length>=3;
-  const b=fit(points.map(p=>world(p,0)),Math.max(80,width*(isOutline?.84:.72)),Math.max(100,height*(isOutline?.62:.52)),2**19,2**3);
+  const coordinates=points.map(p=>world(p,0));
+  // A local field or pair can straddle the date line. Fit one continuous world copy.
+  const anchor=coordinates[0]?.x;
+  for(const p of coordinates)p.x+=256*Math.round((anchor-p.x)/256);
+  const b=fit(coordinates,Math.max(80,width*(isOutline?.84:.72)),Math.max(100,height*(isOutline?.62:.52)),2**19,2**3);
   if(!b)return {};
   const rawScale=Math.floor(Math.log2(b.scale));
   const mapScale=isOutline?Math.min(18,Math.max(14,rawScale)):rawScale;
-  return {mapScale,latitude:Math.atan(Math.sinh(Math.PI*(1-2*b.y/256)))*180/Math.PI,longitude:b.x/256*360-180};
+  let longitude=b.x/256*360-180;
+  if(longitude>180)longitude-=360;
+  else if(longitude< -180)longitude+=360;
+  return {mapScale,latitude:Math.atan(Math.sinh(Math.PI*(1-2*b.y/256)))*180/Math.PI,longitude};
 }
 // Keep an established view briefly, then accelerate and settle without overshoot.
 const ENTRY_MS=760;

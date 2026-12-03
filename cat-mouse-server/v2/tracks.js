@@ -14,8 +14,8 @@ async function read(store,matchId,actor,scope,now){
  if(!isUuid(matchId))throw Error('MATCH_NOT_FINISHED');
  const row=(await store.query('SELECT result FROM match_results WHERE match_id=$1',[matchId])).rows[0];
  if(!row)throw Error('MATCH_NOT_FINISHED');const result=row.result;
- if(!result.participants?.some(p=>p.id===actor))throw Error('FORBIDDEN');
- if(scope==='all'&&result.ownerId!==actor)throw Error('FORBIDDEN');
+ const isOwner=result.ownerId===actor;
+ if(scope==='self'?!result.participants?.some(p=>p.id===actor):!isOwner)throw Error('FORBIDDEN');
  if(result.trackVersion!=='tracks-v1')throw Error('TRACK_NOT_AVAILABLE');
  if(now-result.endedAt>RETENTION_MS)throw Error('TRACK_EXPIRED');
  const points=(await store.query('SELECT player_id,sampled_at,recorded_at,lat,lng,accuracy,segment,phase FROM match_track_points WHERE match_id=$1'+(scope==='self'?' AND player_id=$2':'')+' ORDER BY recorded_at,player_id',[matchId,...(scope==='self'?[actor]:[])])).rows;
@@ -25,7 +25,7 @@ async function read(store,matchId,actor,scope,now){
  let cats=players.filter(p=>p.role==='cat').map(p=>p.points);
  if(scope==='self'&&players[0].role==='mouse'&&catIds.length){const catRows=(await store.query('SELECT player_id,sampled_at,recorded_at,lat,lng,accuracy,segment,phase FROM match_track_points WHERE match_id=$1 AND player_id IN ('+catIds.map((_,i)=>'$'+(i+2)).join(',')+') ORDER BY recorded_at',[matchId,...catIds])).rows;cats=catIds.map(id=>catRows.filter(p=>p.player_id===id).map(normalize));}
  for(const p of players)p.highlights={schema:'track-highlights-v1',closestCat:p.role==='mouse'?closestCat(p.points,cats):null};
- return {schema:'tracks-v1',matchId,scope,coordinateSystem:'gcj02',startedAt:result.startedAt,endedAt:result.endedAt,expiresAt:result.endedAt+RETENTION_MS,sampleIntervalMs:SAMPLE_MS,venue:result.venue,mapCalibration:result.mapCalibration||null,outcome:result.outcome,players};
+ return {schema:'tracks-v1',matchId,scope,canExportAll:isOwner,coordinateSystem:'gcj02',startedAt:result.startedAt,endedAt:result.endedAt,expiresAt:result.endedAt+RETENTION_MS,sampleIntervalMs:SAMPLE_MS,venue:result.venue,mapCalibration:result.mapCalibration||null,outcome:result.outcome,players};
 }
 async function purge(store,now){
  const cutoff=now-RETENTION_MS;

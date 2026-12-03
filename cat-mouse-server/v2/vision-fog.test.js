@@ -170,3 +170,25 @@ test('3D pixel grid uses the same ground projection as markers after tilt, rotat
   assert.ok(x>=left&&x<right&&y>=top&&y<bottom);
  }
 });
+
+test('day, dusk and night deepen the shadow without changing the union, drawing outlines or darkening overlaps',()=>{
+ const team={centers:[origin,offset(175,0)],radiusM:200},imageId='seu-jiulonghu-v1';
+ const alpha=hex=>parseInt(hex.slice(7),16)/255;
+ const dayPolygons=fog.nativeFog(team).map(p=>p.points);
+ const initialMask=osm.visionMask(team,null,imageId);
+ const cutout=uri=>decodeURIComponent(uri).match(/<path fill="black" d="([^"]*)"/)[1];
+ assert.ok(cutout(initialMask).length>0);
+ let previous=0;
+ for(const mode of ['day','dusk','night']){
+  const profile=pixels.palette(mode),native=fog.nativeFog(team,mode);
+  const mask=osm.visionMask(team,null,imageId,mode);
+  assert.equal(cutout(mask),cutout(initialMask));
+  assert.deepEqual(native.map(p=>p.points),dayPolygons);
+  assert.ok(native.every(p=>p.strokeWidth===0 && p.fillColor===profile.native));
+  for(const tone of ['veil','deep','ink','glint'])assert.ok(decodeURIComponent(mask).includes('fill="'+profile[tone].slice(0,7)+'"'));
+  const combined=1-(1-alpha(profile.veil))*(1-alpha(profile.deep));
+  assert.ok(combined>previous && Math.abs(alpha(profile.native)-combined)<.04);
+  previous=combined;
+ }
+ assert.deepEqual(pixels.palette('unknown'),pixels.palette('day'));
+});

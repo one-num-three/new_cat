@@ -110,13 +110,13 @@ page{
 }
 
 .heroMedia{
-  flex:0 1 auto;
-  min-height:72px;
-  max-height:calc((var(--vh,100vh) - var(--nav-height,64px)) * 0.27);
+  height:clamp(100px,calc((var(--vh,100vh) - var(--nav-height,64px)) * 0.24),190px);
   overflow:hidden;
-  display:flex;
-  align-items:flex-end;
+  background:linear-gradient(180deg,#e0f3ee,#fff4d9);
+  border-bottom:2px solid #c8995d;
 }
+.sdvDusk .heroMedia{background:linear-gradient(180deg,#64576e,#be9b78);border-color:#856141}
+.sdvDeepNight .heroMedia{background:linear-gradient(180deg,#24344e,#455647);border-color:#514635}
 
 .boardPost{
   position:absolute;
@@ -163,13 +163,10 @@ page{
   gap:7px;
 }
 
-.homeHero{
-  flex:none;
+.homeDuo{
   display:block;
   width:100%;
-  aspect-ratio:384 / 256!important;
-  height:auto!important;
-  image-rendering:pixelated;
+  height:100%;
 }
 
 .heroCaption{

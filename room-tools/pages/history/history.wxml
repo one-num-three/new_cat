@@ -27,6 +27,8 @@
         </view>
       </view>
 
+      <button wx:if="{{canRecover}}" class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="recoverLegacy" disabled="{{recovering}}" loading="{{recovering}}">核验并找回本机旧记录</button>
+      <text wx:if="{{recoveryNote}}" class="sdvNotice" role="status">{{recoveryNote}}</text>
       <view wx:if="{{totalCount===0}}" class="sdvPaperCard historyEmpty">
         <image class="historyEmptyArt" src="/assets/sdv-v1/demo-cat-mouse.png" mode="widthFix" aria-hidden="true" />
         <text class="historyEmptyTitle">暂无已归档活动</text>

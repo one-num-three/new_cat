@@ -738,11 +738,18 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
     // Match history persisted in wx storage
     const hostHistory = hostClient.storage.get('v2MatchHistory');
     assert.ok(Array.isArray(hostHistory) && hostHistory[0].matchId === matchId);
+    assert.ok(Number.isFinite(mapPages[0].data.match.endedAt));
+    assert.equal(hostHistory[0].endedAt,mapPages[0].data.match.endedAt);
 
     // 7. Tracks page loads self & all tracks and exports CSV + GeoJSON
+    mapPages[0].openTracks({currentTarget:{dataset:{scope:'all'}}});
+    const hostTrackRoute=new URL(hostClient.navigations.at(-1).url,'https://test.invalid');
+    assert.equal(hostTrackRoute.pathname,'/room-tools/pages/tracks/tracks');
+    assert.equal(hostTrackRoute.searchParams.get('matchId'),matchId);
+    assert.equal(hostTrackRoute.searchParams.get('scope'),'all');
     const hostTracks = hostClient.loadPage('room-tools/pages/tracks/tracks.js');
     pages.push(hostTracks);
-    hostTracks.onLoad({ matchId, scope: 'all' });
+    hostTracks.onLoad(Object.fromEntries(hostTrackRoute.searchParams));
     hostTracks.onShow();
     await waitUntil(() => hostTracks.data.loaded === true);
     assert.equal(hostTracks.data.loaded, true);
@@ -754,10 +761,24 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
     await hostTracks.exportFile({ currentTarget: { dataset: { format: 'geojson' } } });
     assert.match(hostTracks.data.fileName, /\.geojson$/);
 
-    // Self track export restricted for non-owner
+    // Enter the same settled mobile result through the mouse's own stored history.
+    const mouseHistory=mice[0].client.loadPage('room-tools/pages/history/history.js');
+    pages.push(mouseHistory);mouseHistory.onShow();
+    const saved=mouseHistory.data.records.find(record=>record.matchId===matchId);
+    assert.ok(saved.trackValid&&saved.canPoster);
+    const tap={currentTarget:{dataset:{id:matchId}}};
+    mouseHistory.openPoster(tap);
+    assert.equal(mice[0].client.navigations.at(-1).url,'/room-tools/pages/share/share?matchId='+matchId);
+    mouseHistory.openTracks(tap);
+    const mouseTrackRoute=new URL(mice[0].client.navigations.at(-1).url,'https://test.invalid');
+    assert.equal(mouseTrackRoute.searchParams.get('scope'),saved.owner?'all':'self');
+    // A playing host may also be randomly assigned mouse; use the authenticated self entry.
+    mice[0].map.openTracks({currentTarget:{dataset:{scope:'self'}}});
+    const selfRoute=new URL(mice[0].client.navigations.at(-1).url,'https://test.invalid');
+    assert.equal(selfRoute.searchParams.get('scope'),'self');
     const mouseTracks = mice[0].client.loadPage('room-tools/pages/tracks/tracks.js');
     pages.push(mouseTracks);
-    mouseTracks.onLoad({ matchId, scope: 'self' });
+    mouseTracks.onLoad(Object.fromEntries(selfRoute.searchParams));
     mouseTracks.onShow();
     await waitUntil(() => mouseTracks.data.loaded === true);
     assert.equal(mouseTracks.data.players.length, 1);

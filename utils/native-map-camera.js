@@ -11,6 +11,7 @@ function view(page) {
 function manual(page) {
   page.stopMapEntry?.(true);
   page.cameraTouched = true;
+  page.onManualBrowse?.();
   page.cameraRevision = (page.cameraRevision || 0) + 1;
 }
 

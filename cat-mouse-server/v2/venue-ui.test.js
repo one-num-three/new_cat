@@ -77,6 +77,19 @@ test('touch immediately freezes interpolated auto position and permanently hands
 test('manual pan permits bounded margins and throttles move paints',()=>{const f=componentFixture();f.ready();f.instance.zoomIn();f.instance.onTouchStart({touches:[{clientX:180,clientY:300}]});const before=f.writes.length;for(let i=0;i<100;i++)f.instance.onTouchMove({touches:[{clientX:180-i*3,clientY:300-i*3}]});assert.ok(f.writes.length-before<10);f.instance.onTouchEnd({touches:[]});const c=f.instance._camera;const pad=camera.panPadding(390,600);assert.ok(c.x<=pad&&c.y<=pad);assert.ok(c.x+f.instance.data.fitWidth*c.scale>=390-pad);assert.ok(c.y+f.instance.data.fitHeight*c.scale>=600-pad);assert.equal(f.instance._gesture,null);});
 test('two finger pinch changes uniform scale and ends cleanly',()=>{const f=componentFixture();f.ready();f.instance.onTouchStart({touches:[{clientX:140,clientY:300},{clientX:240,clientY:300}]});f.instance.onTouchMove({touches:[{clientX:90,clientY:300},{clientX:290,clientY:300}]});f.instance.onTouchEnd({touches:[]});assert.equal(f.instance.data.scaleValue,2);assert.equal(f.instance.data.mode,'manual');});
 
+test('art encounter keeps the mouse and the selected visible cat together regardless of distant points',()=>{
+  const f=componentFixture();f.ready();const c=f.instance;
+  c.data.geoData={playMap:true};
+  const self={x:260,y:270,tone:'self',piece:{key:'p/me'}},cat={x:280,y:290,tone:'enemy',piece:{key:'p/cat'}};
+  c._boardPoints=[self,cat,{x:10,y:590,tone:'venue',piece:{key:'venue'}}];
+  const before=plain(c._camera);
+  assert.equal(c.focusPoint('self',true,'p/absent'),false);assert.deepEqual(plain(c._camera),before);
+  assert.equal(c.focusPoint('self',true,'p/cat'),true);
+  const view=c._camera;assert.ok(view.scale>before.scale);
+  assert.ok(Math.abs(view.x+270*view.scale-c._vp.width/2)<.01);
+  assert.ok(Math.abs(view.y+280*view.scale-c._vp.height*.52)<.01);
+});
+
 test('manual zoom can shrink initial cover to the whole map without stretching either axis',()=>{
  const f=componentFixture();f.ready();const c=f.instance;assert.equal(c.data.canZoomOut,true);for(let i=0;i<10;i++)c.zoomOut();
  assert.ok(Math.abs(c.data.fitWidth*c.data.scaleValue-390)<1e-8);assert.ok(Math.abs(c.data.fitHeight*c.data.scaleValue-390)<1e-8);assert.equal(c.data.canZoomOut,false);assert.ok(Math.abs(c._camera.y-105)<1e-8);assert.equal(c._camera.x,0);
@@ -98,7 +111,7 @@ test('reset stays full-bleed at1x and unchanged layout retains manual zoom',()=>
 test('manual focal position survives viewport change and invalid viewport stops animation',()=>{const f=componentFixture();f.ready();f.instance.zoomIn();f.instance.remeasure();f.measure(320,280);assert.equal(f.instance.data.scaleValue,1.25);assert.ok(f.instance.data.fitWidth>=320&&f.instance.data.fitHeight>=280);f.instance.remeasure();f.measure(0,0);assert.equal(f.instance.data.fitReady,false);assert.equal(f.timers.size,0);});
 test('latest query wins; stale image callback and retry do not resurrect old assets',()=>{const f=componentFixture();f.attach();f.flush();const stale=f.queries.shift();f.instance.remeasure();f.measure(320,400);const before=f.writes.length;stale({width:999,height:999});assert.equal(f.writes.length,before);f.instance.onImageLoad(f.imageEvent());const old=f.instance._imageSerial;f.instance.onImageError(f.imageEvent());f.instance.retry();f.instance.onImageLoad(f.imageEvent(old));assert.equal(f.instance.data.imageState,'loading');f.measure();f.instance.onImageLoad(f.imageEvent());assert.equal(f.instance.data.imageState,'ready');});
 test('page hide suspends tour, show resumes only untouched auto, detach cancels timer and late writes',()=>{const f=componentFixture({autoTour:true});f.ready();const timer=[...f.timers.values()][0].fn;f.definition.pageLifetimes.hide.call(f.instance);assert.equal(f.timers.size,0);f.definition.pageLifetimes.show.call(f.instance);f.flush();assert.equal(f.timers.size,1);f.instance.onTouchStart({touches:[{clientX:5,clientY:5}]});f.definition.pageLifetimes.hide.call(f.instance);f.definition.pageLifetimes.show.call(f.instance);assert.equal(f.timers.size,0);f.detach();const before=f.writes.length;timer();f.flush();f.instance.onImageLoad(f.imageEvent());f.instance.zoomIn();f.instance.onTouchEnd({touches:[]});assert.equal(f.writes.length,before);});
-test('viewer keeps one uniformly-scaled image and shared coordinate scene without network sampling',()=>{const f=componentFixture();assert.deepEqual(Object.keys(f.definition.properties).sort(),['imageId','autoTour','compact','layoutKey','sourceHeight','sourceWidth','src','registration','geoData','calibrationMode','pins','scrollTop','osmReference'].sort());const w=read('components/venue-art/venue-art.wxml'),css=read('components/venue-art/venue-art.wxss');assert.equal((w.match(/class="venueImage"/g)||[]).length,1);assert.match(w,/class="geoMarker"/);assert.doesNotMatch(w,/movable-area|venueFooter|markers=|latitude=|longitude=/);assert.match(w,/catchtouchmove="onTouchMove"/);assert.match(w,/animation="{{imageAnimation}}"/);assert.doesNotMatch(css,/scale[XY]\s*\(/);for(const file of ['components/venue-art/venue-art.js','pages/venue/venue.js'])assert.doesNotMatch(read(file),/getLocation|connectSocket|\brequest\s*\(|StorageSync|setInterval/);});
+test('viewer keeps one uniformly-scaled image and shared coordinate scene without network sampling',()=>{const f=componentFixture();assert.deepEqual(Object.keys(f.definition.properties).sort(),['appearance','imageId','autoTour','compact','layoutKey','sourceHeight','sourceWidth','src','registration','geoData','calibrationMode','pins','scrollTop','osmReference'].sort());const w=read('components/venue-art/venue-art.wxml'),css=read('components/venue-art/venue-art.wxss');assert.equal((w.match(/class="venueImage"/g)||[]).length,1);assert.match(w,/class="geoMarker"/);assert.doesNotMatch(w,/movable-area|venueFooter|markers=|latitude=|longitude=/);assert.match(w,/catchtouchmove="onTouchMove"/);assert.match(w,/animation="{{imageAnimation}}"/);assert.doesNotMatch(css,/scale[XY]\s*\(/);for(const file of ['components/venue-art/venue-art.js','pages/venue/venue.js'])assert.doesNotMatch(read(file),/getLocation|connectSocket|\brequest\s*\(|StorageSync|setInterval/);});
 test('public guide is registered and refreshes real layout without joining a game',()=>{
   const app=JSON.parse(read('app.json'));assert.ok(app.pages.includes('pages/venue/venue'));
   const config=JSON.parse(read('pages/venue/venue.json'));
@@ -110,6 +123,23 @@ test('public guide is registered and refreshes real layout without joining a gam
   f.page.onResize({size:{windowWidth:320,windowHeight:693}});assert.equal(f.page.data.layoutKey,'320:693:1.3:87:34');
   assert.deepEqual(f.effects,[]);assert.equal(f.page.data.match,undefined);assert.equal(f.page.data.roomId,undefined);
   const w=read('pages/venue/venue.wxml');assert.match(w,/场地导览 · 定位未开启/);assert.match(w,/<venue-art\b[^>]*layout-key="{{layoutKey/);
+});
+
+test('toggling the theme redraws the mounted art mask without repositioning the map or rebuilding it on a repeated theme',()=>{
+ const view=require('../../utils/venue-catalog').get('seu-jiulonghu-v1');
+ const vision={radiusM:200,centers:view.demoPoints.slice(0,2)};
+ const f=componentFixture({imageId:view.id,src:view.src,sourceWidth:view.width,sourceHeight:view.height,osmReference:true,geoData:{playMap:true,points:[],vision}});
+ f.ready();
+ const c=f.instance,mask=c.data.visionMask,cam=plain(c._camera);
+ assert.match(decodeURIComponent(mask),/<mask id="v"/);
+ const observer=Object.entries(f.definition.observers).find(([key])=>key.split(',').includes('appearance'))[1];
+ c.data.appearance='night';observer.call(c);
+ assert.notEqual(c.data.visionMask,mask);
+ assert.deepEqual(plain(c._camera),cam);
+ f.writes.length=0;observer.call(c);
+ assert.equal(f.writes.some(patch=>'visionMask' in patch),false);
+ c.data.geoData={playMap:true,points:[]};observer.call(c);
+ assert.equal(c.data.visionMask,'');
 });
 
 test('map display toggle changes only artMode and never restarts server or location work',()=>{

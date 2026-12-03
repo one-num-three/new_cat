@@ -9,9 +9,9 @@ const boundary=require('../../utils/venue-boundary');
 const catalog=require('../../utils/venue-catalog'),resources=require('../../utils/venue-resources');
 const TOUR_ZOOM=1.28, TOUR_LEG_MS=7500;
 Component({
- properties:{imageId:{type:String,value:catalog.DEFAULT_ID},scrollTop:{type:Number,value:0},registration:{type:Object,value:null},osmReference:{type:Boolean,value:false},geoData:{type:Object,value:null},calibrationMode:{type:Boolean,value:false},pins:{type:Array,value:[]},src:{type:String,value:art.src},sourceWidth:{type:Number,value:art.width},sourceHeight:{type:Number,value:art.height},layoutKey:{type:String,value:''},compact:{type:Boolean,value:false},autoTour:{type:Boolean,value:true}},
+ properties:{appearance:{type:String,value:'day'},imageId:{type:String,value:catalog.DEFAULT_ID},scrollTop:{type:Number,value:0},registration:{type:Object,value:null},osmReference:{type:Boolean,value:false},geoData:{type:Object,value:null},calibrationMode:{type:Boolean,value:false},pins:{type:Array,value:[]},src:{type:String,value:art.src},sourceWidth:{type:Number,value:art.width},sourceHeight:{type:Number,value:art.height},layoutKey:{type:String,value:''},compact:{type:Boolean,value:false},autoTour:{type:Boolean,value:true}},
  data:{boundaryLines:[],overlayPoints:[],overlayRegions:[],overlayPins:[],showSelf:false,inverseScale:1,fitReady:false,imageState:'loading',imageNodes:[],fitWidth:0,fitHeight:0,x:0,y:0,scaleValue:1,zoomLabel:'1.00×',canZoomOut:false,canZoomIn:true,mode:'auto',showControls:false,imageAnimation:{}},
- observers:{'registration,geoData,pins,osmReference,calibrationMode'(){if(this._alive)this._overlays();},'imageId,src'(){if(this._alive&&(this.data.imageId!==this._loadedImageId||this.data.src!==this._loadedSrc)){this._fit=null;this._userInterrupted=false;this._reloadImage();this._scheduleFit();}},'layoutKey,compact,sourceWidth,sourceHeight'(){if(this._alive)this._scheduleFit(true);},autoTour(value){if(!this._alive)return;if(value&&!this._userInterrupted)this._startTour();else this._stopTour(true);}},
+ observers:{'registration,geoData,pins,osmReference,calibrationMode,appearance'(){if(this._alive)this._overlays();},'imageId,src'(){if(this._alive&&(this.data.imageId!==this._loadedImageId||this.data.src!==this._loadedSrc)){this._fit=null;this._userInterrupted=false;this._reloadImage();this._scheduleFit();}},'layoutKey,compact,sourceWidth,sourceHeight'(){if(this._alive)this._scheduleFit(true);},autoTour(value){if(!this._alive)return;if(value&&!this._userInterrupted)this._startTour();else this._stopTour(true);}},
  lifetimes:{attached(){this._alive=true;this._visible=true;this._measureSerial=0;this._imageSerial=0;this._tourSerial=0;this._camera={x:0,y:0,scale:1};this._reloadImage();this._scheduleFit();},detached(){this._alive=false;this._visible=false;this._measureSerial++;this._imageSerial++;this._stopTour(false);this._gesture=null;}},
  pageLifetimes:{hide(){this._resumeAfterShow=this.data.mode==='auto';this._visible=false;this._stopTour(false);this._gesture=null;this._tapStart=null;},show(){this._visible=true;if(this._resumeAfterShow&&!this._userInterrupted)this._startTour();}},
  methods:{
@@ -41,8 +41,8 @@ Component({
    const lines=lineSegments(sampled),zone=this.data.geoData?.supplyZone;
    const supplyLines=validArt&&zone?lineSegments(boundary.sample(boundary.outline(zone))):[];
    const vision=validArt&&!this.data.calibrationMode?this.data.geoData?.vision:null;
-   const fogKey=vision?JSON.stringify([vision,this.data.imageId,this.data.registration]):'';
-   if(fogKey!==this._fogKey){this._fogKey=fogKey;this.setData({visionMask:vision?osm.visionMask(vision,this.data.registration,this.data.imageId):''});}
+   const fogKey=vision?JSON.stringify([vision,this.data.imageId,this.data.registration,this.data.appearance]):'';
+   if(fogKey!==this._fogKey){this._fogKey=fogKey;this.setData({visionMask:vision?osm.visionMask(vision,this.data.registration,this.data.imageId,this.data.appearance):''});}
    const maskKey=data?.playMap?JSON.stringify([lines,this._fit.width,this._fit.height]):'';
    const maskPatch=maskKey===this._outsideKey?{}:{outsideMask:data?.playMap?playBoundary.artMask(lines,this._fit.width,this._fit.height):''};
    this._outsideKey=maskKey;
@@ -130,12 +130,18 @@ Component({
     this._paint({x:this._vp.width/2-view.u*this._fit.width*view.scale,y:this._vp.height/2-view.v*this._fit.height*view.scale,scale:view.scale});
     return true;
   },
-  focusPoint(tone,initial=false){
+  focusPoint(tone,initial=false,enemyKey){
     if(!this._alive||!this._visible||!this._fit||this.data.imageState!=='ready')return false;
+    if(enemyKey&&!this.data.geoData?.playMap)return false;
     const points=this._boardPoints?.length?this._boardPoints:this.data.overlayPoints||[];
     const point=points.find(p=>p.tone===tone);if(!point)return false;
     let target={...point,scale:this._camera.scale};
-    if(initial&&this.data.geoData?.playMap)target=playFit.fit(points,this._vp.width*.72,this._vp.height*.55,geometry.MAX_SCALE,this._minScale());
+    if(initial&&this.data.geoData?.playMap){
+      const enemy=enemyKey && points.find(p=>p.tone==='enemy'&&p.piece?.key===enemyKey);
+      if(enemyKey&&!enemy)return false;
+      target=playFit.fit(enemy?[point,enemy]:points,this._vp.width*.72,this._vp.height*.55,geometry.MAX_SCALE,this._minScale());
+      if(enemy)target.scale=Math.max(this._camera.scale,target.scale);
+    }
     this._stopTour(true);
     this._paint({scale:target.scale,x:this._vp.width/2-target.x*target.scale,y:this._vp.height*.52-target.y*target.scale});
     return true;

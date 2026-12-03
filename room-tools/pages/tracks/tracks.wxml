@@ -43,7 +43,7 @@
       </view>
     </view>
 
-    <text wx:if="{{notice && fileName}}" class="sdvNotice tracksNotice">{{notice}}</text>
+    <text wx:if="{{notice && (fileName || loaded && !pointCount)}}" class="sdvNotice tracksNotice">{{notice}}</text>
 
     <view class="sdvPaperCard trackExportCard">
       <view class="sdvIconTitle">

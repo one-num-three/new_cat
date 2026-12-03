@@ -12,6 +12,92 @@ function fixture(){
 function snap(version=1,phase='CHASING') {return {version,serverTime:Date.now()+version,owner:false,venue:{lat:32,lng:118,radiusM:200},roster:[{id:'me',role:'mouse'},{id:'hidden',role:'cat',lat:99,lng:99}],visiblePositions:phase==='CHASING'?[{id:'me',lat:32.001,lng:118.001,accuracy:7}]:[],intel:[],match:{id:'match',phase,myRole:'mouse',myStatus:'active',captured:1,target:4,remainingMs:50000}};}
 const settle=()=>new Promise(r=>setImmediate(r));
 
+function mouseSnapshot(version,metres){
+ const s=snap(version),me=s.visiblePositions[0];
+ s.serverTime=100000+version*100;
+ s.match.vision={mouseM:200,catM:300,mouseTeamShare:true};
+ if(metres!=null)s.visiblePositions.push({id:'cat',role:'cat',relation:'enemy',visibility:'team',lat:me.lat+metres/6371000*180/Math.PI,lng:me.lng});
+ return s;
+}
+
+test('100m warning and one 50m native zoom use only my fix and authorized cats',()=>{
+ const {p}=fixture(),frames=[];
+ p.data.artMode=false;
+ p.setData=(patch,ready)=>{
+   Object.assign(p.data,patch);
+   if('latitude' in patch && patch.mapScale>=19)frames.push({...patch});
+   ready?.();
+ };
+ p.apply(mouseSnapshot(1,100.01));assert.equal(p.data.nearbyCat,false);
+ p.apply(mouseSnapshot(2,100));assert.equal(p.data.nearbyCat,true);
+ p.apply(mouseSnapshot(3,50.01));assert.equal(frames.length,0);
+ const close=mouseSnapshot(4,50);p.apply(close);assert.equal(frames.length,1);
+ const [own,cat]=close.visiblePositions;
+ assert.ok(frames[0].latitude>own.lat&&frames[0].latitude<cat.lat);
+ assert.ok(Math.abs(frames[0].longitude-own.lng)<1e-8);
+ for(const [v,d] of [[5,52],[6,49],[7,null],[8,48]])p.apply(mouseSnapshot(v,d));
+ assert.equal(frames.length,1,'GPS jitter, temporary loss and repeated snapshots preserve the view');
+ p.apply(mouseSnapshot(9,140));assert.equal(p.data.nearbyCat,false);
+ p.apply(mouseSnapshot(10,40));assert.equal(frames.length,2,'a distinct approach can zoom once');
+ p.onMapRegion({type:'end',detail:{type:'end',causedBy:'scale',scale:16,centerLocation:{latitude:31,longitude:119}}});
+ p.apply(mouseSnapshot(11,48));assert.equal(frames.length,2,'manual browsing wins during the same encounter');
+ p.apply(mouseSnapshot(12,170));p.apply(mouseSnapshot(13,30));assert.equal(frames.length,3,'a confirmed exit rearms the next approach');
+ p.setOffline('断开');assert.equal(p.data.nearbyCat,false);
+ const unknown=mouseSnapshot(14,null);unknown.allPositions=close.visiblePositions;unknown.nearbyCat=true;
+ unknown.intel=[{cellLat:own.lat,cellLng:own.lng,radiusM:40}];p.apply(unknown);
+ assert.equal(p.data.nearbyCat,false,'intelligence, omniscient coordinates and an old 200m flag cannot trigger the HUD');
+ const noFix=mouseSnapshot(15,0);noFix.visiblePositions.shift();p.apply(noFix);assert.equal(p.data.nearbyCat,false);
+ for(const [index,status] of ['captured','left','joining'].entries()){
+   const s=mouseSnapshot(16+index,5);s.match.myStatus=status;p.apply(s);assert.equal(p.data.nearbyCat,false);
+ }
+ for(const [i,phase] of ['PAUSED','FINISHED','CANCELLED'].entries()){
+   const s=mouseSnapshot(19+i,5);s.match.phase=phase;p.apply(s);assert.equal(p.data.nearbyCat,false);
+ }
+});
+
+test('legacy coordinate-free alerts require the declared 100m server rule and cannot move any camera',()=>{
+ const {p}=fixture();
+ const s=mouseSnapshot(1,null);delete s.match.vision;s.nearbyCat=true;
+ p.apply(s);assert.equal(p.data.nearbyCat,false);assert.equal(p.encounterTarget,null);
+ p.apply({...s,version:2,catAlertRadiusM:120});assert.equal(p.data.nearbyCat,false);
+ p.apply({...s,version:3,catAlertRadiusM:100});assert.equal(p.data.nearbyCat,true);assert.equal(p.encounterTarget,null);
+});
+
+test('nearby map points on opposite sides of the date line stay together in the native close-up',()=>{
+ const {initialNative}=require('../../utils/play-camera-fit');
+ const pair=[{lat:30,lng:179.9998},{lat:30,lng:-179.9998}];
+ for(const points of [pair,[...pair].reverse()]){
+   const view=initialNative(points,360,720);
+   assert.ok(Math.abs(view.longitude)>179.9999);assert.equal(view.mapScale,19);
+ }
+});
+
+test('explicitly locating oneself resumes future encounter framing after browsing',()=>{
+ const {p}=fixture();let focuses=0;
+ p.selectComponent=()=>({focusPoint(){focuses++;return true;},focusSelf(){return true;}});
+ p.setData=(patch,after)=>{Object.assign(p.data,patch);after?.();};
+ p.apply(mouseSnapshot(1,130));p.markManualCamera();p.apply(mouseSnapshot(2,80));
+ p.locateSelf();p.apply(mouseSnapshot(3,42));assert.equal(focuses,1);
+ p.apply(mouseSnapshot(4,45));assert.equal(focuses,1);
+});
+
+test('art and model wait for a projected pair and yield to a gesture before it is ready',()=>{
+ for(const layer of ['art','model']){
+   const {p}=fixture(),seen=[];let ready=false,v=0;
+   p.data.artMode=layer==='art';p.data.modelMode=layer==='model';
+   p.selectComponent=selector=>{
+     assert.equal(selector,layer==='art'?'.venueArt':'.campusModel');
+     return {focusPoint(tone,initial,key){if(ready)seen.push([tone,initial,key]);return ready;}};
+   };
+   p.setData=(patch,after)=>{Object.assign(p.data,patch);after?.();};
+   p.apply(mouseSnapshot(++v,45));p.onMapReady();assert.deepEqual(seen,[]);
+   ready=true;p.onMapReady();p.apply(mouseSnapshot(++v,44));p.onMapReady();
+   assert.deepEqual(seen,[['self',true,'p/cat']]);
+   p.apply(mouseSnapshot(++v,150));ready=false;p.apply(mouseSnapshot(++v,36));
+   p.markManualCamera();ready=true;p.onMapReady();assert.equal(seen.length,1);
+ }
+});
+
 test('supply drawer, measured countdown and true-radius map obey the current viewer snapshot',async()=>{
  const {p,api}=fixture(),s=snap(),zone={lat:32.001,lng:118.001,radiusM:50,window:0,remainingMs:90500};
  s.supply={kind:'cloak',zone,seconds:[16,26,34],inZone:true,confirmedMs:7500,points:6,held:false,cooldownMs:0,effectMs:0};
@@ -80,6 +166,9 @@ test('fresh team GPS updates move the fog without camera writes, and a newer lob
  s.visiblePositions.push({id:'ally',lat:32.003,lng:118.004});
  const writes=[];p.setData=patch=>{writes.push(patch);Object.assign(p.data,patch);};
  p.apply(s);assert.equal(p.data.geoData.vision.centers.length,2);assert.ok(p.data.nativePolygons.length>4);
+ assert.equal(p.data.circles.length,0,'team sight is expressed by the illuminated union');
+ assert.equal(p.data.geoData.points.filter(point=>point.piece.kind!=='flag').length,2);
+ assert.ok(p.data.geoData.accuracyRing.length>0);assert.equal(p.data.accuracyLines[0].dottedLine,true);
  p.onMapRegion({type:'end',detail:{causedBy:'drag',centerLocation:{latitude:31.99,longitude:117.99},scale:16}});
  writes.length=0;
  p.apply({...s,version:2,visiblePositions:[s.visiblePositions[0]]});

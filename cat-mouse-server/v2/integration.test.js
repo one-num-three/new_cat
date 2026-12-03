@@ -20,6 +20,8 @@ test('trusted two identity round trip, permissions, capture, persistence and res
   try {
     await boot();
     const version=(await req('GET','/api/version')).data;
+    assert.equal(version.capabilities.personalCatAlertM,100);
+    assert.equal(version.capabilities.posterMap,'poster-map-v1');
     assert.equal(version.version,require('../package.json').version);assert.equal(version.capabilities.trackExport,'tracks-v1');assert.equal(version.capabilities.rangeVision,'range-team-v1');assert.equal(version.capabilities.roundReadiness,'fresh-v1');assert.equal(version.capabilities.multiVenueMaps,true);assert.equal(version.capabilities.polygonVenues,true);
     const a = (await req('POST','/api/v2/session/test',{})).data, b = (await req('POST','/api/v2/session/test',{})).data, c=(await req('POST','/api/v2/session/test',{})).data;
     assert.equal((await req('GET','/api/v2/rooms/NOPE')).status,401);

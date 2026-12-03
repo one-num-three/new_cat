@@ -471,6 +471,7 @@ class Service {
     });
     const base = { protocolVersion: 2, viewerId: actor, serverTime: now, roomId: room.id, code: room.code, owner: room.owner_id === actor, hostMode, refereeId, isReferee: isRef, godView: false, notices: (s.notices || []).filter(n => !n.audience || n.audience === 'all' || (n.audience === 'host' && this.canManage(room, actor))).slice(-16), version: s.version, venue: s.venue, mapRevision: s.mapRevision || venueImages.find(i => i.id === (s.venue.mapId || 'xuanwu-v4'))?.sha256, rules: s.rules, mapCalibration: s.mapCalibration || null, roster, match: m ? { id: m.id, phase: m.phase, endsAt: m.endsAt, remainingMs: m.phase === 'PAUSED' ? m.remainingMs : Math.max(0, m.endsAt - now), pauseReason: m.pauseReason || null, resumePhase: m.resumePhase || null, target: m.target, captured: m.captured, outcome: m.outcome || null, reason: m.reason || null, eventSeq: m.eventSeq, myRole: me?.role || (isRef ? 'referee' : undefined), myStatus: me?.status || (isRef ? 'left' : undefined), joinPolicy: m.joinPolicy || 'reinforce-v1', targetMouseCount: m.targetMouseCount || null, initialTeams: m.initialTeams || null, joinDeadline: me?.status === 'joining' ? me.joinDeadline : null } : null, visiblePositions: [], intel: [], nearbyCat: false, events: [] };
     base.organizerRole = activity.deskRole(room, actor);
+    if(me?.role==='mouse')base.catAlertRadiusM=visibility.ALERT_M;
     if(base.owner&&(!m||terminal(m))){
       base.lobbySimulatedPositions=s.members.filter(p=>p.simulated).flatMap(p=>{
         const fix=this.fresh(p.id,room.id,rev);
@@ -498,6 +499,7 @@ class Service {
       base.lobbyRoles = fallback;
     }
     if (!m) return base;
+    if (terminal(m) && Number.isFinite(m.endedAt)) base.match.endedAt=m.endedAt;
     base.match.score = activity.score(m);
     base.match.myScore = m.playerScores ? (m.playerScores[actor] || 0) : null;
     base.match.scoringRule = activity.rule(m);
@@ -569,7 +571,7 @@ class Service {
       const sight = visibility.rangeSight(m, me, positions, now, vision);
       base.visiblePositions.push(...sight.exact); base.intel = sight.intel; base.nearbyCat = sight.nearby;
     } else {
-      if (me.role === 'mouse' && m.phase === 'CHASING') { const sight = visibility.mouseSight(this, room, me, m.participants); base.nearbyCat = sight.nearby; base.visiblePositions.push(...sight.cats); }
+      if (me.role === 'mouse' && m.phase === 'CHASING') { const sight = visibility.mouseSight(this, room, me, m.participants, now); base.nearbyCat = sight.nearby; base.visiblePositions.push(...sight.cats); }
       if (me.role === 'cat' && m.phase === 'CHASING') base.intel = [];
     }
     return base;
