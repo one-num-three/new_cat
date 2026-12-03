@@ -30,11 +30,18 @@ test('every venue and incoming game layer exports the authorized Tencent image a
   }
  }
 });
-test('an unavailable Tencent basemap produces an actionable error and no substitute export',async()=>{
+test('AMap posters show the provider from the service',async()=>{
+ const f=fixture();
+ f.api.posterMap=async()=>({...mapResponse(),provider:'amap'});
+ await f.p.load();
+ assert.equal(f.p.data.sourceLabel,'高德地图');
+ assert.ok(f.p.data.posterPath);
+});
+test('an unavailable basemap produces an actionable error and no substitute export',async()=>{
  for(const fault of [{status:404,code:'NOT_FOUND'},{code:'POSTER_MAP_NOT_CONFIGURED'},{code:'POSTER_MAP_UNAVAILABLE'},{errMsg:'request:fail timeout'}]){
   const f=fixture();f.api.posterMap=async()=>{throw Object.assign(Error('map failed'),fault);};
   await f.p.load();assert.ok(f.p.data.error);assert.equal(f.p.data.posterPath,'');assert.deepEqual(f.calls,[]);assert.equal(f.stored.size,0);
-  if(fault.code)assert.match(f.p.data.error,/腾讯/);
+  if(fault.code)assert.match(f.p.data.error,/底图/);
   f.api.posterMap=async()=>mapResponse();await f.p.load();assert.ok(f.p.data.posterPath);assert.equal(f.p.data.error,'');
  }
 });
