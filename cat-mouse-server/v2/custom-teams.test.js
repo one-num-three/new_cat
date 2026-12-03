@@ -98,13 +98,13 @@ test('room UI supports free-input ratio suggestions, single-team complement and 
  assert.equal(page.data.total,2);assert.equal(page.data.catsCount,1);assert.equal(page.data.miceCount,1);assert.equal(page.data.targetCount,1);
  page.setData({roomId:'r1'});
  await page.refresh();
- assert.equal(page.data.canStart,false);assert.equal(page.data.startHint,'差 2 人');
+ assert.equal(page.data.canStart,true);assert.equal(page.data.earlyStart,true);assert.equal(page.data.startHint,'可提前开局（已就绪 2/4 人）');
  page.openTeamModalForRoster();
  assert.equal(page.data.teamModalOpen,true);
  assert.equal(page.data.editTotal,2);assert.equal(page.data.editCats,1);assert.equal(page.data.editMice,1);assert.equal(page.data.editTeamError,'');
  await page.confirmTeamModal();
  assert.equal(teamUpdates.length,1);assert.equal(teamUpdates[0].body.expectedVersion,3);
- assert.equal(page.data.teamModalOpen,false);assert.equal(page.data.total,2);assert.equal(page.data.canStart,true);assert.equal(page.data.startHint,'可以开始');
+ assert.equal(page.data.teamModalOpen,false);assert.equal(page.data.total,2);assert.equal(page.data.canStart,true);assert.equal(page.data.earlyStart,false);assert.equal(page.data.startHint,'可以开始');
 });
 
 test('HTTP PUT /api/v2/rooms/:id/teams enforces host auth, version check, roster floor and starts 2-player test match',async()=>{

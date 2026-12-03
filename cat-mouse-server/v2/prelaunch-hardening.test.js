@@ -328,23 +328,29 @@ test('3. Boundary matrix: polygon limits, GPS accuracy/distance thresholds, outs
     const capRes = await service.capture(room.roomId, catId, { commandId: crypto.randomUUID(), matchId: started.match.id, token: proof2.token });
     assert.equal(capRes.accepted, true);
 
-    // Owner mid-game leave transfers ownership & pauses match ('leave'), and resuming past 60s pause budget cancels match
+    // Owner mid-game leave transfers ownership without pausing the match; host pause survives 60s and cancels past 600s pauseBudgetMs
     await service.leave(room.roomId, host);
     const afterHostLeave = await service.read(room.roomId, catId);
-    assert.equal(afterHostLeave.match.phase, 'PAUSED');
-    assert.equal(afterHostLeave.match.pauseReason, 'leave');
+    assert.equal(afterHostLeave.match.phase, 'CHASING');
     const newOwner = afterHostLeave.roster.find(p => p.isOwner).id;
     assert.notEqual(newOwner, host);
 
+    await service.pause(room.roomId, newOwner, 'host');
     now += 61000;
+    const stillPausedAt61s = await service.read(room.roomId, newOwner);
+    assert.equal(stillPausedAt61s.match.phase, 'PAUSED');
+
+    now += 540000;
     const cancelledByBudget = await service.read(room.roomId, newOwner);
     assert.equal(cancelledByBudget.match.phase, 'CANCELLED');
     assert.equal(cancelledByBudget.match.reason, 'pause_budget');
 
-    // Kick left player before next round
-    await service.kick(room.roomId, newOwner, host);
+    // Left player is automatically pruned on round end; host can still kick another member
+    assert.equal(cancelledByBudget.roster.some(p => p.id === host), false);
+    const kickTarget = cancelledByBudget.roster.find(p => p.id !== newOwner).id;
+    await service.kick(room.roomId, newOwner, kickTarget);
     const afterKick = await service.read(room.roomId, newOwner);
-    assert.equal(afterKick.roster.some(p => p.id === host), false);
+    assert.equal(afterKick.roster.some(p => p.id === kickTarget), false);
   } finally {
     await store.close();
     fs.rmSync(dataDir, { recursive: true, force: true });

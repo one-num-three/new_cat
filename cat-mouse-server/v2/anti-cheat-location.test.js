@@ -46,7 +46,7 @@ test('an expired observation cannot authorize a capture or alter its score', asy
     const proof = await service.token(roomId, mouse);
     const command = { commandId: crypto.randomUUID(), matchId: proof.matchId, token: proof.token };
     const previous = now;
-    now += 5001;
+    now += 20001;
     await locate(cat);
     await assert.rejects(locate(mouse, previous), /INVALID_LOCATION/);
     await assert.rejects(service.capture(roomId, cat, command), /LOCATION_REQUIRED/);

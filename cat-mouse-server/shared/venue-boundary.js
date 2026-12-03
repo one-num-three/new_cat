@@ -1,8 +1,9 @@
 // GCJ-02 venue geometry, shared verbatim with the server. Distances in metres.
 const R=111320,RAD=Math.PI/180;
 const error=code=>{const e=new Error(code);e.code=code;throw e;};
+const wrap=d=>((d+540)%360)-180;
 const point=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<85&&Math.abs(p.lng)<=180;
-const xy=(p,o)=>[(p.lng-o.lng)*R*Math.cos(o.lat*RAD),(p.lat-o.lat)*R];
+const xy=(p,o)=>[wrap(p.lng-o.lng)*R*Math.cos(o.lat*RAD),(p.lat-o.lat)*R];
 const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 function edgeDistance(p,a,b){const x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y)||0));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y);}
 function intersects(a,b,c,d){const ab=cross(a,b,c),ad=cross(a,b,d),ca=cross(c,d,a),cb=cross(c,d,b);return ab*ad<0&&ca*cb<0||[ [a,c,d],[b,c,d],[c,a,b],[d,a,b] ].some(([p,x,y])=>edgeDistance(p,x,y)<.001);}
@@ -25,8 +26,8 @@ function normalize(v,image){
  return {...base,boundary:ring.map(p=>({lat:p.lat,lng:p.lng}))};
 }
 function outsideDistance(v,p){if(!point(p)||!v)return Infinity;if(Object.prototype.hasOwnProperty.call(v,'boundary'))return Array.isArray(v.boundary)&&v.boundary.length>=3&&v.boundary.every(point)?ringDistance(p,v.boundary):Infinity;return point(v)&&Number.isFinite(v.radiusM)?Math.max(0,Math.hypot(...xy(p,v))-v.radiusM):Infinity;}
-function outline(v){if(!v)return [];if(Array.isArray(v.boundary))return v.boundary;return point(v)&&Number.isFinite(v.radiusM)?Array.from({length:48},(_,i)=>({lat:v.lat+Math.sin(i*Math.PI/24)*v.radiusM/R,lng:v.lng+Math.cos(i*Math.PI/24)*v.radiusM/(R*Math.cos(v.lat*RAD))})):[];}
-function sample(ring){if(!Array.isArray(ring)||ring.length<3||ring.length>48||!ring.every(point))return [];const out=[];for(let i=0;i<ring.length;i++){const p=ring[i],q=ring[(i+1)%ring.length],count=Math.min(16,Math.max(1,Math.ceil(Math.hypot(...xy(q,p))/40)));for(let j=0;j<count;j++)out.push({lat:p.lat+(q.lat-p.lat)*j/count,lng:p.lng+(q.lng-p.lng)*j/count});}return [...out,out[0]];}
+function outline(v){if(!v)return [];if(Array.isArray(v.boundary))return v.boundary;return point(v)&&Number.isFinite(v.radiusM)?Array.from({length:48},(_,i)=>({lat:v.lat+Math.sin(i*Math.PI/24)*v.radiusM/R,lng:wrap(v.lng+Math.cos(i*Math.PI/24)*v.radiusM/(R*Math.cos(v.lat*RAD)))})):[];}
+function sample(ring){if(!Array.isArray(ring)||ring.length<3||ring.length>48||!ring.every(point))return [];const out=[];for(let i=0;i<ring.length;i++){const p=ring[i],q=ring[(i+1)%ring.length],count=Math.min(16,Math.max(1,Math.ceil(Math.hypot(...xy(q,p))/40)));for(let j=0;j<count;j++)out.push({lat:p.lat+(q.lat-p.lat)*j/count,lng:wrap(p.lng+wrap(q.lng-p.lng)*j/count)});}return [...out,out[0]];}
 // Positive clearance to the closest boundary, including indentations in concave venues.
 function insideClearance(v,p){
  if(!point(p)||!v||outsideDistance(v,p)>0)return 0;

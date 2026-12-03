@@ -139,6 +139,18 @@
   image-rendering:pixelated;
 }
 
+.historyRoleRef{
+  width:28px;
+  height:28px;
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#fff2d4;
+  border:1.5px solid #b58447;
+  box-sizing:border-box;
+}
+
 .historyTitleCopy{
   flex:1;
   min-width:0;

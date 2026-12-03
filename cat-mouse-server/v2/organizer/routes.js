@@ -35,7 +35,7 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
   app.get('/api/v2/matches/:id/organizer-report', route(async req => {
     const actor=await auth(req);
     rateLimit('desk-archive:'+actor,30,60000);
-    return report(store.db,null,actor,req.params.id);
+    return report(store,null,actor,req.params.id);
   }));
   const pair=platform=>route(async req => {
     const actor = await auth(req);
@@ -119,7 +119,7 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
       rateLimit('password-login-global',60,60000);
       if(!req.body||Object.keys(req.body).length!==1||!Object.hasOwn(req.body,'password'))throw Error('UNAUTHENTICATED');
       await operatorPassword.verify(passwordOperator,req.body.password);
-      const token=secret(),expiresAt=Math.min(service.now(),Date.now())+hours(8);
+      const token=secret(),expiresAt=service.now()+hours(8);
       await operatorPassword.issue(store,passwordOperator,hash(token),expiresAt);
       deskCookie(req,res,token,Math.max(0,Math.floor((expiresAt-service.now())/1000)),production||req.secure);
       return {role:'operator',expiresAt};
@@ -189,7 +189,7 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
       pauseReason:m?.phase === 'PAUSED' ? m.pauseReason : null, roster,
       officials:role === 'host' ? (s.officials || []).filter(p=>p.approved || p.requestedAt+900000>service.now()).map(p=>({id:p.id,name:p.name,approved:p.approved})) : [],
       screenActive:!!screen, screenVersion:screen?.digest.slice(0,16) || null,
-      ledger:await recentLedger(store.db, m, s.members)
+      ledger:await recentLedger(store, m, s.members)
     };
   }));
   app.put(prefix+'/teams', authorized((room,actor,req) => service.setTeams(room.id,actor,req.body), true));
@@ -203,8 +203,8 @@ function register({app, store, service, auth, route, rateLimit,simulation,direct
   }, true));
   app.post(prefix+'/rule', authorized((room,actor,req) => adjudicate(service,room.id,actor,'RULE_CHANGE',req.body), true));
   app.post(prefix+'/ruling', authorized((room,actor,req) => adjudicate(service,room.id,actor,'RULING',req.body)));
-  app.get(prefix+'/history', authorized((room,actor) => history(store.db,room.id,actor), true));
-  app.get(prefix+'/reports/:match', authorized((room,actor,req) => report(store.db,room.id,actor,req.params.match), true));
+  app.get(prefix+'/history', authorized((room,actor) => history(store,room.id,actor), true));
+  app.get(prefix+'/reports/:match', authorized((room,actor,req) => report(store,room.id,actor,req.params.match), true));
   app.post(prefix+'/screen', authorized((room,actor,req) => store.tx(async db => {
     fields(req.body,['enabled','expectedScreen']);
     if (typeof req.body.enabled !== 'boolean') throw Error('INVALID_COMMAND');

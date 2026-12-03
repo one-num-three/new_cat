@@ -71,8 +71,8 @@
       </view>
       <text class="calHintNote">≥3控制点 · ≥2核验点 · 误差≤10m</text>
       <text wx:if="{{validationError}}" class="sdvNotice calMsg" role="status">{{validationError}}</text>
-      <text wx:if="{{error}}" class="sdvError calMsg" role="alert">{{error}}</text>
     </view>
+    <text wx:if="{{error}}" class="sdvError calMsg" role="alert">{{error}}</text>
   </view>
 
   <view class="sdvStickyBar calSticky">

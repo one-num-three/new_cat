@@ -55,7 +55,7 @@ function mapSnapshot(id, me, mapId=catalog.DEFAULT_ID) {
   if(phase==='PAUSED')events.push({seq:events.length+1,kind:'PAUSE',at:eventAt+150000});
   if(phase==='FINISHED'||phase==='CANCELLED')events.push({seq:events.length+1,kind:'RESULT',at:eventAt+420000});
   return {version:1,serverTime:now,venue,owner:true,roster,visiblePositions,
-    intel:id==='cat'?[{cellLat:clue.lat,cellLng:clue.lng,radiusM:demoVision.clueRadiusM}]:[],nearbyCat:id==='alert',
+    intel:[],nearbyCat:id==='alert',
     events,
     match:{id:'dev-preview-match',phase,myRole:role,myStatus,vision:demoVision,hidingMs:60000,joinPolicy:'reinforce-v2',targetMouseCount:6,initialTeams:{cats:2,mice:6},remainingMs:phase==='HIDING'?48000:phase==='CHASING'||phase==='PAUSED'?285000:0,captured,target:4,pauseReason:id==='paused'?'host':null,outcome:id==='catWin'?'cat_win':id==='mouseWin'?'mouse_win':null,reason:id==='catWin'?'capture_target':id==='mouseWin'?'deadline':id==='cancelled'?'cancelled':null}};
 }

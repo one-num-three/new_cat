@@ -4,12 +4,13 @@ export type Camera={cx:number;cy:number;scale:number};
 export type Screen={x:number;y:number};
 const latMetres=111320;
 const RAD=Math.PI/180;
+const wrapLng=(d:number)=>((d+540)%360)-180;
 export function projector(origin:Place,cam:Camera,w:number,h:number){
  const lonMetres=latMetres*Math.cos(origin.lat*RAD);
- const world=(p:Place)=>({x:(p.lng-origin.lng)*lonMetres,y:(origin.lat-p.lat)*latMetres});
+ const world=(p:Place)=>({x:wrapLng(p.lng-origin.lng)*lonMetres,y:(origin.lat-p.lat)*latMetres});
  const unproject=(sx:number,sy:number):Place=>({
    lat:origin.lat-(cam.cy+(sy-h/2)/cam.scale)/latMetres,
-   lng:origin.lng+(cam.cx+(sx-w/2)/cam.scale)/lonMetres,
+   lng:wrapLng(origin.lng+(cam.cx+(sx-w/2)/cam.scale)/lonMetres),
  });
  return {...cameraProjection(world,cam,w,h),unproject};
 }
@@ -70,29 +71,39 @@ export function drawTiles(
  for(let y=0;y<h;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
 
  const cosLat=Math.max(.1,Math.cos(origin.lat*RAD));
- const z=Math.max(3,Math.min(18,Math.round(Math.log2(156543.03392*cosLat*cam.scale))));
- const n=2**z;
- const tlPlace=unproject(0,0),brPlace=unproject(w,h);
- const minX=Math.max(0,Math.min(n-1,lng2tile(tlPlace.lng,n)));
- const maxX=Math.max(0,Math.min(n-1,lng2tile(brPlace.lng,n)));
- const minY=Math.max(0,Math.min(n-1,lat2tile(tlPlace.lat,n)));
- const maxY=Math.max(0,Math.min(n-1,lat2tile(brPlace.lat,n)));
+ const lonMetres=latMetres*cosLat;
+ let z=Math.max(3,Math.min(18,Math.round(Math.log2(156543.03392*cosLat*cam.scale))));
+ const latAt=(sy:number)=>origin.lat-(cam.cy+(sy-h/2)/cam.scale)/latMetres;
+ const rawLngAt=(sx:number)=>origin.lng+(cam.cx+(sx-w/2)/cam.scale)/lonMetres;
+ const tlLat=latAt(0),brLat=latAt(h),tlLng=rawLngAt(0),brLng=rawLngAt(w);
+ const rangeFor=(zoom:number)=>{
+   const n=2**zoom;
+   const minX=lng2tile(tlLng,n),maxX=lng2tile(brLng,n);
+   const minY=Math.max(0,Math.min(n-1,lat2tile(tlLat,n))),maxY=Math.max(0,Math.min(n-1,lat2tile(brLat,n)));
+   return {n,minX,maxX,minY,maxY};
+ };
+ let r=rangeFor(z);
+ while(z>3&&(r.maxX-r.minX+1)*(r.maxY-r.minY+1)>64){z--;r=rangeFor(z);}
+ const {n,minX,maxX,minY,maxY}=r;
  if((maxX-minX+1)*(maxY-minY+1)>64)return;
+ const tileW=(360/n)*lonMetres*cam.scale;
 
  for(let ty=minY;ty<=maxY;ty++){
    const latTop=tile2lat(ty,n),latBot=tile2lat(ty+1,n);
    for(let tx=minX;tx<=maxX;tx++){
-     const lngLeft=tile2lng(tx,n),lngRight=tile2lng(tx+1,n);
-     const entry=fetchTile(z,tx,ty,onTileReady);
+     const wx=((tx%n)+n)%n;
+     const lngLeft=wrapLng(tile2lng(tx,n));
+     const entry=fetchTile(z,wx,ty,onTileReady);
      const p0=project({lat:latTop,lng:lngLeft});
-     const p1=project({lat:latBot,lng:lngRight});
+     const p1y=project({lat:latBot,lng:lngLeft}).y;
      if(entry.state==='ready'){
-       ctx.drawImage(entry.img,p0.x,p0.y,p1.x-p0.x+.6,p1.y-p0.y+.6);
+       ctx.drawImage(entry.img,p0.x,p0.y,tileW+.6,p1y-p0.y+.6);
      }else if(z>3){
-       const parent=tileCache.get(`${z-1}/${tx>>1}/${ty>>1}`);
+       const parentN=n>>1,pwx=((wx>>1)%parentN+parentN)%parentN;
+       const parent=tileCache.get(`${z-1}/${pwx}/${ty>>1}`);
        if(parent?.state==='ready'&&parent.img.naturalWidth>0){
          const halfW=parent.img.naturalWidth/2,halfH=parent.img.naturalHeight/2;
-         ctx.drawImage(parent.img,(tx&1)*halfW,(ty&1)*halfH,halfW,halfH,p0.x,p0.y,p1.x-p0.x+.6,p1.y-p0.y+.6);
+         ctx.drawImage(parent.img,(wx&1)*halfW,(ty&1)*halfH,halfW,halfH,p0.x,p0.y,tileW+.6,p1y-p0.y+.6);
        }
      }
    }

@@ -7,11 +7,13 @@ const FUN_NAMES=['小橘','田鼠','松果','青苔','风铃','溪石','橡果',
 Page({
   onResize(e) { this.setData(presentation.resize(e)); },
   data: { navHeight:64, statusHeight:20, viewportWidth:390, viewportHeight:844, safeBottom:0, fontScale:1, nickname:'', editingName:false, code:'', inviteHint:'', clipCode:'', loading:false, error:'', resumeKind:'', devAvailable:false, devPreview:false, guideOpen:false, themeMode:'day', nightMode:false, consentAccepted:false, consentOpen:false, needWxPrivacy:false, privacyContractName:'《猫鼠行动小程序隐私保护指引》' },
-  onLoad(options={}) { this.unloaded=false;const launchCode=invitation.launch(options);this.devPreview=preview.accepts(options.devPreview);this.setData({...presentation.metrics(),code:launchCode,inviteHint:launchCode?'已填邀请码，点下方加入':'',devPreview:this.devPreview,devAvailable:preview.enabled()}); },
-  onHide(){this.checkInEpoch=(this.checkInEpoch||0)+1;},
+  onLoad(options={}) { this.active=true;this.unloaded=false;const launchCode=invitation.launch(options);this.devPreview=preview.accepts(options.devPreview);this.setData({...presentation.metrics(),code:launchCode,inviteHint:launchCode?'已填邀请码，点下方加入':'',devPreview:this.devPreview,devAvailable:preview.enabled()}); },
+  onHide(){this.active=false;this.checkInEpoch=(this.checkInEpoch||0)+1;if(this.data.loading)this.setData({loading:false});},
   async onShow() {
+    this.active=true;
     this.checkInEpoch=(this.checkInEpoch||0)+1;
     this._navigating=false;
+    if(this.data.loading)this.setData({loading:false});
     if(this.devPreview){this.setData({nickname:'',editingName:false,code:'',clipCode:'',resumeKind:''});return;}
     try{if(typeof wx!=='undefined'&&'getStorageSync' in wx){const raw=wx.getStorageSync('sdvTheme'),mode=raw==='night'||raw==='dusk'?raw:'day',n=mode!=='day',agreed=wx.getStorageSync('sdvSafetyPrivacyV1')==='1';if(mode!==this.data.themeMode||n!==!!this.data.nightMode||agreed!==!!this.data.consentAccepted)this.setData({themeMode:mode,nightMode:n,consentAccepted:agreed});}}catch{}
     if(typeof wx!=='undefined'&&'getPrivacySetting' in wx){try{wx.getPrivacySetting({success:r=>{if(!this.unloaded&&r)this.setData({needWxPrivacy:!!r.needAuthorization,privacyContractName:r.privacyContractName||'《猫鼠行动小程序隐私保护指引》'});},fail:()=>{}});}catch{}}
@@ -34,11 +36,11 @@ Page({
       }
     }
   },
-  onUnload(){this.unloaded=true;this.resumeRequestId=(this.resumeRequestId||0)+1;},
+  onUnload(){this.active=false;this.unloaded=true;this.resumeRequestId=(this.resumeRequestId||0)+1;},
   dismissResume(){tapHaptic();if(typeof wx!=='undefined'&&'removeStorageSync' in wx){try{wx.removeStorageSync('v2RoomId');}catch{}}this.setData({resumeKind:''});},
   openGuide(){tapHaptic();this.setData({guideOpen:true});},
   closeGuide(){this.setData({guideOpen:false});},
-  openConsent(){tapHaptic();this.pendingConsentAction=null;this.setData({guideOpen:false,consentOpen:true});},
+  openConsent(fromPrivacy){tapHaptic();if(fromPrivacy!==true)this.pendingConsentAction=null;this.setData({guideOpen:false,consentOpen:true,...(fromPrivacy===true?{needWxPrivacy:true}:{})});},
   closeConsent(){this.pendingConsentAction=null;if(this._privacyResolve){try{this._privacyResolve({event:'disagree'});}catch{}this._privacyResolve=null;}this.setData({consentOpen:false});},
   openWxPrivacy(){if(typeof wx!=='undefined'&&'openPrivacyContract' in wx){try{wx.openPrivacyContract({fail:()=>{}});}catch{}}},
   ensureConsent(action){
@@ -49,21 +51,15 @@ Page({
   },
   confirmConsent(){
     tapHaptic();
-    const finish=()=>{
-      const next=this.pendingConsentAction;this.pendingConsentAction=null;
-      if(this._privacyResolve){try{this._privacyResolve({buttonId:'agree-btn',event:'agree'});}catch{}this._privacyResolve=null;}
-      if(typeof wx!=='undefined'&&'setStorageSync' in wx){try{wx.setStorageSync('sdvSafetyPrivacyV1','1');}catch{}}
-      this.setData({consentAccepted:true,needWxPrivacy:false,consentOpen:false,error:''});
-      if(next==='create')this.create();
-      else if(next==='join')this.join();
-      else if(next==='officialCheckIn')this.officialCheckIn();
-      else if(next==='scan')this.scanInvite();
-      else if(next==='paste')this.readClipboardCode();
-    };
-    if(this.data.needWxPrivacy&&typeof wx!=='undefined'&&'requirePrivacyAuthorize' in wx){
-      try{wx.requirePrivacyAuthorize({success:finish,fail:()=>{this.pendingConsentAction=null;if(this._privacyResolve){try{this._privacyResolve({event:'disagree'});}catch{}this._privacyResolve=null;}this.setData({consentOpen:false,error:'需先同意微信隐私保护指引才可使用定位和房间功能'});}});return;}catch{}
-    }
-    finish();
+    const next=this.pendingConsentAction;this.pendingConsentAction=null;
+    if(this._privacyResolve){try{this._privacyResolve({buttonId:'agree-btn',event:'agree'});}catch{}this._privacyResolve=null;}
+    if(typeof wx!=='undefined'&&'setStorageSync' in wx){try{wx.setStorageSync('sdvSafetyPrivacyV1','1');}catch{}}
+    this.setData({consentAccepted:true,needWxPrivacy:false,consentOpen:false,error:''});
+    if(next==='create')this.create();
+    else if(next==='join')this.join();
+    else if(next==='officialCheckIn')this.officialCheckIn();
+    else if(next==='scan')this.scanInvite();
+    else if(next==='paste')this.readClipboardCode();
   },
   readClipboardCode(){
     if(!this.ensureConsent('paste'))return;
@@ -99,8 +95,8 @@ Page({
       if(!result.approved){this.setData({inviteHint:'已申请场外裁判，主持人同意后再次点击「裁判报到」取得配对码'});return;}
       const ticket=await api.organizerPair(code);
       if(current())require('../../utils/organizer-pair').showCode(api,ticket,current);
-    }catch(e){if(!this.unloaded)this.setData({error:e.message});}
-    finally{if(!this.unloaded)this.setData({loading:false});}
+    }catch(e){if(!this.unloaded&&this.checkInEpoch===epoch)this.setData({error:e.message});}
+    finally{if(!this.unloaded&&this.checkInEpoch===epoch)this.setData({loading:false});}
   },
   scanInvite(){if(this.data.loading||this.scanning)return;if(!this.ensureConsent('scan'))return;tapHaptic();if(this.devPreview){this.setData({error:'演示模式不使用相机，请在真实首页扫码'});return;}this.scanning=true;wx.scanCode({scanType:['qrCode'],success:r=>{if(this.unloaded)return;try{this.setData({code:invitation.readInvite(r),clipCode:'',inviteHint:'已填邀请码，点下方加入',error:''});}catch(e){this.setData({error:e.message});}},fail:e=>{if(!this.unloaded&&!/cancel/.test(e.errMsg||''))this.setData({error:'扫码未完成，请检查相机权限'});},complete:()=>{this.scanning=false;}});},
   startEditName(){tapHaptic();this.setData({editingName:true});},
@@ -129,16 +125,31 @@ Page({
   async join() {
     if(!this.ensureConsent('join'))return;
     if(this.devPreview){wx.navigateTo({url:'/pages/room/room?devPreview=ready'});return;}
-    if (this.data.loading) return; this.setData({loading:true,error:''});
-    try { const nickname=await this.prepare(); const code=this.data.code.trim(); if (!/^[0-9A-F]{10}$/.test(code)) throw Error('请输入10位房间码'); const joined=await api.join(code,nickname);const id=joined?.roomId||code;wx.setStorageSync('v2RoomId',id);const target=joined?.status?'/pages/map/map?roomId=':'/pages/room/room?roomId=';if(!this.unloaded)wx.navigateTo({url:target+encodeURIComponent(id)}); }
-    catch(e) { this.setData({error:e.message || '加入失败'}); } finally { this.setData({loading:false}); }
+    if (this.data.loading || this._navigating) return;
+    const epoch=this.checkInEpoch;
+    this.setData({loading:true,error:''});
+    try {
+      const nickname=await this.prepare();
+      if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return;
+      const code=this.data.code.trim();
+      if (!/^[0-9A-F]{10}$/.test(code)) throw Error('请输入10位房间码');
+      const joined=await api.join(code,nickname);
+      if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return;
+      const id=joined?.roomId||code;wx.setStorageSync('v2RoomId',id);
+      const target=joined?.status?'/pages/map/map?roomId=':'/pages/room/room?roomId=';
+      this._navigating=true;
+      wx.navigateTo({url:target+encodeURIComponent(id),complete:()=>{this._navigating=false;}});
+    }
+    catch(e) { if(!this.unloaded&&this.checkInEpoch===epoch)this.setData({error:e.message || '加入失败'}); }
+    finally { if(!this.unloaded&&this.checkInEpoch===epoch)this.setData({loading:false}); }
   },
   restore() {
-    if(this.devPreview)return;
+    if(this.devPreview||this._navigating)return;
     const id=wx.getStorageSync('v2RoomId'); if(!id || this.data.resumeKind==='checking')return;
     tapHaptic();
     if(this.data.resumeKind==='unavailable'){this.onShow();return;}
-    wx.navigateTo({url:(this.data.resumeKind==='room'?'/pages/room/room?roomId=':'/pages/map/map?roomId=')+encodeURIComponent(id)});
+    this._navigating=true;
+    wx.navigateTo({url:(this.data.resumeKind==='room'?'/pages/room/room?roomId=':'/pages/map/map?roomId=')+encodeURIComponent(id),complete:()=>{this._navigating=false;}});
   },
   openDev(){if(preview.enabled())wx.navigateTo({url:'/pages/dev/dev'});},
   openHistory(){tapHaptic();wx.navigateTo({url:'/room-tools/pages/history/history'});},

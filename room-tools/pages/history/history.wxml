@@ -40,7 +40,8 @@
         <view wx:for="{{records}}" wx:key="matchId" class="sdvPaperCard historyItem">
           <view class="historyTopRow">
             <view class="historyRoleWrap">
-              <image class="historyRoleImg" src="{{item.myRole==='cat'?'/assets/sdv-v1/hud-cat.svg':'/assets/sdv-v1/hud-mouse.svg'}}" mode="aspectFit" aria-hidden="true" />
+              <view wx:if="{{item.myRole!=='cat' && item.myRole!=='mouse'}}" class="historyRoleRef" aria-hidden="true"><map-icon kind="crown" size="22" tone="amber" /></view>
+              <image wx:else class="historyRoleImg" src="{{item.myRole==='cat'?'/assets/sdv-v1/hud-cat.svg':'/assets/sdv-v1/hud-mouse.svg'}}" mode="aspectFit" aria-hidden="true" />
               <view class="historyTitleCopy">
                 <text class="historyVenue">{{item.venueName}}</text>
                 <text class="historyMeta">{{item.dateText}} · {{item.roleText}}<block wx:if="{{item.totalPlayers}}"> · {{item.totalPlayers}}人</block><block wx:if="{{item.captured || item.captured===0}}"> · 核验 {{item.captured}}<block wx:if="{{item.target || item.target===0}}">/{{item.target}}</block></block></text>

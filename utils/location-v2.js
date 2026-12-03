@@ -14,7 +14,7 @@ function devtoolsPoint(point,roomId){
 }
 let activeRoom=null,handler=null,timer=null,watchdog=null,owner=null;
 let generation=0,fallbackToken=0,lastSentAt=0,streamBusy=false,foreground=true,modalOpen=false;
-let backgroundReady=false,mode='off',notice='',controlVersion=-1,blockedKey=null,auditing=false,lastAudit=0;
+let backgroundReady=false,mode='off',notice='',controlVersion=-1,blockedKey=null,blockedVersion=-1,auditing=false,lastAudit=0;
 let quality=null,qualitySequence=0;
 let seq=Number(wx.getStorageSync('v2SampleSeq'))||0;
 const identity=()=>({id:wx.getStorageSync('v2UserId'),token:wx.getStorageSync('v2Token')});
@@ -26,21 +26,25 @@ const issueOf=e=>e?.code||e?.errMsg||e?.message||'LOCATION_UNAVAILABLE';
 const observation=(p,at=Date.now())=>({accuracy:Number.isFinite(p?.accuracy)?p.accuracy:null,at,heading:Number.isFinite(p?.direction)&&p.direction>=0&&p.direction<360?p.direction:null,sequence:++qualitySequence,issue:'',accepted:null});
 function observed(sample){if(quality&&sample.sequence<quality.sequence)return sample;quality=sample;publish();return sample;}
 function settled(sample,issue='',accepted=false){if(quality!==sample)return;sample.issue=issue;sample.accepted=accepted;publish();}
-function halt(reason){const callback=owner?.options.onStatus;if(owner&&['TRACKING_STOPPED','MATCH_CHANGED','CAPTURED','LEFT_MATCH'].includes(reason))blockedKey=owner.key;stop();callback?.({...status(),reason});}
+function halt(reason){const callback=owner?.options.onStatus;if(owner&&['TRACKING_STOPPED','MATCH_CHANGED','CAPTURED','LEFT_MATCH'].includes(reason)){blockedKey=owner.key;blockedVersion=controlVersion;}stop();callback?.({...status(),reason});}
 function current(room,run){if(activeRoom!==room||run!==generation)return false;if(!sameIdentity(owner?.identity)){halt('IDENTITY_CHANGED');return false;}return true;}
 function problem(onError,error){if(['UNAUTHENTICATED','NOT_MEMBER','STALE_SESSION','CAPTURED','LEFT_MATCH'].includes(error?.code))halt(error.code);onError?.(error);}
+function extendCap(endsAt){if(!owner||!Number.isFinite(endsAt))return;const t=endsAt+120000,cap=Date.now()+6000000,b=t>cap?cap:t;if(b>owner.maxUntil)owner.maxUntil=b;}
 function syncTracking(t){
  if(!owner?.matchId||!t)return;
  if(Number.isFinite(t.version)&&t.version<controlVersion)return;
  if(t.matchId!==owner.matchId){halt('MATCH_CHANGED');return;}
  controlVersion=t.version??controlVersion;
  if(!eligible(t)){halt('TRACKING_STOPPED');return;}
+ extendCap(t.endsAt);
 }
 function syncMatch(s){
+ const sm=s?.match,sKey=s?.roomId?identity().id+'/'+s.roomId+'/'+(sm?.id||'foreground'):null;
+ if(blockedKey&&sKey===blockedKey&&(!s.viewerId||s.viewerId===identity().id)&&Number.isFinite(s.version)&&s.version>blockedVersion&&eligible(sm)){blockedKey=null;blockedVersion=-1;}
  if(s?.venue&&s.roomId&&s.viewerId===identity().id)setDevtoolsAnchor(s.venue,s.roomId);
  if(!owner?.matchId||s?.roomId!==activeRoom)return;
  if(s.viewerId&&s.viewerId!==owner.identity.id){halt('IDENTITY_CHANGED');return;}
- const m=s.match;syncTracking({matchId:m?.id||null,phase:m?.phase,status:m?.myStatus,version:s.version});
+ syncTracking({matchId:sm?.id||null,phase:sm?.phase,status:sm?.myStatus,version:s.version,endsAt:sm?.endsAt});
 }
 function submit(roomId,p,matchId,receivedAt=Date.now()){
  if(!p||![p.latitude,p.longitude,p.accuracy].every(Number.isFinite))return Promise.reject(new Error('LOCATION_UNAVAILABLE'));
@@ -95,7 +99,7 @@ function start(roomId,onError,options={}){
  if(blockedKey===key){options.onStatus?.({...status(),reason:'TRACKING_STOPPED'});return false;}
  if(activeRoom===roomId&&sameIdentity(owner?.identity)&&owner?.matchId===(options.matchId||null)&&owner?.options.background===options.background){owner.options=options;publish();return true;}
  stop();activeRoom=roomId;const run=generation;
- owner={identity:actor,key,matchId:options.matchId||null,options,onError,maxUntil:Date.now()+15*60*1000};controlVersion=-1;notice='';
+ owner={identity:actor,key,matchId:options.matchId||null,options,onError,maxUntil:Date.now()+15*60*1000};extendCap(options.match?.endsAt);controlVersion=-1;notice='';
  if(options.match&&!eligible(options.match)){halt('TRACKING_STOPPED');return false;}
  handler=p=>{if(watchdog){fallbackToken++;clearTimeout(watchdog);watchdog=null;streamBusy=false;lastSentAt=0;}sendStream(roomId,p,onError,run);};
  wx.onLocationChange(handler);
@@ -112,8 +116,8 @@ function start(roomId,onError,options={}){
  timer=setInterval(()=>{
   if(!current(roomId,run))return;
   if(Date.now()>=owner.maxUntil){halt('TRACKING_TIMEOUT');return;}
-  if(!foreground&&!backgroundReady){halt('BACKGROUND_UNAVAILABLE');return;}
   if(mode==='requesting')return;
+  if(!foreground&&!backgroundReady){halt('BACKGROUND_UNAVAILABLE');return;}
   if(foreground)fallback(roomId,onError,run);else audit(roomId,onError,run);
  },1000);return true;
 }
@@ -128,7 +132,7 @@ function setModalOpen(value){modalOpen=!!value;}
 function setForeground(value){
  if(!value&&modalOpen)return;
  const wasForeground=foreground;foreground=!!value;
- if(!foreground){if(watchdog){fallbackToken++;clearTimeout(watchdog);watchdog=null;streamBusy=false;}if(activeRoom&&!backgroundReady)halt('BACKGROUND_UNAVAILABLE');}
+ if(!foreground){if(watchdog){fallbackToken++;clearTimeout(watchdog);watchdog=null;streamBusy=false;}if(activeRoom&&!backgroundReady&&mode!=='requesting')halt('BACKGROUND_UNAVAILABLE');}
  else if(!wasForeground&&activeRoom)fallback(activeRoom,owner?.onError,generation);
 }
 function canBackground(roomId,matchId){return activeRoom===roomId&&owner?.matchId===matchId&&backgroundReady&&sameIdentity(owner.identity);}

@@ -125,7 +125,7 @@ export function useDesk(){
    }
    await directory();
  }
- async function login(code:string){await api('organizer/login','POST',{code});await directory();}
+ async function login(code:string){const res=await api<{role?:string}>('organizer/login','POST',{code});if(res?.role==='referee'){location.replace('./desk.html');return;}await directory();}
  async function loginPassword(password:string){
    try{await api('organizer/password-session','POST',{password});}
    catch(e){

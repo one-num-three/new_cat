@@ -32,9 +32,10 @@ App({
           const top = pages[pages.length - 1];
           if (top && typeof top.openConsent === 'function') {
             top._privacyResolve = resolve;
-            top.openConsent();
+            top.openConsent(true);
           } else {
             resolve({ event: 'disagree' });
+            wx.showToast?.({ title: '请返回首页同意隐私指引后重试', icon: 'none' });
           }
         });
       } catch {}

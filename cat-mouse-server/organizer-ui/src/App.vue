@@ -14,7 +14,7 @@ const sidebarOpen=ref(true),switcherOpen=ref(false),roomQuery=ref('');
 const query=ref(''),filter=ref('all'),code=ref(''),note=ref(''),message=ref(''),busy=ref(false),scoreDelta=ref(0);
 const password=ref(''),usePasswordMode=ref(false),loginError=ref('');
 const usingPassword=computed(()=>passwordEntry.value&&!directEntry.value&&usePasswordMode.value);
-const rows=ref<{seq:number;at:number;kind:string;text?:string;minutes?:number;member?:string;cat?:string;mouse?:string;reason?:string;delta?:number}[]>([]);
+const rows=ref<{seq:number;at:number;kind:string;action?:string;text?:string;minutes?:number;member?:string;cat?:string;mouse?:string;reason?:string;delta?:number;note?:string}[]>([]);
 let command='',stamp=0,requestRun=0,submittedNote:string|null=null;
 
 const addingIn=reactive(new Set<string>());
@@ -165,10 +165,10 @@ async function events(){
   try{const data=await api<typeof rows.value>('organizer/workspace/rooms/'+id+'/events');if(id===current.value&&seq===requestRun)rows.value=data;}
   catch(e){if(id===current.value)feedback.value=reason(e);}
 }
-const eventName=(e:typeof rows.value[number])=>({EXTEND:(e.minutes??0)<0?'追逐减时 '+Math.abs(e.minutes??0)+' 分钟':'追逐加时 '+e.minutes+' 分钟',BECOME_REFEREE:e.member+' 退赛担任裁判',BROADCAST:'广播 · '+e.text,SOS:e.member+' 发出求助',SOS_RESOLVED:e.member+' 的求助已处理',CAPTURE:e.cat+' 抓到 '+e.mouse,ROLE_CHANGE:'裁判调整 '+e.member+' 的身份',RULING:(e.member||'阵营')+' 调整 '+(e.delta??0)+' 分',RULE_CHANGE:'主持人更新规则',START:'开始本轮活动',CHASING:'进入追逐阶段',PAUSE:'活动暂停',RESUME:'继续活动',RESULT:'本轮结算'} as Record<string,string>)[e.kind]||e.kind;
+const eventName=(e:typeof rows.value[number])=>({EXTEND:(e.minutes??0)<0?'追逐减时 '+Math.abs(e.minutes??0)+' 分钟':'追逐加时 '+e.minutes+' 分钟',BECOME_REFEREE:e.member+' 退赛担任裁判',BROADCAST:'广播 · '+e.text,SOS:e.member+' 发出求助',SOS_RESOLVED:e.member+' 的求助已处理',CAPTURE:e.cat+' 抓到 '+e.mouse,LEAVE:e.member+(e.reason==='timeout'?' 失联超时自动移出':' 离场'),ROLE_CHANGE:(e.action==='remove'?'裁判将 '+e.member+' 移出本场':'裁判调整 '+e.member+' 的身份')+(e.note?'（'+e.note+'）':''),RULING:(e.member||'阵营')+' 调整 '+(e.delta??0)+' 分',RULE_CHANGE:'主持人更新规则',START:'开始本轮活动',CHASING:'进入追逐阶段',PAUSE:'活动暂停',RESUME:'继续活动',RESULT:'本轮结算'} as Record<string,string>)[e.kind]||e.kind;
 
-const showTrack=ref(false),confirmFinish=ref(false),dismissedSummaryId=ref<string|null>(null);
-const pendingJudge=ref<{action:'to_cat'|'to_mouse'|'revive';label:string}|null>(null),judgeNote=ref('');
+const showTrack=ref(false),confirmFinish=ref(false),confirmCancel=ref(false),dismissedSummaryId=ref<string|null>(null);
+const pendingJudge=ref<{action:'to_cat'|'to_mouse'|'revive'|'remove';label:string}|null>(null),judgeNote=ref('');
 const PRESET_BROADCAST_TEXTS={
   gather:'裁判通知：请全体成员立即返回集合点',
   pause_hold:'裁判通知：游戏已暂停，请原地等待',
@@ -176,7 +176,7 @@ const PRESET_BROADCAST_TEXTS={
   safety_boundary:'裁判通知：请注意安全与活动边界，切勿越界'
 } as const;
 watch(selected,()=>{showTrack.value=false;pendingJudge.value=null;judgeNote.value='';});
-watch([current,tab,()=>room.value?.matchId],()=>{confirmFinish.value=false;pendingJudge.value=null;judgeNote.value='';});
+watch([current,tab,()=>room.value?.matchId],()=>{confirmFinish.value=false;confirmCancel.value=false;pendingJudge.value=null;judgeNote.value='';});
 const showSummaryModal=computed(()=>!!room.value?.matchId&&room.value.board.phase==='FINISHED'&&dismissedSummaryId.value!==room.value.matchId);
 const summaryOutcome=computed(()=>{
   const b=room.value?.board;if(!b)return '';
@@ -190,7 +190,7 @@ function dismissSummary(prepareNext=false){
 }
 
 watch(()=>room.value?.seq,()=>{if(tab.value==='events')void events();});
-watch(current,()=>{requestRun++;rows.value=[];switcherOpen.value=false;note.value='';message.value='';scoreDelta.value=0;busy.value=false;dismissedSummaryId.value=null;});
+watch(current,()=>{requestRun++;busyOp++;rows.value=[];switcherOpen.value=false;note.value='';message.value='';scoreDelta.value=0;busy.value=false;dismissedSummaryId.value=null;});
 watch(()=>room.value?.matchId,()=>{scoreDelta.value=0;submittedNote=null;message.value='';});
 
 function clearLogin(){password.value='';code.value='';loginError.value='';feedback.value='';}
@@ -212,20 +212,21 @@ async function landing(demoMode=false){
   finally{busy.value=false;}
 }
 
+let busyOp=0;
 function scoring(n:number){scoreDelta.value=n;note.value='';submittedNote=null;command=crypto.randomUUID();stamp=room.value!.seq;}
 async function commitScore(){
   const s=room.value,p=person.value,n=scoreDelta.value;if(!s||!p||!n||busy.value||!note.value.trim())return;
-  const key=s.id+'/'+s.matchId+'/'+p.id;busy.value=true;
+  const key=s.id+'/'+s.matchId+'/'+p.id,op=++busyOp;busy.value=true;
   const stillHere=()=>key===current.value+'/'+room.value?.matchId+'/'+selected.value;
   try{
     const text=submittedNote??note.value.trim();submittedNote=text;
     await api('organizer/workspace/rooms/'+s.id+'/ruling','POST',{matchId:s.matchId,expectedSeq:stamp,commandId:command,team:p.team,playerId:p.id,delta:n,reason:text});
     if(stillHere()){scoreDelta.value=0;feedback.value=p.name+' 的积分已更新';await refresh();void pullDetail();}
   }catch(e){if(stillHere()){feedback.value=reason(e);if(e instanceof ApiError&&e.status<500){submittedNote=null;scoreDelta.value=0;await refresh();}}}
-  finally{busy.value=false;}
+  finally{if(op===busyOp)busy.value=false;}
 }
 async function action(which:string){
-  const s=room.value;if(!s||busy.value)return;busy.value=true;const run=s.id;
+  const s=room.value;if(!s||busy.value)return;const op=++busyOp;busy.value=true;const run=s.id;
   try{
     if(which==='broadcast'||which==='resolve'){
       const p=person.value;await api('organizer/workspace/rooms/'+s.id+'/'+which,'POST',{matchId:s.matchId,commandId:crypto.randomUUID(),...(which==='broadcast'?{text:message.value.trim()}:{playerId:p?.id,requestId:p?.sos?.id})});
@@ -234,18 +235,18 @@ async function action(which:string){
       const out=await result.json();if(!result.ok)throw new ApiError(result.status,out.error);
     }
     if(current.value===run){feedback.value=which==='broadcast'?'本房广播已发出':which==='resolve'?'求助已处理':which==='quality'?'本机正在模拟 9 秒弱定位':'模拟操作已完成';message.value='';await refresh();void pullDetail();}
-  }catch(e){if(current.value===run)feedback.value=reason(e);}finally{busy.value=false;}
+  }catch(e){if(current.value===run)feedback.value=reason(e);}finally{if(op===busyOp)busy.value=false;}
 }
 async function controlAction(endpoint:string,body:Record<string,unknown>,okText:string){
   const s=room.value;if(!s||busy.value)return;
-  busy.value=true;const run=s.id;
+  const op=++busyOp;busy.value=true;const run=s.id;
   try{
     const stamp=['start','pause','resume','cancel'].includes(endpoint)
       ? {matchId:s.matchId,phase:s.board.phase,expectedSeq:s.seq,commandId:crypto.randomUUID()} : {};
     await api('organizer/workspace/rooms/'+s.id+'/'+endpoint,'POST',{...body,...stamp});
     if(current.value===run){feedback.value=okText;await refresh();void pullDetail();}
   }catch(e){if(current.value===run)feedback.value=reason(e);}
-  finally{busy.value=false;}
+  finally{if(op===busyOp)busy.value=false;}
 }
 function extendTime(minutes:number){
   const s=room.value;if(!s?.matchId)return;
@@ -261,7 +262,7 @@ function fillPresetBroadcast(preset:keyof typeof PRESET_BROADCAST_TEXTS){
   message.value=PRESET_BROADCAST_TEXTS[preset];
   document.getElementById('broadcast')?.focus();
 }
-function askJudge(act:'to_cat'|'to_mouse'|'revive',label:string){
+function askJudge(act:'to_cat'|'to_mouse'|'revive'|'remove',label:string){
   pendingJudge.value={action:act,label};
   judgeNote.value='';
 }
@@ -271,16 +272,16 @@ function confirmJudge(){
   pendingJudge.value=null;
   judgeNote.value='';
   const okText=noteText?`已将 ${p.name} 设为${pending.label}（${noteText}）`:`已将 ${p.name} 设为${pending.label}`;
-  void controlAction('judge',{matchId:s.matchId,playerId:p.id,action:pending.action,commandId:crypto.randomUUID()},okText);
+  void controlAction('judge',{matchId:s.matchId,playerId:p.id,action:pending.action,commandId:crypto.randomUUID(),...(noteText?{note:noteText}:{})},okText);
 }
 async function swapLobbyRole(playerId:string,targetRole:'cat'|'mouse'){
   const s=room.value;if(!s||busy.value||active.value)return;
-  busy.value=true;const run=s.id;
+  const op=++busyOp;busy.value=true;const run=s.id;
   try{
     await api('organizer/workspace/rooms/'+s.id+'/lobby-swap','POST',{playerId,targetRole,expectedVersion:s.version});
     if(current.value===run){feedback.value='已调整为'+(targetRole==='cat'?'猫队':'鼠队');await refresh();}
   }catch(e){if(current.value===run)feedback.value=reason(e);}
-  finally{busy.value=false;}
+  finally{if(op===busyOp)busy.value=false;}
 }
 const deskLink=computed(()=>'./desk.html?room='+encodeURIComponent(current.value));
 let feedbackTimer:ReturnType<typeof setTimeout>;
@@ -295,7 +296,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
    <template v-else-if="entryError"><p role="alert">{{entryError}}</p><button class="primary" @click="directory">重试连接</button></template>
    <button v-else-if="directEntry" class="primary" @click="directory">进入演练地图</button>
    <template v-else>
-    <p>{{usingPassword?'输入运营密码进入多房间管理。':'在小程序准备页点击「活动工作台配对码」，粘贴到下方即可接入该房间的全场地图。'}}</p>
+    <p>{{usingPassword?'输入运营密码进入多房间管理。':'在小程序准备页点击「工作台配对码」，粘贴到下方即可接入该房间的全场地图。'}}</p>
     <form @submit.prevent="landing()">
      <template v-if="usingPassword"><label for="password">运营密码</label><input id="password" v-model="password" type="password" autocomplete="current-password" required></template>
      <template v-else><label for="pair">12 位配对码</label><input id="pair" v-model="code" required maxlength="14" autocomplete="off" placeholder="XXXX XXXX XXXX"></template>
@@ -359,7 +360,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
      </div>
     </div>
 
-    <div v-if="room?.board.phase==='LOBBY'&&!selected" class="lobby-actions sdv-card">
+    <div v-if="room?.board.phase==='LOBBY'&&!selected&&!sidebarOpen" class="lobby-actions sdv-card">
      <span>{{room.board.ready}} / {{room.board.capacity}} 人已准备</span>
      <button type="button" class="add-player" :disabled="addingIn.has(current)" @click="$event.detail < 2 && addPlayers(1)">{{addingIn.has(current)?'添加中…':retryAdd?'重试添加模拟玩家':'添加模拟玩家'}}</button>
     </div>
@@ -418,7 +419,10 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
      <form v-if="scoreDelta" class="adjust" @submit.prevent="commitScore">
       <label for="why">{{person.name}} {{scoreDelta>0?'加 1 分':'减 1 分'}}的原因</label>
       <input id="why" v-model="note" maxlength="120" required placeholder="填写裁判记录">
-      <button class="primary" :disabled="busy||!note.trim()">确认记分</button>
+      <div class="judge-confirm-actions">
+       <button type="button" class="sdv-btn sdv-btn-plain sdv-btn-sm" :disabled="busy" @click="scoreDelta=0;note=''">取消</button>
+       <button class="primary" :disabled="busy||!note.trim()">确认记分</button>
+      </div>
      </form>
      <div class="quality" :class="qualityLevel">
       <div><span class="signal-bars" aria-hidden="true"><i v-for="i in 3" :key="i" :class="{lit:i<=bars}"/></span><b>定位 · {{qualityNames[qualityLevel]}}</b><strong>{{person.quality.accuracy!==null?'±'+Math.round(person.quality.accuracy)+' 米':'—'}}</strong></div>
@@ -434,9 +438,10 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
      <section v-if="active" class="ctrl-section judge-box">
       <div class="section-head"><h3>手动判定</h3><span>实时变更身份或复活</span></div>
       <div class="judge-row">
-       <button type="button" class="sdv-btn sdv-btn-amber" :disabled="busy" @click="askJudge('to_cat','猫队')">变成猫</button>
-       <button type="button" class="sdv-btn sdv-btn-green" :disabled="busy" @click="askJudge('to_mouse','鼠队')">变成鼠</button>
-       <button type="button" class="sdv-btn sdv-btn-plain" :disabled="busy" @click="askJudge('revive','复活')">撤销 / 复活</button>
+       <button type="button" class="sdv-btn sdv-btn-amber" :disabled="busy||(person.team==='cat'&&person.status==='active')" @click="askJudge('to_cat','猫队')">变成猫</button>
+       <button type="button" class="sdv-btn sdv-btn-green" :disabled="busy||(person.team==='mouse'&&person.status==='active')" @click="askJudge('to_mouse','鼠队')">变成鼠</button>
+       <button type="button" class="sdv-btn sdv-btn-plain" :disabled="busy||person.status!=='captured'" @click="askJudge('revive','复活')">撤销 / 复活</button>
+       <button type="button" class="sdv-btn sdv-btn-red" :disabled="busy||person.status==='left'||person.status==='captured'" @click="askJudge('remove','移出本场')">移出本场</button>
       </div>
       <div v-if="pendingJudge" class="judge-confirm-box">
        <b>确认将 {{person.name}} 设为「{{pendingJudge.label}}」？</b>
@@ -469,7 +474,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
       <section class="ctrl-section">
        <div class="section-head"><h3>赛程与时间控制</h3><span>{{phases[room.board.phase]}}</span></div>
        <div v-if="['LOBBY','FINISHED','CANCELLED'].includes(room.board.phase)" class="flow-btn-row">
-        <button type="button" class="sdv-btn sdv-btn-green full-btn" :disabled="busy" @click="controlAction('start',{},'已开始本轮活动')">开始活动</button>
+        <button type="button" class="sdv-btn sdv-btn-green full-btn" :disabled="busy||room.board.ready<2" @click="controlAction('start',{},'已开始本轮活动')">{{room.board.ready<2?'至少 2 人就绪可开始（'+room.board.ready+'/'+room.board.capacity+'）':(room.board.ready<room.board.capacity?'提前开始（已就绪 '+room.board.ready+'/'+room.board.capacity+'）':'开始活动')}}</button>
        </div>
        <template v-else-if="['HIDING','CHASING'].includes(room.board.phase)">
         <div v-if="room.board.phase==='CHASING'" class="extend-grid">
@@ -489,11 +494,22 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
         </div>
        </template>
        <div v-else-if="room.board.phase==='PAUSED'" class="paused-ctrl-box">
+        <div v-if="room.resumePhase==='CHASING'" class="extend-grid">
+         <button type="button" class="sdv-btn sdv-btn-plain sdv-btn-sm" :disabled="busy" @click="extendTime(-5)">-5分钟</button>
+         <button type="button" class="sdv-btn sdv-btn-plain sdv-btn-sm" :disabled="busy" @click="extendTime(-2)">-2分钟</button>
+         <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="busy" @click="extendTime(2)">+2分钟</button>
+         <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="busy" @click="extendTime(5)">+5分钟</button>
+         <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="busy" @click="extendTime(10)">+10分钟</button>
+        </div>
         <div class="sim-btn-row">
          <button type="button" class="sdv-btn sdv-btn-green" :disabled="busy" @click="controlAction('resume',{},'活动已恢复')">恢复活动</button>
-         <button type="button" class="sdv-btn sdv-btn-red" :disabled="busy" @click="controlAction('cancel',{},'已取消本场活动')">取消本场</button>
+         <button type="button" class="sdv-btn sdv-btn-red" :disabled="busy" @click="confirmCancel=!confirmCancel;confirmFinish=false">{{confirmCancel?'先不取消':'取消本场'}}</button>
         </div>
-        <button type="button" class="sdv-btn sdv-btn-amber full-btn" :disabled="busy" @click="confirmFinish=!confirmFinish">{{confirmFinish?'取消提前结算':'立即结束并结算'}}</button>
+        <div v-if="confirmCancel" class="finish-confirm-box">
+         <span>确认取消本场活动？取消后将不计入胜负。</span>
+         <button type="button" class="sdv-btn sdv-btn-red sdv-btn-sm" :disabled="busy" @click="confirmCancel=false;controlAction('cancel',{},'已取消本场活动')">确认取消</button>
+        </div>
+        <button v-if="room.resumePhase==='CHASING'" type="button" class="sdv-btn sdv-btn-amber full-btn" :disabled="busy" @click="confirmFinish=!confirmFinish;confirmCancel=false">{{confirmFinish?'取消提前结算':'立即结束并结算'}}</button>
         <div v-if="confirmFinish" class="finish-confirm-box">
          <span>按当前抓捕数 ({{room.board.captured}}/{{room.board.target}}) 立即结算？</span>
          <button type="button" class="sdv-btn sdv-btn-red sdv-btn-sm" :disabled="busy" @click="finishNow">确认结束并结算</button>

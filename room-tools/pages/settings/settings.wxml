@@ -120,7 +120,7 @@
 
         <view class="settingRuleRow">
           <map-icon kind="route" size="14" tone="leaf" />
-          <view class="settingsRuleDetails"><text class="settingsCopy ruleDetail">每 2 秒记录有效 GPS</text><text class="settingsCopy ruleDetail">保留 7 天</text><text class="settingsCopy ruleDetail">线索缓冲区 > {{clueBufferM}}m</text></view>
+          <view class="settingsRuleDetails"><text class="settingsCopy ruleDetail">每 2 秒记录有效 GPS</text><text class="settingsCopy ruleDetail">保留 7 天</text></view>
         </view>
       </view>
 
@@ -136,6 +136,16 @@
             <text>{{capturedSpectate?'已开启':'已关闭'}}</text>
           </button>
         </view>
+        <view class="spectateRow" style="margin-top:20rpx">
+          <view class="stepperMeta">
+            <text class="stepperTitle">允许中途补入</text>
+            <text class="stepperSub">关闭后开局不再接受新成员扫码或输码加入</text>
+          </view>
+          <button class="sdvBtn sdvBtnSm sdvBtnInline supplyToggleBtn {{allowLateJoin?'sdvBtnGreen':'sdvBtnPaper'}}" hover-class="sdvPressed" disabled="{{!canEditRules || saving || loading}}" bindtap="toggleAllowLateJoin" aria-label="允许中途补入">
+            <map-icon wx:if="{{allowLateJoin}}" kind="check" size="13" tone="light" />
+            <text>{{allowLateJoin?'已开启':'已关闭'}}</text>
+          </button>
+        </view>
       </view>
 
       <text wx:if="{{notice}}" class="sdvNotice settingsBanner">{{notice}}</text>
@@ -149,7 +159,7 @@
   </view>
 
   <view wx:if="{{canEditRules}}" class="sdvStickyBar">
-    <button class="sdvBtn sdvBtnGreen" hover-class="sdvPressed" bindtap="save" disabled="{{saving || loading}}" loading="{{saving}}">
+    <button class="sdvBtn sdvBtnGreen" hover-class="sdvPressed" bindtap="save" disabled="{{saving || loading || !dirty}}" loading="{{saving}}">
       <map-icon kind="check" size="16" tone="light" />
       <text>保存设置</text>
     </button>

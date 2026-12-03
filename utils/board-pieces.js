@@ -90,7 +90,8 @@ function scene(snapshot,myId,localQuality,previous,ordinals=new Map()) {
       piece:{key:'venue',kind:'flag',state:'active',tag:range||'集合',name:'集合点',range,description:'本场集合位置',layer:75,far:false,chip:-1}});
   }
   const accuracyRing=mine && mine.accuracy>0 && Number.isFinite(mine.accuracy) ? fog.circle(mine,mine.accuracy) : [];
-  const headingTip=course && hasHeading(course.heading) ? fog.circle(mine,8)[Math.round(course.heading/7.5)%48] : null;
+  const tipRing=course && hasHeading(course.heading)?fog.circle(mine,8):[];
+  const headingTip=tipRing.length?tipRing[Math.round(course.heading/(360/tipRing.length))%tipRing.length]:null;
   return {points,mine,godView,course,accuracyRing,headingTip};
 }
 

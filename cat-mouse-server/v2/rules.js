@@ -1,4 +1,4 @@
-const RULES = Object.freeze({ version: 'pilot-0.2', hidingMs: 30000, chasingMs: 360000, intelMs: 30000, tokenMs: 15000, pauseBudgetMs: 60000 });
+const RULES = Object.freeze({ version: 'pilot-0.2', hidingMs: 30000, chasingMs: 360000, intelMs: 30000, tokenMs: 45000, pauseBudgetMs: 600000 });
 const RANGE_RULE_VERSION = 'pilot-0.4';
 const RANGE_VISION = Object.freeze({ version:'range-v1', catM:300, mouseM:200, clueBufferM:200, clueRadiusM:80 });
 const TEAM_VISION_RULE_VERSION = 'pilot-0.5';

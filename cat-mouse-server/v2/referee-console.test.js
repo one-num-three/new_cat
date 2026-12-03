@@ -811,3 +811,109 @@ test('negative extendTime, finishNow, and capturedSpectate default vs enabled be
     await env.cleanup();
   }
 });
+
+test('workspace referee pause avoids 60s budget, judge note persists, extendTime clamps actual delta, and referee leave clears pointer', async () => {
+  const env = await setupServer();
+  try {
+    const users = [];
+    for (let i = 0; i < 4; i++) users.push((await env.call('POST', '/api/v2/session/test', {})).data);
+    const [ref, p1, p2, p3] = users;
+    const venue = { lat: 32, lng: 118, radiusM: 200, confirmed: true };
+    const created = await env.call('POST', '/api/v2/rooms', { total: 3, cats: 1, mice: 2, target: 1, hostMode: 'referee', nickname: '裁判', venue }, ref.token);
+    const roomId = created.data.roomId;
+    const url = `/api/v2/rooms/${roomId}`;
+    for (const [idx, u] of [p1, p2, p3].entries()) {
+      await env.call('POST', url + '/join', { nickname: `队员${idx + 1}` }, u.token);
+    }
+    let seq = 0;
+    const locate = u => env.call('POST', url + '/location', {
+      lat: 32, lng: 118, accuracy: 5, sampledAt: env.getNow(), sampleSeq: ++seq, coordinateSystem: 'gcj02'
+    }, u.token);
+    for (const u of [p1, p2, p3]) {
+      assert.equal((await locate(u)).status, 200);
+      assert.equal((await env.call('POST', url + '/ready', { ready: true }, u.token)).status, 200);
+    }
+    await env.call('POST', url + '/start', {}, ref.token);
+    for (let step = 0; step < 3; step++) {
+      env.advanceNow(21000);
+      for (const u of [p1, p2, p3]) assert.equal((await locate(u)).status, 200);
+    }
+
+    // Pair desktop workspace as host
+    const pairRes = await env.call('POST', url + '/organizer/pair', {}, ref.token);
+    assert.equal(pairRes.status, 200);
+    const baseUrl = new URL(env.ctx.server.address().port ? `http://127.0.0.1:${env.ctx.server.address().port}` : 'http://127.0.0.1');
+    const loginRes = await fetch(`${baseUrl.origin}/api/v2/organizer/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Organizer-Request': '1' },
+      body: JSON.stringify({ code: pairRes.data.code })
+    });
+    assert.equal(loginRes.status, 200);
+    const cookie = loginRes.headers.get('set-cookie').split(';')[0];
+    const deskCall = async (method, path, body) => {
+      const r = await fetch(`${baseUrl.origin}${path}`, {
+        method,
+        headers: {
+          Cookie: cookie,
+          ...(method !== 'GET' ? { 'Content-Type': 'application/json', 'X-Organizer-Request': '1' } : {})
+        },
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+      return { status: r.status, data: await r.json() };
+    };
+
+    const wp = `/api/v2/organizer/workspace/rooms/${roomId}`;
+    const snap0 = (await deskCall('GET', wp)).data;
+    // Pause with reason: 'referee' and advance 90s (> 60s pauseBudgetMs)
+    const paused = await deskCall('POST', wp + '/pause', { matchId: snap0.matchId, phase: snap0.board.phase, expectedSeq: snap0.seq, commandId: crypto.randomUUID(), reason: 'referee' });
+    assert.equal(paused.status, 200);
+    assert.equal(paused.data.phase, 'PAUSED');
+    assert.equal((await env.call('GET', url, undefined, ref.token)).data.match.pauseReason, 'referee');
+    env.advanceNow(90000);
+    for (const u of [p1, p2, p3]) assert.equal((await locate(u)).status, 200);
+    const after90s = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal(after90s.match.phase, 'PAUSED');
+    assert.equal(after90s.board?.phase || after90s.match.phase, 'PAUSED');
+
+    const snapPaused = (await deskCall('GET', wp)).data;
+    assert.equal(snapPaused.resumePhase, 'CHASING');
+    const resumed = await deskCall('POST', wp + '/resume', { matchId: snapPaused.matchId, phase: snapPaused.board.phase, expectedSeq: snapPaused.seq, commandId: crypto.randomUUID() });
+    assert.equal(resumed.status, 200);
+    assert.equal(resumed.data.phase, 'CHASING');
+
+    // Judge with optional note -> persisted in ledger (keep >=1 cat and >=1 mouse active)
+    const mousePlayer = snapPaused.members.find(m => m.team === 'mouse');
+    const judged = await deskCall('POST', wp + '/judge', { matchId: snapPaused.matchId, playerId: mousePlayer.id, action: 'to_cat', commandId: crypto.randomUUID(), note: '越界判罚转猫' });
+    assert.equal(judged.status, 200);
+    const events = (await deskCall('GET', wp + '/events')).data;
+    const roleEvent = events.find(e => e.kind === 'ROLE_CHANGE');
+    assert.equal(roleEvent.note, '越界判罚转猫');
+
+    // extendTime clamps actual delta so -5/+10 cannot bypass 30m cap
+    for (let i = 0; i < 3; i++) {
+      const ex = await env.call('POST', url + '/extend', { matchId: snapPaused.matchId, commandId: crypto.randomUUID(), minutes: 5 }, ref.token);
+      assert.equal(ex.status, 200);
+    }
+    // Current remaining ~ 20m; reduce by -5 * 5 -> clamped at 10s, then try adding +10 multiple times to hit 30m cap
+    for (let i = 0; i < 4; i++) {
+      await env.call('POST', url + '/extend', { matchId: snapPaused.matchId, commandId: crypto.randomUUID(), minutes: -5 }, ref.token);
+    }
+    // Extend +10 repeatedly until limit reached; must not allow > 30m net above initial
+    let hitsLimit = false;
+    for (let i = 0; i < 6; i++) {
+      const res = await deskCall('POST', wp + '/extend', { matchId: snapPaused.matchId, commandId: crypto.randomUUID(), minutes: 10 });
+      if (res.status === 400 && res.data.error === 'EXTEND_LIMIT_REACHED') { hitsLimit = true; break; }
+    }
+    assert.equal(hitsLimit, true);
+
+    // Pure referee leaves during live match -> refereeId & hostMode cleared cleanly
+    const leaveRes = await env.call('POST', url + '/leave', {}, ref.token);
+    assert.equal(leaveRes.status, 200);
+    const nextOwnerSnap = (await env.call('GET', url, undefined, p1.token)).data;
+    assert.equal(nextOwnerSnap.hostMode, 'player');
+    assert.equal(nextOwnerSnap.refereeId, null);
+    assert.equal(nextOwnerSnap.roster.some(r => r.id === ref.id), false);
+  } finally {
+    await env.cleanup();
+  }
+});

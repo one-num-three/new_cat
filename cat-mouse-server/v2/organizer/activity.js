@@ -84,7 +84,7 @@ async function adjudicate(service, id, actor, kind, input, platform = false) {
     if (m.eventSeq !== input.expectedSeq) fail('VERSION_CONFLICT');
     let visible;
     if (changing) {
-      const mice = m.participants.filter(p => p.role === 'mouse').length;
+      const mice = m.participants.filter(p => p.role === 'mouse' && p.status !== 'left').length;
       if (!Number.isInteger(input.target) || input.target <= m.captured || input.target > mice) fail('INVALID_TARGET');
       if (![1, 2, 3].includes(input.capturePoints)) fail('INVALID_POINTS');
       const before = rule(m);

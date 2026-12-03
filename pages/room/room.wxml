@@ -164,7 +164,7 @@
           </view>
         </view>
         <view class="readyMapFrame" bindtap="openVenueView">
-          <map wx:if="{{venue && mapPreviewLat}}" id="readyVenueMap" class="readyVenueMap" latitude="{{mapPreviewLat}}" longitude="{{mapPreviewLng}}" scale="{{mapPreviewScale}}" polygons="{{mapPreviewPolygons}}" circles="{{mapPreviewCircles}}" markers="{{mapPreviewMarkers}}" enable-scroll="{{false}}" enable-zoom="{{false}}" enable-rotate="{{false}}" show-location="{{!devPreview}}" bindtap="openVenueView" />
+          <map wx:if="{{venue && mapPreviewLat}}" id="readyVenueMap" class="readyVenueMap" latitude="{{mapPreviewLat}}" longitude="{{mapPreviewLng}}" scale="{{mapPreviewScale}}" polygons="{{mapPreviewPolygons}}" circles="{{mapPreviewCircles}}" markers="{{mapPreviewMarkers}}" enable-scroll="{{false}}" enable-zoom="{{false}}" enable-rotate="{{false}}" show-location="{{!devPreview}}" />
           <view wx:else class="readyMapPlaceholder">
             <map-icon kind="pin" size="18" tone="ink" />
             <text>点此查看场地范围与集合点</text>
@@ -249,14 +249,18 @@
             <text wx:else>成员 {{roster.length}}/{{rules?rules.total:total}}</text>
           </view>
           <view class="rosterHeadRight">
-            <location-signal wx:if="{{!devPreview}}" class="roomLocationSignal" signal="{{locationSignal}}" font-scale="{{fontScale}}" bindtap="openSignalModal" />
-            <text class="sdvBadge {{canStart?'sdvBadgeGreen':'sdvBadgeAmber'}}">{{canStart?'全员定位就绪':readyCount+'/'+(rules?rules.total:total)+'就绪'}}</text>
+            <location-signal wx:if="{{!devPreview && !isReferee}}" class="roomLocationSignal" signal="{{locationSignal}}" font-scale="{{fontScale}}" bindtap="openSignalModal" />
+            <text class="sdvBadge {{canStart?'sdvBadgeGreen':'sdvBadgeAmber'}}">{{(readyCount===(rules?rules.total:total) && participantCount===(rules?rules.total:total))?'全员定位就绪':earlyStart?'可开局 · '+readyCount+'/'+(rules?rules.total:total):readyCount+'/'+(rules?rules.total:total)+'就绪'}}</text>
           </view>
+        </view>
+        <view wx:if="{{!devPreview && !isReferee && !bgLocReady}}" class="bgLocTip">
+          <text class="bgLocTipText">锁屏防断线：定位请选「使用时和离开后」</text>
+          <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnAmber bgLocTipBtn" hover-class="sdvPressed" bindtap="openPermSettings">去开启</button>
         </view>
         <scroll-view scroll-y class="rosterScroll">
           <view class="rosterGrid">
             <view wx:for="{{roster}}" wx:key="id" class="sdvPaperCard playerCard {{item.presence==='reconnecting'?'isOffline':''}} {{item.isReferee?'isRefereeCard':''}}" bindtap="onTapMemberCard" data-id="{{item.id}}" data-name="{{item.nickname}}" data-owner="{{item.isOwner || (item.isOwner===undefined && index===0)}}" data-referee="{{!!item.isReferee}}" data-role="{{lobbyRoles[item.id]||''}}">
-              <image class="playerAvatar" src="/assets/sdv-v1/ready-avatar-{{index%8}}.png" mode="aspectFit" aria-hidden="true" />
+              <image class="playerAvatar" src="/assets/sdv-v1/ready-avatar-{{rosterAvatars[item.id]!==undefined?rosterAvatars[item.id]:(index%8)}}.png" mode="aspectFit" aria-hidden="true" />
               <view class="playerInfo">
                 <view class="playerNameRow">
                   <text class="playerName" aria-label="{{item.nickname}}">{{item.nickname}}</text>
@@ -303,9 +307,10 @@
       <view class="roomActions {{owner && isReferee?'roomActionsReferee':(owner && ready && !canStart?'roomActionsHostReady':'')}}">
         <pixel-action class="pixelControl" wx:if="{{owner && !isReferee && !ready}}" skin="/assets/pixel-v1/button-ready-cancel.png" label="完成我的定位准备" tone="green" dynamic="{{true}}" loading="{{readyBusy}}" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" />
         <pixel-action class="pixelControl" wx:elif="{{owner && !isReferee && !canStart}}" skin="/assets/pixel-v1/button-ready-start.png" label="开始活动（{{startHint}}）" tone="orange" dynamic="{{true}}" disabled="{{true}}" font-scale="{{fontScale}}" />
-        <pixel-action class="pixelControl" wx:elif="{{owner && !isReferee}}" skin="/assets/pixel-v1/button-ready-start.png" label="开始活动" tone="green" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="start" />
+        <pixel-action class="pixelControl" wx:elif="{{owner && !isReferee && !earlyStart}}" skin="/assets/pixel-v1/button-ready-start.png" label="开始活动" tone="green" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="start" />
+        <pixel-action class="pixelControl" wx:elif="{{owner && !isReferee}}" skin="/assets/pixel-v1/button-ready-start.png" label="提前开始（{{readyCount}}人）" tone="green" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="start" />
         <pixel-action class="pixelControl" wx:if="{{owner && !isReferee && ready && !canStart}}" skin="/assets/pixel-v1/button-ready-cancel.png" label="取消准备" tone="plain" dynamic="{{true}}" loading="{{readyBusy}}" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" />
-        <pixel-action class="pixelControl" wx:if="{{owner && isReferee}}" skin="/assets/pixel-v1/button-ready-start.png" label="{{canStart?'进入中控开局':'等待全员就绪'}}" tone="orange" dynamic="{{!canStart}}" disabled="{{!canStart || loading}}" loading="{{loading}}" font-scale="{{fontScale}}" bindaction="start" />
+        <pixel-action class="pixelControl" wx:if="{{owner && isReferee}}" skin="/assets/pixel-v1/button-ready-start.png" label="{{canStart?(earlyStart?'提前开局（'+readyCount+'人）':'进入中控开局'):'至少2人就绪可开'}}" tone="{{canStart?'green':'orange'}}" dynamic="{{!canStart}}" disabled="{{!canStart || loading}}" loading="{{loading}}" font-scale="{{fontScale}}" bindaction="start" />
         <pixel-action class="pixelControl" wx:if="{{!owner && !isReferee}}" skin="/assets/pixel-v1/button-ready-cancel.png" label="{{ready?'取消准备':'定位准备'}}" tone="{{ready?'plain':'green'}}" dynamic="{{!ready}}" loading="{{readyBusy}}" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" />
       </view>
     </view>
@@ -384,7 +389,7 @@
     bindclose="closeTeamModal"
   >
     <view class="teamModalBody">
-      <text class="teamModalHint">至少2人开局 · 不少于当前成员（{{roster.length}}人）；修改后保留已准备状态</text>
+      <text class="teamModalHint">至少2人开局 · 不少于当前成员（{{participantCount}}人）；修改后保留已准备状态</text>
       <view class="teamInputs">
         <view class="teamField">
           <view class="teamFieldHead">
@@ -408,11 +413,10 @@
         <view class="teamField">
           <view class="teamFieldHead">
             <image class="teamFieldIcon" src="/assets/sdv-v1/hud-mouse.svg" mode="aspectFit" aria-hidden="true" />
-            <text class="teamFieldTitle">鼠队</text>
+            <text class="teamFieldTitle">鼠队（自动）</text>
           </view>
-          <view class="teamInputBox">
-            <input type="number" value="{{editMice}}" maxlength="2" data-field="editMice" placeholder="至少1" bindinput="editTeamInput" bindfocus="editTeamFocus" bindblur="editTeamBlur" class="{{editField==='editMice'?'editing':''}}" aria-label="调整鼠队人数" />
-            <text wx:if="{{editField!=='editMice'}}" class="teamValue {{editMice===''?'teamPlaceholder':''}}" aria-hidden="true">{{editMice===''?'至少1':editMice}}</text>
+          <view class="teamInputBox teamReadOnlyBox" aria-label="调整鼠队人数（自动计算）">
+            <text class="teamValue {{editMice===''?'teamPlaceholder':''}}">{{editMice===''?'自动':editMice}}</text>
           </view>
         </view>
       </view>
@@ -423,8 +427,8 @@
         </view>
         <view class="teamSuggestBtns">
           <button wx:if="{{editTeamRec}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper teamFillBtn" hover-class="sdvPressed" bindtap="applyEditRecommendedTeams">填入 {{editTeamRec.cats}}猫{{editTeamRec.mice}}鼠</button>
-          <button wx:if="{{roster.length>=2 && editTotal!==roster.length}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnAmber teamFillBtn" hover-class="sdvPressed" bindtap="fillRosterCountInModal">按当前{{roster.length}}人</button>
-          <button wx:elif="{{roster.length<=2 && editTotal!==2}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnWood teamTestBtn" hover-class="sdvPressed" bindtap="fillTwoPlayersInModal">2人测试</button>
+          <button wx:if="{{participantCount>=2 && editTotal!==participantCount}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnAmber teamFillBtn" hover-class="sdvPressed" bindtap="fillRosterCountInModal">按当前{{participantCount}}人</button>
+          <button wx:elif="{{participantCount<=2 && editTotal!==2}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnWood teamTestBtn" hover-class="sdvPressed" bindtap="fillTwoPlayersInModal">2人测试</button>
         </view>
       </view>
       <view class="targetControlRow">
@@ -445,19 +449,6 @@
       <text wx:if="{{editTeamError}}" class="sdvError roomInlineError" role="alert">{{editTeamError}}</text>
     </view>
   </sdv-modal>
-
-  <sdv-modal
-    visible="{{visionModalOpen}}"
-    mode="dialog"
-    title="视野规则"
-    content="{{rules.vision ? (rules.vision.teamShare ? '任一队友看到的对手位置会共享给全队。' : '') + '躲藏期间猫看不到鼠。追逐时猫的可见半径是 ' + rules.vision.catM + ' 米，鼠全程是 ' + rules.vision.mouseM + ' 米。' + (rules.vision.teamShare ? '全队都看不到精准点时，' : '') + '鼠离每只在场猫都超过 ' + rules.vision.clueBufferM + ' 米才会有圆形线索。' : mouseTeamVision ? '任一鼠队成员周围 120 米内的猫位置会共享给队友。' : '鼠队成员各自收到近距预警。'}}"
-    showCancel="{{false}}"
-    confirmText="知道了"
-    confirmTone="green"
-    fontScale="{{fontScale}}"
-    bindconfirm="closeVisionInfo"
-    bindclose="closeVisionInfo"
-  />
 
   <sdv-modal
     visible="{{signalModalOpen}}"
@@ -542,5 +533,19 @@
     bindconfirm="confirmKickMember"
     bindcancel="closeKickModal"
     bindclose="closeKickModal"
+  />
+  <sdv-modal
+    visible="{{earlyStartModalOpen}}"
+    mode="dialog"
+    title="提前开始活动？"
+    content="{{earlyStartContent}}"
+    showCancel="{{true}}"
+    cancelText="再等等"
+    confirmText="立即开局"
+    confirmTone="green"
+    fontScale="{{fontScale}}"
+    bindconfirm="confirmEarlyStart"
+    bindcancel="closeEarlyStartModal"
+    bindclose="closeEarlyStartModal"
   />
 </view>

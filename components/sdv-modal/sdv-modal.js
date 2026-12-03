@@ -10,6 +10,8 @@ Component({
     showCancel: { type: Boolean, value: true },
     hideFooter: { type: Boolean, value: false },
     confirmTone: { type: String, value: 'green' },
+    confirmOpenType: { type: String, value: '' },
+    confirmId: { type: String, value: '' },
     items: { type: Array, value: [] },
     fontScale: { type: Number, value: 1 }
   },

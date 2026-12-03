@@ -102,7 +102,7 @@
   <sdv-modal
     visible="{{guideOpen}}"
     mode="dialog"
-    title="使用说明"
+    title="玩法规则"
     content=""
     showCancel="{{false}}"
     confirmText="知道了"
@@ -111,22 +111,32 @@
     bindconfirm="closeGuide"
     bindclose="closeGuide"
   >
+    <scroll-view scroll-y class="guideScroll">
     <view class="guideStepList">
       <view class="guideStepCard">
+        <view class="guideStepIconBox" aria-hidden="true"><map-icon kind="clock" size="26" tone="amber" /></view>
+        <view class="guideStepText"><text class="guideStepTitle">开局与躲藏</text><text class="guideStepDesc">倒计时内鼠队分散躲藏，猫队原地等待；结束后进入追逐阶段。</text></view>
+      </view>
+      <view class="guideStepCard">
         <image class="guideStepArt" src="/assets/sdv-v1/guide-cat.svg" mode="aspectFit" aria-hidden="true" />
-        <view class="guideStepText"><text class="guideStepTitle">猫队 · 配合追捕</text><text class="guideStepDesc">看地图找队友，双方停步后当面扫码核验。</text></view>
+        <view class="guideStepText"><text class="guideStepTitle">猫队 · 追捕核验</text><text class="guideStepDesc">亮区显示视野内目标（是否同队共享以房间规则为准）。追上后双方停步，猫扫鼠的动态核验码登记抓捕。</text></view>
       </view>
       <view class="guideStepCard">
         <image class="guideStepArt" src="/assets/sdv-v1/guide-mouse.svg" mode="aspectFit" aria-hidden="true" />
-        <view class="guideStepText"><text class="guideStepTitle">鼠队 · 躲藏观察</text><text class="guideStepDesc">利用躲藏时间分散，留意附近猫队；视野以房间规则为准。</text></view>
+        <view class="guideStepText"><text class="guideStepTitle">鼠队 · 隐蔽与胜负</text><text class="guideStepDesc">猫靠近 100 米会触发红光震动预警。猫抓满目标人数即猫胜；时间结束仍未抓满即鼠胜。被抓后默认不可看全局防报点。</text></view>
+      </view>
+      <view class="guideStepCard">
+        <view class="guideStepIconBox" aria-hidden="true"><map-icon kind="bag" size="26" tone="teal" /></view>
+        <view class="guideStepText"><text class="guideStepTitle">道具与后台定位</text><text class="guideStepDesc">开道具后沿路刷新青色补给圈，停稳 10 秒可领隐身/静步。建议在微信设置开启「使用时和离开后」定位，切后台不易失联。</text></view>
       </view>
       <view class="guideStepCard">
         <image class="guideStepArt" src="/assets/sdv-v1/guide-stop.svg" mode="aspectFit" aria-hidden="true" />
-        <view class="guideStepText"><text class="guideStepTitle">安全第一</text><text class="guideStepDesc">留意路况，扫码前停步；有危险随时紧急暂停。</text></view>
+        <view class="guideStepText"><text class="guideStepTitle">安全第一</text><text class="guideStepDesc">远离车流与深水，扫码前务必停步；遇危险点地图右侧红色「暂停」键，全场立即原地等待。</text></view>
       </view>
       <text class="guideSourceCredit">地图与路网数据：© OpenStreetMap contributors</text>
       <button class="consentLinkBtn" hover-class="sdvPressed" bindtap="openConsent">查看《户外安全与隐私须知》</button>
     </view>
+    </scroll-view>
   </sdv-modal>
 
   <sdv-modal
@@ -138,6 +148,8 @@
     cancelText="暂不"
     confirmText="同意并继续"
     confirmTone="green"
+    confirmOpenType="{{needWxPrivacy?'agreePrivacyAuthorization':''}}"
+    confirmId="agree-btn"
     fontScale="{{fontScale}}"
     bindconfirm="confirmConsent"
     bindcancel="closeConsent"

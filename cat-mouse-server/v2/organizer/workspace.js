@@ -23,7 +23,7 @@ async function roomSnapshot(store,service,room){
   const s=room.state,m=s.match,now=service.now(),revision=s.venueRevision||0;
   if(s.members.some(p=>p.simulationDriver==='server'))service.updates.emit('simulationAudience',room.id);
   const people=new Map((m?.participants||[]).map(p=>[p.id,p]));
-  if(m&&!m.playerScores)await ensurePlayerScores(store.db,m);
+  if(m&&!m.playerScores)await ensurePlayerScores(store,m);
   const entries=service.nonRefereeMembers(s).map(p=>{
     const key=room.id+':'+p.id,fix=service.positions.get(key),part=people.get(p.id);
     const valid=fix&&(fix.venueRevision||0)===revision&&(!m||(!ended(m)&&fix.receivedAt>=m.startedAt-5000)||(ended(m)&&!part));
@@ -46,7 +46,7 @@ async function roomSnapshot(store,service,room){
     p.quality={level,accuracy:accuracy>0?accuracy:null,at,accepted:at===null?null:!useLow};
   }
   const supplyZone=supply.fieldZone(m,now);
-  return {id:room.id,code:room.code,version:s.version,name:s.activityName||null,venueName:venueName(s.venue.mapId),mapScope:'field',matchId:m?.id||null,seq:m?.eventSeq||0,at:now,board:board(s,now),
+  return {id:room.id,code:room.code,version:s.version,name:s.activityName||null,venueName:venueName(s.venue.mapId),mapScope:'field',matchId:m?.id||null,resumePhase:m?.resumePhase||null,seq:m?.eventSeq||0,at:now,board:board(s,now),
     supplyZone,
     venue:{id:s.venue.mapId,center:{lat:s.venue.lat,lng:s.venue.lng},boundary:outline(s.venue),revision,calibration:s.mapCalibration||null},members:entries};
 }
@@ -119,16 +119,16 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
   app.get(prefix+'/rooms/:id/history',route(async req=>{
     const access=await identity(req);
     if(!isUuid(req.params.id))throw Error('INVALID_CONFIG');
-    return history(store.db,req.params.id,access.actor,access.platform);
+    return history(store,req.params.id,access.actor,access.platform);
   }));
   app.get(prefix+'/rooms/:id/reports/:match',route(async req=>{
     const access=await identity(req);
     if(!isUuid(req.params.id))throw Error('INVALID_CONFIG');
-    return report(store.db,req.params.id,access.actor,req.params.match,access.platform);
+    return report(store,req.params.id,access.actor,req.params.match,access.platform);
   }));
   app.get(prefix+'/rooms/:id/events',route(async req=>{
     const room=await permitted(await identity(req),req.params.id);
-    return recentLedger(store.db,room.state.match,room.state.members);
+    return recentLedger(store,room.state.match,room.state.members);
   }));
   app.get(prefix+'/rooms/:id/players/:player',route(async req=>{
     const access=await identity(req),room=await permitted(access,req.params.id),after=Number(req.query.after||0);
@@ -153,7 +153,7 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
       if(action!=='pause')return service[action](room.id,actor,req.body||{});
       const {reason,...guard}=req.body||{};
       if(reason!==undefined&&!['host','referee','emergency'].includes(reason))throw Error('INVALID_CONFIG');
-      return service.pause(room.id,actor,reason==='emergency'?'emergency':'host',guard);
+      return service.pause(room.id,actor,reason==='emergency'?'emergency':reason==='referee'?'referee':'host',guard);
     }));
   }
   app.post(prefix+'/rooms/:id/extend',route(async req=>{

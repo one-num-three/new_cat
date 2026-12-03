@@ -4,7 +4,7 @@ const { Pool } = require('pg');
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isUuid = x => typeof x === 'string' && UUID_RE.test(x);
 class Store {
-  constructor({ url, dataDir }) { this.url = url; this.dataDir = dataDir; this.embedded = !url; this.queue = Promise.resolve(); }
+  constructor({ url, dataDir }) { this.url = url; this.dataDir = dataDir; this.embedded = !url; this.queue = Promise.resolve(); this.sessionCache = new Map(); }
   async init() {
     this.db = this.embedded ? new PGlite(this.dataDir || './data') : new Pool({ connectionString: this.url, ...(process.env.PGPASSWORD ? { password: process.env.PGPASSWORD } : {}), max: 8, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000, query_timeout: 10000 });
     await this.query('CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id UUID NOT NULL, expires_at BIGINT NOT NULL)');
@@ -14,6 +14,7 @@ class Store {
     await this.query('CREATE INDEX IF NOT EXISTS rooms_by_human_activity ON rooms(last_human_at,id)');
     await this.query('CREATE TABLE IF NOT EXISTS events (match_id UUID NOT NULL, seq INTEGER NOT NULL, kind TEXT NOT NULL, payload JSONB NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY(match_id, seq))');
     await this.query('CREATE TABLE IF NOT EXISTS commands (match_id UUID NOT NULL, actor_id UUID NOT NULL, command_id UUID NOT NULL, result JSONB NOT NULL, PRIMARY KEY(match_id, actor_id, command_id))');
+    await this.query('ALTER TABLE commands ADD COLUMN IF NOT EXISTS created_at BIGINT NOT NULL DEFAULT (floor(extract(epoch FROM statement_timestamp())*1000)::bigint)');
     await this.query('CREATE TABLE IF NOT EXISTS match_results (match_id UUID PRIMARY KEY, room_id UUID NOT NULL, result JSONB NOT NULL)');
     await this.query('CREATE INDEX IF NOT EXISTS match_results_by_room ON match_results(room_id)');
     await this.query(`CREATE TABLE IF NOT EXISTS organizer_access (
@@ -23,6 +24,7 @@ class Store {
     await this.query(`CREATE TABLE IF NOT EXISTS organizer_screens (
       room_id UUID PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE, owner_id UUID NOT NULL, digest TEXT UNIQUE NOT NULL, expires_at BIGINT NOT NULL)`);
     await this.query('CREATE TABLE IF NOT EXISTS operation_commands (scope TEXT NOT NULL, actor_id UUID NOT NULL, command_id UUID NOT NULL, digest TEXT NOT NULL, result JSONB NOT NULL, PRIMARY KEY(scope, actor_id, command_id))');
+    await this.query('ALTER TABLE operation_commands ADD COLUMN IF NOT EXISTS created_at BIGINT NOT NULL DEFAULT (floor(extract(epoch FROM statement_timestamp())*1000)::bigint)');
     await this.query('CREATE TABLE IF NOT EXISTS supply_awards (match_id UUID NOT NULL, actor_id UUID NOT NULL, window_no INTEGER NOT NULL CHECK(window_no >= 0), PRIMARY KEY(match_id,actor_id,window_no))');
     await this.query('CREATE TABLE IF NOT EXISTS match_track_points (match_id UUID NOT NULL, player_id UUID NOT NULL, bucket BIGINT NOT NULL, sampled_at BIGINT NOT NULL, recorded_at BIGINT NOT NULL, lat DOUBLE PRECISION NOT NULL, lng DOUBLE PRECISION NOT NULL, accuracy DOUBLE PRECISION NOT NULL, segment INTEGER NOT NULL, phase TEXT NOT NULL, PRIMARY KEY(match_id,player_id,bucket))');
     await this.query('CREATE INDEX IF NOT EXISTS match_track_expiry ON match_track_points (recorded_at)');
@@ -30,13 +32,19 @@ class Store {
     await this.query('CREATE INDEX IF NOT EXISTS capture_sites_expiry ON match_capture_sites(at)');
     await this.query('CREATE TABLE IF NOT EXISTS match_steps (match_id UUID NOT NULL, player_id UUID NOT NULL, day TEXT NOT NULL, reading INTEGER NOT NULL, total INTEGER NOT NULL, observed_at BIGINT NOT NULL, started_at BIGINT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(match_id,player_id))');
   }
-  query(sql, params = []) { return this.db.query(sql, params); }
+  query(sql, params = []) {
+    if (!this.embedded) return this.db.query(sql, params);
+    const task = this.queue.then(() => this.db.query(sql, params));
+    this.queue = task.catch(() => {});
+    return task;
+  }
   async tx(fn) {
     const run = async () => {
-      const db = this.embedded ? this.db : await this.db.connect();
+      const db = this.embedded ? { query: (sql, params) => this.db.query(sql, params) } : await this.db.connect();
+      let releaseErr;
       try { await db.query('BEGIN'); const result = await fn(db); await db.query('COMMIT'); return result; }
-      catch (e) { await db.query('ROLLBACK'); throw e; }
-      finally { if (!this.embedded) db.release(); }
+      catch (e) { try { await db.query('ROLLBACK'); } catch (rbErr) { releaseErr = rbErr; } throw e; }
+      finally { if (!this.embedded) db.release(releaseErr); }
     };
     if (!this.embedded) return run();
     const task = this.queue.then(run); this.queue = task.catch(() => {}); return task;
@@ -48,24 +56,39 @@ class Store {
   }
   async session(token) {
     if (!token) return null;
-    const r = await this.query('SELECT user_id FROM sessions WHERE token_hash=$1 AND expires_at>$2', [hash(token), Date.now()]);
-    return r.rows[0]?.user_id || null;
+    const tokenHash = hash(token), now = Date.now();
+    const cached = this.sessionCache.get(tokenHash);
+    if (cached && cached.until > now && cached.expiresAt > now) return cached.userId;
+    if (cached) this.sessionCache.delete(tokenHash);
+    const r = await this.query('SELECT user_id, expires_at FROM sessions WHERE token_hash=$1 AND expires_at>$2', [tokenHash, now]);
+    const row = r.rows[0];
+    if (!row) return null;
+    if (this.sessionCache.size >= 4000) this.sessionCache.delete(this.sessionCache.keys().next().value);
+    this.sessionCache.set(tokenHash, { userId: row.user_id, expiresAt: Number(row.expires_at), until: now + 5000 });
+    return row.user_id;
   }
   async deleteSession(token) {
     if (!token) return;
-    await this.query('DELETE FROM sessions WHERE token_hash=$1', [hash(token)]);
+    const tokenHash = hash(token);
+    this.sessionCache.delete(tokenHash);
+    await this.query('DELETE FROM sessions WHERE token_hash=$1', [tokenHash]);
   }
   async purgeExpired(now = Date.now()) {
+    for (const [k, v] of this.sessionCache) if (v.until <= now || v.expiresAt <= now) this.sessionCache.delete(k);
     await this.query('DELETE FROM sessions WHERE expires_at<=$1', [now]);
     await this.query('DELETE FROM organizer_access WHERE expires_at<=$1', [now]);
     await this.query('DELETE FROM organizer_screens WHERE expires_at<=$1', [now]);
+    const cmdCutoff = now - 7 * 86400000;
+    await this.query('DELETE FROM commands WHERE created_at<=$1', [cmdCutoff]);
+    await this.query('DELETE FROM operation_commands WHERE created_at<=$1', [cmdCutoff]);
   }
   async room(idOrCode, db = this.db, lock = false) {
     if (typeof idOrCode !== 'string') return null;
     const byId = isUuid(idOrCode);
     if (!byId && !/^[0-9A-F]{10}$/i.test(idOrCode)) return null;
     const value = byId ? idOrCode : idOrCode.toUpperCase();
-    const r = await db.query(`SELECT * FROM rooms WHERE ${byId ? 'id' : 'code'}=$1${lock && !this.embedded ? ' FOR UPDATE' : ''}`, [value]);
+    const sql = `SELECT * FROM rooms WHERE ${byId ? 'id' : 'code'}=$1${lock && !this.embedded ? ' FOR UPDATE' : ''}`;
+    const r = await (db === this.db ? this.query(sql, [value]) : db.query(sql, [value]));
     return r.rows[0] || null;
   }
   save(db, room) { return db.query('UPDATE rooms SET owner_id=$2, state=$3 WHERE id=$1', [room.id, room.owner_id, JSON.stringify(room.state)]); }

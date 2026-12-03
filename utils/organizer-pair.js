@@ -1,5 +1,6 @@
 function showCode(api, result, current, page) {
-  const address = api.config.mode === 'local' ? api.config.baseUrl.replace(/\/$/, '') + '/organizer/' : '活动服务的 /organizer/ 页面';
+  const path = result.role === 'referee' ? '/organizer/desk.html' : '/organizer/';
+  const address = api.config.mode === 'local' ? api.config.baseUrl.replace(/\/$/, '') + path : '活动服务的 ' + path + ' 页面';
   const content = result.code.match(/.{4}/g).join(' ') + '\n在电脑打开 ' + address + ' 输入此码。两分钟内可使用一次。';
   const onConfirm = () => { if (current()) wx.setClipboardData({ data: result.code }); };
   if (page && typeof page.openPairModal === 'function') {

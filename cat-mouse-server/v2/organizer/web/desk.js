@@ -36,7 +36,9 @@
     document.querySelectorAll('#desk button[data-control], #roster button, #officials button, #team-form button, #issue, #revoke').forEach(btn=>btn.disabled=locked);
     $('start').disabled=locked||b.ready!==b.capacity||b.joined!==b.capacity||state.roster.some(p=>!p.isReferee&&!p.fresh);
     $('add-simulated').disabled=locked;
-    $('resume').disabled=locked||state.roster.some(p=>p.status==='active'&&!p.fresh);
+    const hasFreshCat=state.roster.some(p=>!p.isReferee&&p.team==='cat'&&p.status==='active'&&p.fresh);
+    const hasFreshMouse=state.roster.some(p=>!p.isReferee&&p.team==='mouse'&&p.status==='active'&&p.fresh);
+    $('resume').disabled=locked||!(hasFreshCat&&hasFreshMouse);
     for(const id of ['ruling-form','rule-form'])for(const c of $(id).elements)c.disabled=locked||!live(b.phase);
     const ruleHint=$('rule-hint');
     if(ruleHint)ruleHint.textContent=live(b.phase)?'新规则从下一次核验起生效，已入账的积分保留。':'当前未在进行中，请在开局后或下一轮准备阶段修改。';
@@ -127,6 +129,7 @@
     try{
       const next=await api('state');
       if(run!==epoch||ticket!==poll.serial)return;
+      if(next?.workspace){location.replace('./');return;}
       const first=!state;state=next;connected=true;received=performance.now();render();
       if(first)selectTab('overview');
     }catch(err){

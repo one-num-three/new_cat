@@ -19,7 +19,7 @@ function initialNative(points,width,height){
   const b=fit(coordinates,Math.max(80,width*(isOutline?.84:.72)),Math.max(100,height*(isOutline?.62:.52)),2**19,2**3);
   if(!b)return {};
   const rawScale=Math.floor(Math.log2(b.scale));
-  const mapScale=isOutline?Math.min(18,Math.max(14,rawScale)):rawScale;
+  const mapScale=isOutline?Math.min(18,Math.max(3,rawScale)):rawScale;
   let longitude=b.x/256*360-180;
   if(longitude>180)longitude-=360;
   else if(longitude< -180)longitude+=360;

@@ -63,7 +63,8 @@ const pins=computed(()=>props.room.members.filter((m):m is Member&{position:NonN
 const scaleBar=computed(()=>{const raw=100/cam.scale,pow=10**Math.floor(Math.log10(raw)),step=[5,2,1].find(v=>v*pow<=raw)||1;return step*pow;});
 function fit(){
  if(size.w<=1||size.h<=1)return;
- const bounds=props.room.venue.boundary.map(proj.value.world).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));if(!bounds.length)return;
+ const bounds=props.room.venue.boundary.map(proj.value.world).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+ if(!bounds.length){const c=proj.value.world(props.room.venue.center);cam.cx=c.x;cam.cy=c.y;cam.scale=1;fitted.value=viewKey.value;return;}
  const xs=bounds.map(p=>p.x),ys=bounds.map(p=>p.y),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
  cam.cx=(l+r)/2;cam.cy=(t+b)/2;
  cam.scale=Math.min((size.w*(size.w<650?.87:.84))/Math.max(40,r-l),(size.h*(size.w<650?.64:.80))/Math.max(40,b-t));
@@ -217,7 +218,7 @@ watch([viewKey,provider],()=>{
  void nextTick(fit);
 },{flush:'sync'});
 watch(()=>props.selected,()=>{const p=props.room.members.find(m=>m.id===props.selected)?.position;if(size.w<700&&p)center(p);});
-onMounted(()=>{observer=new ResizeObserver(([entry])=>{size.w=entry.contentRect.width;size.h=entry.contentRect.height;fit();const p=props.focusEvent?.position||props.room.members.find(m=>m.id===props.selected)?.position;if(size.w<700&&p)center(p);});observer.observe(el.value!);});
+onMounted(()=>{observer=new ResizeObserver(([entry])=>{size.w=entry.contentRect.width;size.h=entry.contentRect.height;if(fitted.value!==viewKey.value)fit();const p=props.focusEvent?.position||props.room.members.find(m=>m.id===props.selected)?.position;if(size.w<700&&p)center(p);});observer.observe(el.value!);});
 onUnmounted(()=>{disposed=true;run++;observer?.disconnect();cancelTiles();if(tileRedrawTimer!==undefined)cancelAnimationFrame(tileRedrawTimer);if(zoomTimer!==undefined)window.clearTimeout(zoomTimer);});
 </script>
 <template>

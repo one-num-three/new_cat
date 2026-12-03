@@ -95,9 +95,9 @@ test('trusted two identity round trip, permissions, capture, persistence and res
     const nextMouse = nextViewA.match.myRole==='mouse' ? a.token : b.token;
     const nextCat = nextViewA.match.myRole==='cat' ? a.token : b.token;
     const expiring = (await req('POST',`/api/v2/rooms/${id}/token`,{},nextMouse)).data;
-    now += 15000; await loc(a.token); await loc(b.token);
+    for(let step=0;step<2;step++){now+=22500;await loc(a.token);await loc(b.token);}
     assert.equal((await req('POST',`/api/v2/rooms/${id}/capture`,{commandId:crypto.randomUUID(),matchId:second.match.id,token:expiring.token},nextCat)).data.error,'INVALID_TOKEN');
-    now += 345000;
+    now += 315000;
     assert.equal((await req('POST',`/api/v2/rooms/${id}/capture`,{commandId:crypto.randomUUID(),matchId:second.match.id,token:expiring.token},nextCat)).data.error,'NOT_CHASING');
     assert.equal((await req('GET',`/api/v2/rooms/${id}`,undefined,b.token)).data.match.outcome,'mouse_win');
     assert.equal((await req('GET',`/api/v2/matches/${matchId}/result`,undefined,a.token)).data.outcome,'cat_win');
@@ -149,7 +149,9 @@ test('standard six player preset serializes two cats capturing one mouse', async
     const leaving=after.roster.find(p=>p.status==='active' && p.id!==ids[0]).id;
     await service.leave(room.roomId,leaving);
     assert.equal(service.fresh(leaving,room.roomId),null);
-    assert.equal((await service.read(room.roomId,ids[0])).match.pauseReason,'leave');
+    const afterLeave=await service.read(room.roomId,ids[0]);
+    assert.equal(afterLeave.match.phase,'CHASING');
+    assert.equal(afterLeave.roster.find(p=>p.id===leaving).status,'left');
     assert.equal((await service.cancel(room.roomId,ids[0])).outcome,'cancelled');
     assert.equal((await service.read(room.roomId,ids[0])).match.outcome,'cancelled');
     assert.equal(service.positions.size,0);

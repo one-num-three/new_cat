@@ -17,13 +17,14 @@ function ledgerRow(row, names) {
     case 'CAPTURE': return { ...result, cat: who(p.catId), mouse: who(p.mouseId), points: p.points ?? 1, revision: p.revision || 1 };
     case 'RULE_CHANGE':
     case 'RULING': {
-      if(row.kind==='RULING' && p.action) return {...result,kind:'ROLE_CHANGE',action:p.action,member:who(p.playerId),team:p.role,status:p.status,...(p.actor?{actorId:p.actor,by:who(p.actor)}:{})};
+      if(row.kind==='RULING' && p.action) return {...result,kind:'ROLE_CHANGE',action:p.action,member:who(p.playerId),team:p.role,status:p.status,...(p.note?{note:p.note}:{}),...(p.actor?{actorId:p.actor,by:who(p.actor)}:{})};
       const staff = { actorId: p.actor, operator: p.operator || who(p.actor), role: p.role, reason: p.reason };
       return row.kind === 'RULE_CHANGE' ? { ...result, ...staff, before:p.before, after:p.after }
         : { ...result, ...staff, team:p.team, delta:p.delta, ...(p.playerId?{playerId:p.playerId,member:who(p.playerId)}:{}) };
     }
     case 'JOIN': return { ...result, member:who(p.playerId), ...(p.simulated?{simulated:true}:{}), team:p.role, beforeTarget:p.previousTarget, target:p.target };
-    case 'JOIN_READY': case 'JOIN_EXPIRED': case 'LEAVE': return { ...result, member:who(p.playerId) };
+    case 'JOIN_READY': case 'JOIN_EXPIRED': return { ...result, member:who(p.playerId) };
+    case 'LEAVE': return { ...result, member:who(p.playerId), ...(p.reason?{reason:p.reason}:{}) };
     case 'PAUSE': case 'RESULT': return { ...result, reason:p.reason, ...(p.outcome ? {outcome:p.outcome} : {}), ...(p.actor?{actorId:p.actor,role:p.role}:{}) };
     default: return result;
   }
@@ -60,7 +61,7 @@ async function report(db, roomId, actor, matchId, platform=false) {
       score.cat += p.points ?? 1;
       const cat = people.get(p.catId);
       if (cat) {cat.captures++;cat.points+=p.points??1;}
-    } else if(row.kind==='RULING' && p.action && Number.isInteger(p.captured)){
+    } else if(((row.kind==='RULING' && p.action) || row.kind==='BECOME_REFEREE') && Number.isInteger(p.captured)){
       currentCaptured=p.captured;
     } else if (row.kind === 'RULING' && ['cat','mouse'].includes(p.team) && Number.isInteger(p.delta)) {
       score[p.team] += p.delta;
