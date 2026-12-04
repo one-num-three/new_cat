@@ -110,17 +110,47 @@ Page({
   clearCode(){tapHaptic();this.setData({code:'',inviteHint:'',error:''});},
   nameInput(e) { this.setData({ nickname:e.detail.value, editingName:true }); },
   codeInput(e) { const code=e.detail.value.toUpperCase();this.setData({ code, clipCode:code?'':this.data.clipCode }); },
+  // Ask only after the user's room action and privacy consent. No GPS read or background scope here.
+  async locationPermission(epoch) {
+    if(typeof wx.authorize!=='function')return '';
+    const ok=await new Promise(resolve=>wx.authorize({
+      scope:'scope.userLocation',success:()=>resolve(true),fail:()=>resolve(false)
+    }));
+    if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return null;
+    if(ok)return '';
+    wx.hideKeyboard?.();
+    const settings=await new Promise(resolve=>wx.showModal({
+      title:'尚未开启定位',content:'地图找人和完成准备需要定位。可以先进入，稍后在页面顶部开启。无需开启后台定位。',
+      confirmText:'去设置',cancelText:'先进入',
+      success:r=>resolve(r.confirm),fail:()=>resolve(false)
+    }));
+    if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return null;
+    if(!settings)return '&locDenied=1';
+    this.setData({error:'从设置返回后，请再点一次创建或加入。'});
+    wx.openSetting({fail:()=>{if(this.active)this.setData({error:'请在微信的小程序设置中允许使用位置信息。'});}});
+    return null;
+  },
   async prepare() { if(this.devPreview)return this.data.nickname.trim() || '演示成员';let nickname=this.data.nickname.trim(); if (!nickname){nickname=FUN_NAMES[Math.floor(Math.random()*FUN_NAMES.length)]||FUN_NAMES[0];this.setData({nickname,editingName:false});} wx.setStorageSync('nickname',nickname); await api.session(); return nickname; },
   async create() {
     if(!this.ensureConsent('create'))return;
     if(this.devPreview){wx.navigateTo({url:'/pages/room/room?devPreview=create'});return;}
     if (this.data.loading || this._navigating) return;
-    this._navigating=true;
-    let nickname=this.data.nickname.trim();
-    if (!nickname){nickname=FUN_NAMES[Math.floor(Math.random()*FUN_NAMES.length)]||FUN_NAMES[0];this.setData({nickname,editingName:false});}
-    try{wx.setStorageSync('nickname',nickname);}catch{}
-    if(typeof api.session==='function'){try{const p=api.session();if(p&&typeof p.catch==='function')p.catch(()=>{});}catch{}}
-    wx.navigateTo({url:'/pages/room/room?mode=create',complete:()=>{this._navigating=false;}});
+    const epoch=this.checkInEpoch;
+    this.setData({loading:true,error:''});
+    try {
+      const permission=await this.locationPermission(epoch);
+      if(permission===null||this.unloaded||!this.active||this.checkInEpoch!==epoch)return;
+      this._navigating=true;
+      let nickname=this.data.nickname.trim();
+      if (!nickname){nickname=FUN_NAMES[Math.floor(Math.random()*FUN_NAMES.length)]||FUN_NAMES[0];this.setData({nickname,editingName:false});}
+      try{wx.setStorageSync('nickname',nickname);}catch{}
+      if(typeof api.session==='function'){try{const p=api.session();if(p&&typeof p.catch==='function')p.catch(()=>{});}catch{}}
+      wx.navigateTo({url:'/pages/room/room?mode=create'+permission,complete:()=>{this._navigating=false;}});
+    } catch(e) {
+      if(this.active&&this.checkInEpoch===epoch)this.setData({error:'无法打开权限设置，请检查微信定位权限后重试'});
+    } finally {
+      if(this.active&&this.checkInEpoch===epoch)this.setData({loading:false});
+    }
   },
   async join() {
     if(!this.ensureConsent('join'))return;
@@ -129,18 +159,20 @@ Page({
     const epoch=this.checkInEpoch;
     this.setData({loading:true,error:''});
     try {
-      const nickname=await this.prepare();
-      if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return;
       const code=this.data.code.trim();
       if (!/^[0-9A-F]{10}$/.test(code)) throw Error('请输入10位房间码');
+      const permission=await this.locationPermission(epoch);
+      if(permission===null||this.unloaded||!this.active||this.checkInEpoch!==epoch)return;
+      const nickname=await this.prepare();
+      if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return;
       const joined=await api.join(code,nickname);
       if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return;
       const id=joined?.roomId||code;wx.setStorageSync('v2RoomId',id);
       const target=joined?.status?'/pages/map/map?roomId=':'/pages/room/room?roomId=';
       this._navigating=true;
-      wx.navigateTo({url:target+encodeURIComponent(id),complete:()=>{this._navigating=false;}});
+      wx.navigateTo({url:target+encodeURIComponent(id)+permission,complete:()=>{this._navigating=false;}});
     }
-    catch(e) { if(!this.unloaded&&this.checkInEpoch===epoch)this.setData({error:e.message || '加入失败'}); }
+    catch(e) { if(!this.unloaded&&this.checkInEpoch===epoch){this.setData({error:e.message || '加入失败'});api.reportFailure?.('加入房间',e);} }
     finally { if(!this.unloaded&&this.checkInEpoch===epoch)this.setData({loading:false}); }
   },
   restore() {

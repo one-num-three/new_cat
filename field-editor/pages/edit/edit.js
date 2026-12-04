@@ -7,12 +7,24 @@ const uuid=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const
 const tapHaptic=(type='light')=>{try{if(typeof wx!=='undefined'&&'vibrateShort' in wx)wx.vibrateShort({type});}catch{}};
 Page({
  data:{initialLocating:false,locationHint:'',fontScale:1,navHeight:64,themeMode:'day',nightMode:false,needSetting:false,venueName:'',mapId:'',mapOptions:catalog.options,mapIndex:0,mapSheetOpen:false,mapSheetItems:[],clearConfirmOpen:false,mapCompatible:true,mapHint:'',latitude:32.07225,longitude:118.7923,scale:16,markers:[],polygons:[],polyline:[],circles:[],points:[],meeting:null,radiusM:0,selected:-1,mode:'boundary',areaText:'尚未闭合',instruction:'沿边界依次点选，至少3个顶点',validation:'① 点地图框选 ≥3 个顶点 → ② 设定集合点',error:'',readonly:false,editable:false,loading:true,busy:false,canSave:false,canUndo:false,devPreview:false,roomId:''},
- onLoad(options){this.active=true;this.serial=0;this.history=[];const dev=options.devPreview==='venueEditor'&&preview.enabled(),ro=options.readonly==='1';if(options.devPreview&&!dev){wx.reLaunch({url:'/pages/index/index'});return;}this.setData({...presentation.metrics(),roomId:options.roomId||'',devPreview:dev,readonly:ro});this.channel=this.getOpenerEventChannel?.();if(this.data.roomId){this.loadRoom();return;}this.init({mapId:options.mapId,venue:null,readonly:ro});this.channel?.on('init',draft=>{if(!this.unloaded){this.hasDraftReceiver=true;if(!this.dirty)this.init(draft);}});},
+ onLoad(options){this.active=true;this.serial=0;this.history=[];const dev=options.devPreview==='venueEditor'&&preview.enabled(),ro=options.readonly==='1';if(options.devPreview&&!dev){wx.reLaunch({url:'/pages/index/index'});return;}this.setData({...presentation.metrics(),roomId:options.roomId||'',devPreview:dev,readonly:ro,needSetting:!ro&&options.locDenied==='1'});this.channel=this.getOpenerEventChannel?.();if(this.data.roomId){this.loadRoom();return;}this.init({mapId:options.mapId,venue:null,readonly:ro});this.channel?.on('init',draft=>{if(!this.unloaded){this.hasDraftReceiver=true;if(!this.dirty)this.init(draft);}});},
  onShow(){this.active=true;this.setData({busy:false});try{if(typeof wx!=='undefined'&&'getStorageSync' in wx){const raw=wx.getStorageSync('sdvTheme'),mode=raw==='night'||raw==='dusk'?raw:'day',n=mode!=='day';if(mode!==this.data.themeMode||n!==!!this.data.nightMode)this.setData({themeMode:mode,nightMode:n});}}catch{}if(this.data.roomId&&!this.loaded)this.loadRoom();else this.centerOnUser();},
  onHide(){this.active=false;this.serial++;this.reading=false;this.locating=false;this.setData({initialLocating:false});},onUnload(){this.unloaded=true;this.active=false;this.serial++;this.channel=null;},
  onResize(e){this.setData(presentation.resize(e));},
- clearError(){this.setData({error:'',needSetting:false});},
- openPermSettings(){tapHaptic();try{if(typeof wx!=='undefined'&&'openSetting' in wx)wx.openSetting({success:()=>{if(this.active)this.setData({error:'',needSetting:false});}});}catch{}},
+ clearError(){this.setData({error:''});},
+ openPermSettings(){
+   tapHaptic();
+   wx.openSetting({success:r=>{
+     if(this.unloaded)return;
+     const allowed=!!r.authSetting?.['scope.userLocation'];
+     this.setData({needSetting:!allowed,error:allowed?'':'请在微信和手机系统设置中开启位置权限',
+       locationHint:allowed?'定位已开启，可点用我位置':''});
+     if(allowed&&!this.viewportTouched){
+       this.initialLocationStarted=false;
+       if(this.active)this.centerOnUser();
+     }
+   }});
+ },
  autoMeeting(){
   if(!this.data.editable||this.data.busy||this.data.points.length<3)return;
   const pts=this.data.points,o=pts[0],R=111320,cos=Math.cos(o.lat*Math.PI/180);
@@ -31,7 +43,7 @@ Page({
   let best=null,bestScore=-1;
   for(const [x,y]of cands){const pt=toLL(x,y);if(!isInside(pt))continue;const d=edgeDist(x,y);if(d>bestScore){bestScore=d;best=pt;}}
   if(!best){this.setData({error:'当前多边形较窄，请在地图内点选集合点'});return;}
-  tapHaptic();this.checkpoint();this.setData({meeting:best,mode:'meeting',error:'',needSetting:false});this.assess();
+  tapHaptic();this.checkpoint();this.setData({meeting:best,mode:'meeting',error:''});this.assess();
  },
  async loadRoom(){if(this.reading)return;this.reading=true;const run=this.serial;try{await api.session();const s=await api.room(this.data.roomId);if(!this.active||run!==this.serial)return;this.version=s.version;this.loaded=true;const allowed=!this.data.readonly&&s.owner&&(!s.match||['FINISHED','CANCELLED'].includes(s.match.phase));this.init({mapId:s.venue.mapId,venue:s.venue,readonly:this.data.readonly});this.setData({editable:allowed,error:this.data.readonly?'':!s.owner?'只有房主可以编辑场地':!allowed?'本局进行中，结束或取消后才能编辑':''});this.assess();}catch(e){if(this.active&&run===this.serial)this.setData({loading:false,editable:false,error:'读取房间失败：'+e.message});}finally{if(run===this.serial)this.reading=false;}},
  init(draft){const image=catalog.get(draft?.mapId||catalog.DEFAULT_ID);if(!image){this.setData({loading:false,error:'未知场地，请返回重新选择'});return;}const v=draft?.venue,p=v||image.demoPoints?.[0]||{lat:32.07225,lng:118.7923},ro=!!(this.data.readonly||draft?.readonly);this.image=image;this.setData({mapId:image.id,mapIndex:Math.max(0,this.data.mapOptions.findIndex(i=>i.id===image.id)),venueName:image.label,latitude:p.lat,longitude:p.lng,meeting:v?{lat:v.lat,lng:v.lng}:null,points:(v?.boundary||[]).map(p=>({...p})),radiusM:0,readonly:ro,editable:!ro,loading:false,...(v?{initialLocating:false}:{})});this.assess();this.syncMaps();},
@@ -40,7 +52,7 @@ Page({
  openMapSheet(){if(!this.data.editable||this.data.busy||this.data.readonly)return;const items=this.data.mapOptions.map((item,idx)=>({id:String(idx),label:item.label,hint:item.id===this.data.mapId?'当前地图':''}));this.setData({mapSheetOpen:true,mapSheetItems:items});},
  onSelectMapItem(e){const idx=Number(e.detail?.id);this.setData({mapSheetOpen:false});if(Number.isInteger(idx))this.selectMap({detail:{value:idx}});},
  closeMapSheet(){this.setData({mapSheetOpen:false});},
- centerOnUser(){if(this.data.devPreview||this.data.readonly||this.data.roomId||this.data.meeting||this.data.points.length||this.history.length||this.initialLocationStarted||!this.image?.nativeOnly||typeof wx.getLocation!=='function')return;this.initialLocationStarted=true;const run=this.serial,id=this.data.mapId;this.setData({initialLocating:true,locationHint:'正在定位当前位置…'});const valid=()=>this.active&&run===this.serial&&id===this.data.mapId;wx.getLocation({type:'gcj02',isHighAccuracy:true,highAccuracyExpireTime:5000,success:p=>{if(!valid()||this.history.length||this.viewportTouched||this.data.meeting)return;if(!Number.isFinite(p.latitude)||!Number.isFinite(p.longitude)||Math.abs(p.latitude)>=85||Math.abs(p.longitude)>180){this.setData({locationHint:'当前位置无效，可手动移动地图或点用我位置'});return;}this.setData({latitude:p.latitude,longitude:p.longitude,needSetting:false,locationHint:'已移到当前位置，请确认集合点与范围'});},fail:e=>{if(valid())this.setData({locationHint:'未获取当前位置，可授权后点用我位置，或手动选点',needSetting:/auth|deny|denied|permission/i.test(e?.errMsg||'')});},complete:()=>{if(valid())this.setData({initialLocating:false});}});},
+ centerOnUser(){if(this.data.needSetting||this.data.devPreview||this.data.readonly||this.data.roomId||this.data.meeting||this.data.points.length||this.history.length||this.initialLocationStarted||!this.image?.nativeOnly||typeof wx.getLocation!=='function')return;this.initialLocationStarted=true;const run=this.serial,id=this.data.mapId;this.setData({initialLocating:true,locationHint:'正在定位当前位置…'});const valid=()=>this.active&&run===this.serial&&id===this.data.mapId;wx.getLocation({type:'gcj02',isHighAccuracy:true,highAccuracyExpireTime:5000,success:p=>{if(!valid()||this.history.length||this.viewportTouched||this.data.meeting)return;if(!Number.isFinite(p.latitude)||!Number.isFinite(p.longitude)||Math.abs(p.latitude)>=85||Math.abs(p.longitude)>180){this.setData({locationHint:'当前位置无效，可手动移动地图或点用我位置'});return;}this.setData({latitude:p.latitude,longitude:p.longitude,needSetting:false,locationHint:'已移到当前位置，请确认集合点与范围'});},fail:e=>{if(valid())this.setData({locationHint:'未获取当前位置，可授权后点用我位置，或手动选点',needSetting:/auth|deny|denied|permission/i.test(e?.errMsg||'')});},complete:()=>{if(valid())this.setData({initialLocating:false});}});},
  mapMoved(e){const cause=e?.causedBy||e?.detail?.causedBy;if(['gesture','drag','scale'].includes(cause)||(e?.type==='end'&&cause!=='update'))this.viewportTouched=true;},
  assess(extra){const state=extra?{...this.data,...extra}:this.data;const {points,meeting,selected,readonly,radiusM}=state;let normalized=null,validation='';try{normalized=geometry.normalize({...meeting,confirmed:!!meeting,mapId:this.image.id,boundary:points},this.image);}catch(e){validation=hints[e.code]||'请重新选择场地';}this.normalized=normalized;
   const polygon=points.map(p=>({latitude:p.lat,longitude:p.lng})),markers=readonly?[]:points.map((p,i)=>({id:i,latitude:p.lat,longitude:p.lng,...mapMarkers.sprite(selected===i?'vertexSelected':'vertex'),callout:mapMarkers.callout(selected===i?'vertexSelected':'vertex',String(i+1)+(selected===i?' · 已选':''))}));

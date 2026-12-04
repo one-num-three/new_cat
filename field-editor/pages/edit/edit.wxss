@@ -192,3 +192,6 @@
 .large .meetingQuickRow{
   grid-template-columns:1fr;
 }
+
+.locationAccess{flex:none;box-sizing:border-box;width:100%;padding:4px 10px}
+.locationAccess .sdvBtn{box-sizing:border-box;min-height:44px;height:auto!important;width:100%!important;white-space:normal;line-height:1.3}

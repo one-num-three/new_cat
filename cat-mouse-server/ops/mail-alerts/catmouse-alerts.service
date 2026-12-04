@@ -1,0 +1,23 @@
+[Unit]
+Description=Catmouse API error digest
+
+[Service]
+Type=oneshot
+User=catmouse-alerts
+Group=catmouse-alerts
+SupplementaryGroups=systemd-journal
+LoadCredentialEncrypted=smtp:/etc/catmouse-alerts/smtp.cred
+StateDirectory=catmouse-alerts
+StateDirectoryMode=0750
+UMask=0077
+ExecStart=/usr/bin/python3 -IB /opt/catmouse-alerts/alerts.py
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+InaccessiblePaths=-/opt/cat-mouse -/opt/pingshixi
+TimeoutStartSec=105
+MemoryMax=96M

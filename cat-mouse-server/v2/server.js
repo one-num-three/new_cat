@@ -12,6 +12,8 @@ const {startMotion}=require('./organizer/simulated-motion');
 const operatorPassword=require('./organizer/operator-password');
 const {startRoomIdle,IDLE_MS}=require('./room-idle');
 async function createServer(options = {}) {
+  // Fail before database recovery if the release contains a mismatched visibility module.
+  if (typeof require('./visibility').retainSight !== 'function') throw Error('VISION_MODULE_MISMATCH');
   const env = options.env || process.env;
   if (env.NODE_ENV === 'production' && !env.DATABASE_URL) throw new Error('DATABASE_URL_REQUIRED');
   const localTest = env.NODE_ENV === 'test' && env.ENABLE_LOCAL_TEST_IDENTITIES === 'true';
@@ -22,18 +24,38 @@ async function createServer(options = {}) {
   const store = new Store({ url: env.DATABASE_URL, dataDir: env.DATA_DIR || './data' }); await store.init();
   await operatorPassword.dropRetired(store,passwordOperator);
   const service = new Service(store, { localTest, now: options.now, operatorIds,passwordOperatorId:passwordOperator?.actorId, maxRoomsPerUser: env.MAX_ROOMS_PER_USER }); await service.recover();await tracks.purge(store,service.now());await store.purgeExpired(service.now());
-  const app = express(); app.disable('x-powered-by'); app.set('trust proxy', 'loopback, linklocal, uniquelocal'); app.use(express.json({ limit: '16kb' }));
+  const app = express(); app.disable('x-powered-by'); app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+  app.use((req,res,next)=>{req.requestId=crypto.randomUUID();res.set('X-Request-Id',req.requestId);if(req.path.startsWith('/api/')){res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');}const started=Date.now();res.on('finish',()=>{if(env.NODE_ENV==='test' || res.statusCode<400 && (req.method==='GET' || req.path.endsWith('/location')))return;console.log(JSON.stringify({requestId:req.requestId,method:req.method,path:req.route?.path||"unmatched",status:res.statusCode,elapsedMs:Date.now()-started}));});next();});
+  app.use(express.json({ limit: '16kb' }));
   const roomIdle=startRoomIdle(store,service,options.now);
   service.roomIdle=roomIdle;
   app.use((err, _req, res, next) => { if (!err) return next(); const tooLarge = err.type === 'entity.too.large' || err.status === 413; res.status(tooLarge ? 413 : 400).json({ error: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON' }); });
-  app.use((req,res,next)=>{req.requestId=crypto.randomUUID();res.set('X-Request-Id',req.requestId);if(req.path.startsWith('/api/')){res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');}const started=Date.now();res.on('finish',()=>{if(env.NODE_ENV==='test' || res.statusCode<400 && (req.method==='GET' || req.path.endsWith('/location')))return;console.log(JSON.stringify({requestId:req.requestId,method:req.method,path:req.path,status:res.statusCode,elapsedMs:Date.now()-started}));});next();});
   const buckets=new Map(),inviteQrCache=new Map(),MAX_BUCKETS=10000;
   const rateLimit=(key,limit,windowMs)=>{const now=service.now(),b=buckets.get(key);if(!b||now>=b.resetAt){if(!b&&buckets.size>=MAX_BUCKETS){for(const [k,v] of buckets)if(now>=v.resetAt)buckets.delete(k);while(buckets.size>=MAX_BUCKETS)buckets.delete(buckets.keys().next().value);}buckets.set(key,{count:1,resetAt:now+windowMs});return;}if(++b.count>limit){const e=new Error('RATE_LIMITED');e.code='RATE_LIMITED';throw e;}};
   app.get('/health', (_, res) => res.json({ ok: true }));
   app.get('/ready', async (_, res) => { try { await store.query('SELECT 1'); res.json({ ready: true }); } catch { res.status(503).json({ ready: false }); } });
   app.get('/api/version', (_, res) => res.json({ version:require('../package.json').version,rulesVersion:TEAM_VISION_RULE_VERSION,supportedRuleVersions:['pilot-0.2','pilot-0.3',RANGE_RULE_VERSION,TEAM_VISION_RULE_VERSION],capabilities:{maxLocationAccuracyM:MAX_ACCURACY_M,locationLossPolicy:'keep-playing-v1',personalCatAlertM:require('./visibility').ALERT_M,posterMap:'poster-map-v1',organizerRoomDeletion:true,roomIdleTimeoutSeconds:IDLE_MS/1000,organizerSimulatedPlayers:'room-bots-v1',organizerMap:'room-map-v1',organizerConsole:'organizer-v1',supplyZones:require('./supply-zones').VERSION,automaticRoadSupply:true,nativeMapVenues:true,mapCalibration:true,customTeams:true,lobbyTeamEdit:true,deleteRoom:true,customTarget:true,multiVenueMaps:true,polygonVenues:true,mapCatalog:true,roomInvites:true,createCommands:true,captureProtocol:'capture-v1',lateJoin:'reinforce-v2',dynamicCaptureTarget:'joined-mice-60-v1',roundReadiness:'fresh-v1',snapshotViewer:true,matchBoundLocation:true,rangeVision:TEAM_RANGE_VISION.version,trackExport:'tracks-v1',trackHighlights:'track-highlights-v1',refereeConsole:true,extendTime:true,participatingHostRulings:true,teamScopedOrganizerMap:false,pairedHostMapScope:'field',pairedHostTrackAccess:true} }));
   app.get('/api/v2/maps',(_,res)=>res.json(maps.list()));
-  const route = fn => async (req, res) => { try { res.json(await fn(req, res)); } catch (e) { const raw = e.code || e.message || 'INTERNAL',code=/^[A-Z0-9_]+$/.test(raw)?raw:'INTERNAL'; if(code==='INTERNAL'&&env.NODE_ENV!=='test')console.error(JSON.stringify({requestId:req.requestId,error:e?.code||e?.name||'Error',message:String(e?.message||'').slice(0,160)})); res.status(code === 'UNAUTHENTICATED' ? 401 : code === 'FORBIDDEN' || code === 'NOT_MEMBER' ? 403 : code === 'RATE_LIMITED' ? 429 : code === 'INTERNAL' ? 500 : 400).json({ error: code }); } };
+  const route = fn => async (req, res) => {
+    try { res.json(await fn(req, res)); }
+    catch (e) {
+      const raw = e?.code || e?.message;
+      const code = typeof raw === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(raw) ? raw : 'INTERNAL';
+      const internal = code === 'INTERNAL';
+      const detailCode = internal && /visibility\.\w+ is not a function/.test(e?.message||'')
+        ? 'VISION_UNAVAILABLE' : undefined;
+      if (internal && env.NODE_ENV !== 'test') {
+        // Only application file/line and error class. Raw messages can contain GPS, SQL or credentials.
+        const origin = String(e?.stack||'').split('\n').slice(1)
+          .map(line => line.match(/[\\/]v2[\\/]([\w.-]+\.js:\d+:\d+)/)?.[1]).find(Boolean);
+        const kind = e instanceof TypeError ? 'TypeError' : e instanceof ReferenceError ? 'ReferenceError' : 'Error';
+        console.error(JSON.stringify({requestId:req.requestId,error:code,detailCode,kind,origin}));
+      }
+      const status = code === 'UNAUTHENTICATED' ? 401 : code === 'FORBIDDEN' || code === 'NOT_MEMBER'
+        ? 403 : code === 'RATE_LIMITED' ? 429 : internal ? 500 : 400;
+      res.status(status).json({error:code,requestId:req.requestId,detailCode});
+    }
+  };
   const auth = async req => {
     const token=/^Bearer (.+)$/.exec(req.headers.authorization||'')?.[1],id=await store.session(token);
     if(!id)throw Error('UNAUTHENTICATED');
