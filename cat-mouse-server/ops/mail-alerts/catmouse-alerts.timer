@@ -1,0 +1,10 @@
+[Unit]
+Description=Check catmouse API errors every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=2s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
