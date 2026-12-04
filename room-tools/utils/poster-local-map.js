@@ -1,11 +1,5 @@
 const areas = require('./street-map-areas');
-const {segments} = require('./track-export');
-
-function usableSegments(points) {
-  // An unusable fix splits the route. Removing it first would join across a gap.
-  return segments((points || []).map(p => p && Number.isFinite(p.accuracy) &&
-    p.accuracy >= 0 && p.accuracy <= 50 ? p : null));
-}
+const {usableSegments} = require('./track-export');
 
 const wrap = degrees => ((degrees + 540) % 360) - 180;
 

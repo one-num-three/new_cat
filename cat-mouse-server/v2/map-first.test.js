@@ -142,7 +142,10 @@ test('supply drawer, measured countdown and true-radius map obey the current vie
  s.supply={kind:'cloak',zone,seconds:[16,26,34],inZone:true,confirmedMs:7500,points:6,held:false,cooldownMs:0,effectMs:0};
  p.apply(s);
  assert.equal(p.data.supply.status,'正在领取 · 7 / 10 秒');assert.equal(p.data.supply.levels.some(x=>x.enabled),false);
- assert.equal(p.data.geoData.supplyZone.radiusM,50);assert.equal(p.data.circles.find(c=>c.color==='#12766EFF').radius,50);
+ assert.equal(p.data.geoData.supplyZone.radiusM,50);
+ p.toggleMapMode();
+ const ring=p.data.nativePolygons.find(poly=>poly.strokeColor==='#12766EFF');
+ assert.ok(ring.zIndex>0 && ring.points.length===48);
  assert.equal(p.data.geoData.regions.length,0);
  const held=snap(2);held.supply={...s.supply,held:true,chargeWindow:0};p.apply(held);p.openDrawer({currentTarget:{dataset:{tab:'supply'}}});
  let attempts=0;const bodies=[];api.useSupply=async(id,b)=>{assert.equal(id,'r');bodies.push(b);if(!attempts++)throw Error('offline');return {points:2};};
@@ -151,6 +154,21 @@ test('supply drawer, measured countdown and true-radius map obey the current vie
  const captured=snap(3);captured.match.myStatus='captured';p.apply(captured);
  assert.equal(p.data.supply,null);assert.equal(p.data.geoData.supplyZone,null);assert.equal(p.data.drawerTab,'team');
  p.setOffline('');await p.useItem(tap);assert.equal(bodies.length,2);assert.equal(p.data.supply,null);
+});
+
+test('public supply location remains visible without a private inventory until the published wave ends',()=>{
+ const {p}=fixture(),s=snap();
+ s.match.myStatus='captured';s.visiblePositions=[];
+ s.supplyZone={lat:32.006,lng:118.006,radiusM:50,openedAt:s.serverTime,closesAt:s.serverTime+30000};
+ p.apply(s);assert.equal(p.data.supply,null);assert.equal(p.data.geoData.supplyZone.lng,s.supplyZone.lng);
+ let tone;p.selectComponent=()=>({focusPoint:key=>{tone=key;return true;}});p.focusSupply();
+ assert.equal(tone,'supply');assert.equal(p.data.artMode,true);
+ p.toggleMapMode();
+ assert.ok(p.data.nativePolygons.some(poly=>poly.zIndex===6));
+ p.zoneExpiresAt=Date.now()-1;
+ const set=p.setData;p.setData=patch=>{set(patch);if('geoData.supplyZone' in patch)p.data.geoData.supplyZone=patch['geoData.supplyZone'];};
+ p.updateClock();assert.equal(p.data.geoData.supplyZone,null);assert.ok(!p.data.nativePolygons.some(poly=>poly.zIndex===6));
+ const paused={...s,version:2,match:{...s.match,phase:'PAUSED'}};p.apply(paused);assert.equal(p.data.geoData.supplyZone,null);
 });
 
 test('campus map retains the last self pin while disconnected and clears it when hidden',()=>{

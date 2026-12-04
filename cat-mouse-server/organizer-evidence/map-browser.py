@@ -55,7 +55,7 @@ try:
         expect(page.get_by_test_id("player-score")).to_have_text(str(before+1))
         passed("点选玩家显示轨迹、步数和精度，填写原因后个人加1分")
         page.get_by_role("button", name="演练弱定位").click()
-        expect(panel).to_contain_text("±76 米", timeout=10000)
+        expect(panel).to_contain_text("±176 米", timeout=10000)
         expect(panel).to_contain_text("已过滤")
         expect(panel).to_contain_text("最后有效")
         page.screenshot(path=str(out/"map-quality.png"))

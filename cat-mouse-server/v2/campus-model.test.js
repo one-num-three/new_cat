@@ -85,6 +85,23 @@ test('switching the model fog palette redraws the same world-space holes without
 test('model coalesces redraws, cancels pending frames on hide/detach and clears stopped position on show',()=>{
  const {c,def,jobs}=component();c.schedule();c.schedule();assert.equal(jobs.size,1);const callback=[...jobs.values()][0];def.pageLifetimes.hide.call(c);assert.equal(jobs.size,0);assert.equal(c._world.points.length,0);callback();assert.equal(c.draws,undefined);c.data.geoData={points:[],regions:[]};c.measure=()=>{};def.pageLifetimes.show.call(c);assert.equal(c._world.points.length,0);assert.equal(jobs.size,1);def.lifetimes.detached.call(c);assert.equal(jobs.size,0);c.schedule();assert.equal(jobs.size,0);callback();assert.equal(c.draws,undefined);
 });
+
+test('3D draws the public supply ring above fog with no player positions and can focus its center',()=>{
+ const {c,def}=component(),ops=[];
+ c.data.geoData={playMap:true,points:[],vision:{radiusM:200,centers:[]},supplyZone:{...self,radiusM:50}};
+ c._width=390;c._height=700;c._canvas.width=780;c._canvas.height=1400;c._parts=[];
+ c._camera=camera.initial(390,700);
+ c._gl=new Proxy({isContextLost:()=>false},{get:(o,k)=>o[k]||(()=>{})});
+ c._output=new Proxy({},{get:(o,k)=>o[k]||(()=>ops.push(k))});
+ c.drawFog=()=>ops.push('fog');c.updateWorld();
+ assert.equal(c._world.points.length,0);assert.ok(c._world.supplyRing.length>10);
+ assert.equal(c.focusPoint('supply'),true);
+ const expected=model.project(self,id);assert.equal(c.getView().x,expected.x);assert.equal(c.getView().z,expected.z);
+ def.methods.draw.call(c);assert.ok(ops.indexOf('fog')>=0);assert.ok(ops.indexOf('fill')>ops.indexOf('fog'));
+ assert.ok(ops.indexOf('stroke')>ops.indexOf('fill'));
+ c.data.geoData.supplyZone=null;c.updateWorld();ops.length=0;def.methods.draw.call(c);
+ assert.equal(ops.includes('stroke'),false);assert.equal(c.focusPoint('supply'),false);
+});
 test('late resource read after component detach never allocates GPU buffers or restores UI',async()=>{
  let def;const replies=[];let allocations=0;const gl={createBuffer:()=>allocations++};const node={getContext:()=>({clearRect(){}})};
  vm.runInNewContext(read('components/campus-model/campus-model.js'),{Component:d=>def=d,require:n=>require(path.resolve(root,'components/campus-model',n)),wx:{createOffscreenCanvas:()=>({getContext:()=>gl}),getFileSystemManager:()=>({readFile:o=>replies.push(o)})},Promise,ArrayBuffer,Uint8Array,Uint16Array,Float32Array,Math,Number,Error,JSON,Date,Object});

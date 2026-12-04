@@ -270,7 +270,7 @@ test('2. Security guardrails: JSON parse/size errors, injection/prototype fields
   }
 });
 
-test('3. Boundary matrix: polygon limits, GPS accuracy/distance thresholds, outside pause, pause budget, late-join expiry & depleted teams', async () => {
+test('3. Boundary matrix: polygon limits, GPS accuracy/distance thresholds, outside pause, pause budget, late-join recovery & depleted teams', async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'catmouse-bound-'));
   const store = new Store({ dataDir });
   let now = Date.now(), seq = 0;
@@ -298,11 +298,11 @@ test('3. Boundary matrix: polygon limits, GPS accuracy/distance thresholds, outs
     const room = await makeCreate(validPoly);
     for (const id of ids.slice(1)) await service.join(room.roomId, id, 'p');
     const loc = (id, lat = c.lat, lng = c.lng, accuracy = 50) => service.location(room.roomId, id, { lat, lng, accuracy, sampledAt: now, sampleSeq: ++seq, coordinateSystem: 'gcj02' });
-    await assert.rejects(loc(host, c.lat, c.lng, 50.01), e => e.code === 'INVALID_LOCATION');
+    await assert.rejects(loc(host, c.lat, c.lng, 150.01), e => e.code === 'INVALID_LOCATION');
     for (const id of ids) { await loc(id); await service.ready(room.roomId, id, true); }
     const started = await service.start(room.roomId, host);
 
-    // Late join expires after 30s without location
+    // A late arrival keeps its assigned role until it gets a fix.
     const late = crypto.randomUUID();
     await service.join(room.roomId, late, '迟到者');
     for (let step = 0; step < 2; step++) {
@@ -311,7 +311,9 @@ test('3. Boundary matrix: polygon limits, GPS accuracy/distance thresholds, outs
     }
     const afterHiding = await service.read(room.roomId, host);
     assert.equal(afterHiding.match.phase, 'CHASING');
-    assert.equal(afterHiding.roster.find(p => p.id === late).status, 'left');
+    assert.equal(afterHiding.roster.find(p => p.id === late).status, 'joining');
+    await loc(late, c.lat, c.lng, 150);
+    assert.equal((await service.read(room.roomId,late)).match.myStatus, 'active');
 
     // Capture distance threshold (>50m fails with LOCATION_REQUIRED, <=50m succeeds)
     const catId = afterHiding.roster.find(p => p.role === 'cat' && p.status === 'active').id;
@@ -319,11 +321,11 @@ test('3. Boundary matrix: polygon limits, GPS accuracy/distance thresholds, outs
     const proof = await service.token(room.roomId, mouseId);
     now += 2000;
     // Place mouse inside polygon 0.001 deg (~111m) away from cat -> wait: avoid LOCATION_JUMP (20m/s * 2 + 65 = 105m -> step 80m + 80m)
-    await loc(mouseId, c.lat + 0.0007, c.lng, 5);
+    await loc(mouseId, c.lat + 0.0007, c.lng, 150);
     await assert.rejects(service.capture(room.roomId, catId, { commandId: crypto.randomUUID(), matchId: started.match.id, token: proof.token }), e => e.code === 'LOCATION_REQUIRED');
 
     // Move cat close enough (<=50m) -> capture succeeds
-    await loc(catId, c.lat + 0.0005, c.lng, 5);
+    await loc(catId, c.lat + 0.0005, c.lng, 150);
     const proof2 = await service.token(room.roomId, mouseId);
     const capRes = await service.capture(room.roomId, catId, { commandId: crypto.randomUUID(), matchId: started.match.id, token: proof2.token });
     assert.equal(capRes.accepted, true);

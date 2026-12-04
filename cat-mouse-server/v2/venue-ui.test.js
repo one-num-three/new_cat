@@ -142,6 +142,20 @@ test('toggling the theme redraws the mounted art mask without repositioning the 
  assert.equal(c.data.visionMask,'');
 });
 
+test('a spectator can locate the public supply ring on pixel art beyond team vision',()=>{
+ const view=require('../../utils/venue-catalog').get('seu-jiulonghu-v1');
+ const zone={lat:31.882368,lng:118.828049,radiusM:50};
+ const geoData={playMap:true,supplyZone:zone,points:[],vision:{radiusM:200,centers:[]}};
+ const f=componentFixture({imageId:view.id,src:view.src,sourceWidth:view.width,sourceHeight:view.height,osmReference:true,geoData});
+ f.ready();const c=f.instance;c.zoomIn();
+ assert.ok(c.data.supplyLines.length>10);assert.equal(c.data.boardPins.length,0);
+ assert.equal(c.focusPoint('supply'),true);assert.ok(Number.isFinite(c._camera.x));
+ const markup=read('components/venue-art/venue-art.wxml');
+ assert.ok(markup.indexOf('wx:if="{{outsideMask}}"')<markup.indexOf('wx:for="{{supplyLines}}"'));
+ c.data.geoData={...geoData,supplyZone:null};c._overlays();
+ assert.equal(c.data.supplyLines.length,0);assert.equal(c.focusPoint('supply'),false);
+});
+
 test('map display toggle changes only artMode and never restarts server or location work',()=>{
   const f=pageFixture('map');
   Object.assign(f.page.data,{artMode:true,devPreview:false,mapCalibration:{id:'test'},match:{id:'live-match',phase:'CHASING'},canScan:true,canShowCode:false,canResume:false,clock:'04:45',markers:[{id:1,latitude:32.1,longitude:118.8}],circles:[{radius:200}],offline:false});

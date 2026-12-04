@@ -15,9 +15,9 @@ test('survey verifies consent, current high-quality fix, full circle clearance a
   const edit=(cmd,p=fix(10000))=>supply.edit(config,cmd,venue,p,10000);
   assert.throws(()=>edit({action:'enable'}),/SUPPLY_NO_WALKABLE_ROAD/);
   assert.throws(()=>edit({action:'addHere'}),/CONFIRM_WALKABLE/);
-  for(const p of [null,fix(4999),fix(10000,0,0,26),fix(10000,0,0,0)])assert.throws(()=>edit(add,p),/SITE_FIX_REQUIRED/);
+  for(const p of [null,fix(4999),fix(10000,0,0,150.01),fix(10000,0,0,-1)])assert.throws(()=>edit(add,p),/SITE_FIX_REQUIRED/);
   assert.throws(()=>edit(add,fix(10000,150)),/SUPPLY_EDGE/);
-  edit(add);assert.throws(()=>edit(add,fix(10000,34)),/SUPPLY_SITES_CLOSE/);
+  edit(add,fix(10000,0,0,150));assert.throws(()=>edit(add,fix(10000,34)),/SUPPLY_SITES_CLOSE/);
   for(const x of [-140,-100,-60,40,80,120])edit(add,fix(10000,x));
   edit(add,fix(10000,0,100));assert.throws(()=>edit(add,fix(10000,0,-100)),/SUPPLY_SITE_LIMIT/);
   edit({action:'enable'});for(const s of [...config.sites])edit({action:'remove',siteId:s.id});
@@ -61,8 +61,8 @@ test('distinct fixes and both clocks must cover ten seconds, replays and bursts 
 test('uncertainty, leaving the circle, walking, gaps, pause and a new wave reset the dwell',()=>{
   const m=match();const start=supply.observe(m,'m',fix(0));
   const mid=supply.observe(m,'m',fix(4000),start);
-  assert.equal(supply.observe(m,'m',fix(8000,47,0,5),mid),null);
-  assert.equal(supply.observe(m,'m',fix(8000,0,0,0),mid),null);
+  assert.equal(supply.observe(m,'m',fix(8000,50.1,0,150),mid),null);
+  assert.equal(supply.observe(m,'m',fix(8000,0,0,151),mid),null);
   assert.equal(supply.observe(m,'m',{...fix(11000),sampledAt:4000},mid),null);
   assert.equal(supply.observe(m,'m',fix(9001),mid).confirmedMs,0);
   assert.equal(supply.observe(m,'m',fix(8000,17),mid).confirmedMs,0);
@@ -74,12 +74,20 @@ test('a straight 1.4 m/s walk through the zone with good fixes does not count as
   const m=match();let stay=null;
   for(let t=0;t<=20000;t+=2000){stay=supply.observe(m,'m',fix(t,t*.0014),stay);assert.ok(stay.confirmedMs<10000);}
 });
+test('150m accuracy can earn after ten seconds inside the measured 50m circle; outside never accumulates dwell',()=>{
+  const m=match();let stay=null;
+  for(const t of [0,4000,8000,10000]){
+    assert.equal(supply.observe(m,'m',fix(t,50.2,0,150),null),null);
+    stay=supply.observe(m,'m',fix(t,49.8,0,150),stay);
+  }
+  assert.equal(stay.confirmedMs,supply.DWELL);
+});
 test('a supply circle is only disclosed on a confirmed inside fix and private views contain no site lists',()=>{
   const m=match();
-  for(const p of [undefined,fix(0,48),fix(0,0,0,0),{...fix(0),supplyInvalidAt:1}])
+  for(const p of [undefined,fix(0,50.1),fix(0,0,0,151),{...fix(0),supplyInvalidAt:1}])
     assert.equal(supply.privateView(m,cat,p,0).zone,null);
   assert.equal(supply.privateView(m,cat,fix(0),5001).zone,null);
-  const view=supply.privateView(m,mouse,fix(20),20);
+  const view=supply.privateView(m,mouse,fix(20,49,0,150),20);
   assert.deepEqual(Object.keys(view.zone).sort(),['lat','lng','radiusM','remainingMs','window']);
   assert.equal(view.zone.radiusM,50);assert.equal(view.sites,undefined);assert.equal(view.wallets,undefined);
   assert.equal(supply.privateView(m,{...cat,status:'captured'},fix(0),0),null);
@@ -126,4 +134,16 @@ test('desktop and player supply windows keep elapsed chase time across extension
  m.phase='CHASING';m.endsAt+=15000;
  assert.equal(supply.fieldZone(m,now+15000).closesAt,before.closesAt+15000);
  m.phase='CANCELLED';assert.equal(supply.fieldZone(m,now),null);
+});
+
+test('the public map contains just the current wave and closes exactly at the window or match deadline',()=>{
+ const m=match(),z=m.supply.zone;
+ for(const phase of ['LOBBY','HIDING','PAUSED','FINISHED','CANCELLED'])assert.equal(supply.fieldZone({...m,phase},1000),null);
+ assert.equal(supply.fieldZone(null,0),null);
+ assert.equal(supply.fieldZone({...m,supply:null},1000),null);
+ assert.equal(supply.fieldZone({...m,supply:{...m.supply,zone:null}},1000),null);
+ assert.equal(supply.fieldZone({...m,supply:{...m.supply,zone:{...z,openedAt:1001}}},1000),null);
+ assert.equal(supply.fieldZone({...m,supply:{...m.supply,zone:{...z,window:1}}},1000),null);
+ assert.ok(supply.fieldZone(m,119999));assert.equal(supply.fieldZone(m,120000),null);
+ assert.equal(supply.fieldZone(m,m.endsAt),null);
 });

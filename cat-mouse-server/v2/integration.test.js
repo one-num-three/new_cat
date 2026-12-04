@@ -38,8 +38,8 @@ test('trusted two identity round trip, permissions, capture, persistence and res
     assert.equal((await req('POST',`/api/v2/rooms/${id}/cancel`,{ winner:'cat_win' },b.token)).status,403);
     assert.equal((await req('POST',`/api/v2/rooms/${id}/start`,{},a.token)).data.error,'NOT_READY');
     let seq = 1;
-    const loc = (token, lat=32, lng=118, accuracy=50) => req('POST',`/api/v2/rooms/${id}/location`,{ lat,lng,accuracy,sampledAt:now,sampleSeq:seq++,coordinateSystem:'gcj02' },token);
-    assert.equal((await loc(a.token,32,118,50.01)).data.error,'INVALID_LOCATION');
+    const loc = (token, lat=32, lng=118, accuracy=150) => req('POST',`/api/v2/rooms/${id}/location`,{ lat,lng,accuracy,sampledAt:now,sampleSeq:seq++,coordinateSystem:'gcj02' },token);
+    assert.equal((await loc(a.token,32,118,150.01)).data.error,'INVALID_LOCATION');
     assert.equal((await loc(a.token)).status,200); assert.equal((await loc(b.token)).status,200);
     assert.equal((await req('POST',`/api/v2/rooms/${id}/ready`,{ ready:true },a.token)).status,200);
     assert.equal((await req('POST',`/api/v2/rooms/${id}/ready`,{ ready:true },b.token)).status,200);
@@ -104,6 +104,46 @@ test('trusted two identity round trip, permissions, capture, persistence and res
   } finally { await ctx.close(); fs.rmSync(dataDir,{recursive:true,force:true}); }
 });
 
+test('weak GPS and missing heartbeats keep seats and the match clock, and stale fixes cannot authorize capture', async t => {
+  const store = new Store({dataDir:'memory://'}); await store.init(); t.after(()=>store.close());
+  let now=Date.now(),seq=0;
+  const service=new Service(store,{localTest:true,now:()=>now});
+  const [host,guest]=[crypto.randomUUID(),crypto.randomUUID()];
+  const {roomId}=await service.create(host,{total:2,nickname:'host',venue:{lat:32,lng:118,radiusM:200,confirmed:true}});
+  await service.join(roomId,guest,'guest');
+  const fix=(id,accuracy=150,lat=32,matchId)=>service.location(roomId,id,{lat,lng:118,accuracy,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02',...(matchId?{matchId}:{})});
+  for(const invalid of [-1,null,151])await assert.rejects(fix(host,invalid),/INVALID_LOCATION/);
+  for(const id of [host,guest]){await fix(id);await service.ready(roomId,id,true);}
+  const started=await service.start(roomId,host);
+  const mouse=started.roster.find(p=>p.role==='mouse').id,cat=started.roster.find(p=>p.role==='cat').id;
+  now+=1000;await fix(mouse,150,32.001,started.match.id);
+  now+=1000;await assert.rejects(fix(mouse,150,32.01,started.match.id),/LOCATION_JUMP/);
+  // The reported centre is ~280m from the meeting point. Its 150m accuracy
+  // still overlaps the 200m venue. Three such fixes must not pause the room.
+  for(const dt of [5000,5000,5000]){
+    now+=dt;assert.equal((await fix(mouse,150,32.0025,started.match.id)).accepted,true);
+  }
+  assert.equal((await service.read(roomId,host)).match.phase,'HIDING');
+  now+=90000;service.touch(mouse);
+  await assert.rejects(fix(mouse,151,32,started.match.id),/INVALID_LOCATION/);
+  await service.advanceRoom(roomId,host);
+  const current=await service.read(roomId,host);
+  assert.equal(current.match.phase,'CHASING');assert.equal(current.match.captured,0);
+  assert.ok(current.roster.every(p=>p.status==='active'));
+  assert.equal(current.roster.find(p=>p.id===cat).presence,'reconnecting');
+  assert.equal(current.roster.find(p=>p.id===mouse).presence,'online');
+  assert.ok(current.notices.some(n=>n.text.includes('连接暂时中断')));
+  assert.ok(current.notices.some(n=>n.text.includes('位置信息无法更新')));
+  const token=await service.token(roomId,mouse);
+  await assert.rejects(service.capture(roomId,cat,{commandId:crypto.randomUUID(),matchId:started.match.id,token:token.token}),/LOCATION_REQUIRED/);
+  assert.equal((await store.query('SELECT accuracy FROM match_track_points WHERE match_id=$1',[started.match.id])).rows[0].accuracy,150);
+  await service.pause(roomId,host,'host');await service.resume(roomId,host);
+  now+=started.rules.chasingMs+1;
+  const ended=await service.read(roomId,host);
+  assert.equal(ended.match.outcome,'mouse_win');assert.equal(ended.match.reason,'deadline');
+  assert.ok(ended.roster.every(p=>p.status==='active'));
+});
+
 test('failed database write rolls back capture and token consumption', async () => {
   const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'catmouse-fail-'));
   const store=new Store({dataDir}); await store.init(); let now=Date.now(); const service=new Service(store,{localTest:true,now:()=>now});
@@ -158,7 +198,7 @@ test('standard six player preset serializes two cats capturing one mouse', async
   } finally { await store.close(); fs.rmSync(dataDir,{recursive:true,force:true}); }
 });
 
-test('active match restart pauses and requires fresh positions', async()=>{
+test('server restart pauses for the host and clears all fixes; resuming does not require every phone to have GPS simultaneously', async()=>{
   const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'catmouse-restart-'));let now=Date.now();let store=new Store({dataDir});await store.init();let service=new Service(store,{localTest:true,now:()=>now});
   try{
     const a=crypto.randomUUID(),b=crypto.randomUUID(),room=await service.create(a,{total:2,venue:{lat:32,lng:118,radiusM:200,confirmed:true},nickname:'a'});
@@ -166,8 +206,10 @@ test('active match restart pauses and requires fresh positions', async()=>{
     await locate(a);await locate(b);await service.ready(room.roomId,a,true);await service.ready(room.roomId,b,true);await service.start(room.roomId,a);
     await store.close();now+=120000;store=new Store({dataDir});await store.init();service=new Service(store,{localTest:true,now:()=>now});await service.recover();
     const restored=await service.read(room.roomId,a);assert.equal(restored.match.phase,'PAUSED');assert.equal(restored.match.remainingMs,60000);
-    await assert.rejects(service.resume(room.roomId,a),/LOCATION_REQUIRED/);
-    await locate(a);await locate(b);assert.equal((await service.resume(room.roomId,a)).match.phase,'HIDING');
+    assert.equal(service.fresh(a,room.roomId),null);assert.equal(service.fresh(b,room.roomId),null);
+    await assert.rejects(service.resume(room.roomId,b),/FORBIDDEN/);
+    const resumed=await service.resume(room.roomId,a);assert.equal(resumed.match.phase,'HIDING');
+    assert.deepEqual(resumed.visiblePositions,[]);await locate(a);await locate(b);
     now+=5000;await service.location(room.roomId,b,{lat:32.0008,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});
     now+=5000;await service.location(room.roomId,b,{lat:32.0016,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});
     const outside=async()=>service.location(room.roomId,b,{lat:32.0024,lng:118,accuracy:5,sampledAt:now,sampleSeq:++seq,coordinateSystem:'gcj02'});
@@ -175,5 +217,9 @@ test('active match restart pauses and requires fresh positions', async()=>{
     assert.equal((await service.read(room.roomId,b)).roster.find(p=>p.id===a).presence,'reconnecting');
     now+=5000;assert.equal((await outside()).accepted,false);
     assert.equal((await service.read(room.roomId,a)).match.pauseReason,'outside_venue');
+    await store.close();store=new Store({dataDir});await store.init();service=new Service(store,{localTest:true,now:()=>now});await service.recover();
+    await assert.rejects(service.resume(room.roomId,a),/LOCATION_REQUIRED/);
+    await locate(b);
+    assert.equal((await service.resume(room.roomId,a)).match.phase,'HIDING');
   }finally{await store.close();fs.rmSync(dataDir,{recursive:true,force:true});}
 });

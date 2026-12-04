@@ -12,12 +12,20 @@ const image = key => ROOT + key + '.png';
 const pips = level => Number.isInteger(level) && level >= 1 && level <= 3 ? [1,2,3].slice(0,level) : [];
 const trailLife = 5800;
 
+function publishedZone(snapshot){
+  const zone=snapshot.supplyZone===undefined?snapshot.supply?.zone:snapshot.supplyZone;
+  if(snapshot.match?.phase!=='CHASING'||!zone||!Number.isFinite(zone.lat)||!Number.isFinite(zone.lng)||
+     Math.abs(zone.lat)>=85||Math.abs(zone.lng)>180||!(zone.radiusM>0&&zone.radiusM<=500))return null;
+  const remainingMs=zone.closesAt===undefined?zone.remainingMs:zone.closesAt-snapshot.serverTime;
+  return Number.isFinite(remainingMs)&&remainingMs>0?{lat:zone.lat,lng:zone.lng,radiusM:zone.radiusM,remainingMs}:null;
+}
+
 function inventory(raw, match) {
   const item = catalog[raw?.kind];
   if (!item || item.locked || item.role !== match.myRole || match.myStatus !== 'active' ||
       !['HIDING','CHASING'].includes(match.phase) || !Array.isArray(raw.seconds)) return null;
   const available = match.phase === 'CHASING' && raw.held && raw.cooldownMs <= 0;
-  let status = '沿活动路线行进，进入补给圈时会提示';
+  let status = '等待下一处公共补给开放';
   if (raw.held) status = '已领取，持有 1 件';
   else if (raw.points < 2) status = '本局点数已用完';
   else if (match.phase === 'HIDING') status = '追逐开始后开放';
@@ -77,4 +85,4 @@ function native(nativePieces,effect) {
   return markers.concat(effect.trail.map((p,j)=>({id:8101+j,latitude:p.lat,longitude:p.lng,
     iconPath:image('paw'),width:13,height:13,alpha:p.alpha,anchor:{x:.5,y:.5},zIndex:12})));
 }
-module.exports={inventory,sync,frame,projectTrail,native};
+module.exports={inventory,publishedZone,sync,frame,projectTrail,native};

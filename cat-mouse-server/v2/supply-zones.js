@@ -1,6 +1,6 @@
 'use strict';
 const {randomUUID, randomInt} = require('node:crypto');
-const {distance, visionFor, TEAM_RANGE_VISION} = require('./rules');
+const {distance, visionFor, TEAM_RANGE_VISION, acceptsAccuracy} = require('./rules');
 const {insideClearance} = require('../shared/venue-boundary');
 
 const VERSION = 'supply-v1';
@@ -17,7 +17,7 @@ const reject = code => { throw Object.assign(new Error(code),{code}); };
 function edit(config, input, venue, fix, now) {
   if (input.action === 'addHere') {
     if (input.walkableConfirmed !== true) reject('CONFIRM_WALKABLE');
-    if (!fix || now-fix.sampledAt>MAX_GAP || fix.accuracy<=0 || fix.accuracy>25) reject('SITE_FIX_REQUIRED');
+    if (!fix || now-fix.sampledAt>MAX_GAP || !acceptsAccuracy(fix.accuracy)) reject('SITE_FIX_REQUIRED');
     if (insideClearance(venue,fix)<RADIUS+1) reject('SUPPLY_EDGE');
     if (config.sites.length>=8) reject('SUPPLY_SITE_LIMIT');
     if (config.sites.some(s=>distance(s,fix)<35)) reject('SUPPLY_SITES_CLOSE');
@@ -83,7 +83,7 @@ function key(m) { return [m.id,m.trackSegment||0,m.supply.zone.window].join('/')
 function canEarn(wallet,window) { return !wallet.held && wallet.points>=2 && wallet.lastWindow!==window; }
 function discoverable(zone,point,now) {
   return !!zone && !!point && !point.supplyInvalidAt && point.sampledAt>=zone.openedAt && now-point.sampledAt<=MAX_GAP &&
-    point.accuracy>0 && distance(zone,point)+point.accuracy<=RADIUS;
+    acceptsAccuracy(point.accuracy) && distance(zone,point)<=RADIUS;
 }
 // Evidence never leaves the current process. Only the award and wallet commit to storage.
 function observe(m,actor,point,previous) {
@@ -130,7 +130,7 @@ function use(m,p,level,now,chargeWindow) {
 }
 function fieldZone(m,now) {
   const z=m?.supply?.zone;
-  if(!z||m.phase!=='CHASING'||now>=m.endsAt)return null;
+  if(!z||m.phase!=='CHASING'||now>=m.endsAt||z.openedAt>now||z.window!==Math.floor(clock(m,now)/WINDOW))return null;
   const remaining=Math.min(m.endsAt-now,(z.window+1)*WINDOW-clock(m,now));
   return remaining>0?{lat:z.lat,lng:z.lng,radiusM:RADIUS,openedAt:z.openedAt,closesAt:now+remaining}:null;
 }

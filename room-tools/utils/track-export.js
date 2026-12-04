@@ -1,4 +1,5 @@
 const {gcjToWgs}=require('../../utils/osm-art-registration');
+const {usableAccuracy}=require('../../utils/location-policy');
 function segments(points){const result=[];let last=null,part;
  for(const p of points||[]){if(!p||![p.lat,p.lng,p.sampledAt,p.recordedAt].every(Number.isFinite)||Math.abs(p.lat)>=85||Math.abs(p.lng)>180){last=null;continue;}
   if(!last||p.segment!==last.segment||p.phase!==last.phase||p.recordedAt-last.recordedAt>10000||p.recordedAt<=last.recordedAt||p.sampledAt-last.sampledAt>10000||p.sampledAt<=last.sampledAt){part=[];result.push(part);}part.push(p);last=p;
@@ -20,6 +21,6 @@ function file(data,format){
 }
 // A rejected GPS fix splits the route so the poster never joins across a gap.
 function usableSegments(points) {
- return segments((points || []).map(p => p && Number.isFinite(p.accuracy) && p.accuracy >= 0 && p.accuracy <= 50 ? p : null));
+ return segments((points || []).map(p => p && usableAccuracy(p.accuracy) ? p : null));
 }
 module.exports={file,segments,usableSegments};

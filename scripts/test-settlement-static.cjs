@@ -29,9 +29,12 @@ test('settlement artwork stays versioned and the home banner and navigation badg
     assert.ok(!result.files.some(f=>f.file==='assets/sdv-v1/'+entry.name));
   }
   assert.ok(!result.files.some(f=>f.file==='assets/sdv-v1/header-banner.png'));
-  const homeBanner='assets/sdv-v1/home-bridge-chase.webp';
+  const homeBanner='assets/sdv-v1/home-bridge-chase.png';
   assert.ok(result.files.some(f=>f.file===homeBanner));
-  assert.ok(read('pages/index/index.wxml').toString().includes('src="/'+homeBanner+'"'));
+  const png=read(homeBanner);
+  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16)*4,png.readUInt32BE(20)*9);
+  assert.ok(read('pages/index/index.wxml').toString().includes('src="/'+homeBanner+'" mode="widthFix"'));
   const kitten='assets/sdv-v1/nav-kitten.svg';
   assert.ok(result.files.some(f=>f.file===kitten));
   assert.ok(read('components/nav-bar/nav-bar.wxml').toString().includes('src="/'+kitten+'"'));

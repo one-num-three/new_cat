@@ -40,6 +40,7 @@ Component({
    const itemTrail=markers.items.projectTrail(validArt && data?.itemEffect,p=>screen(mapUV(p)));
    const lines=lineSegments(sampled),zone=this.data.geoData?.supplyZone;
    const supplyLines=validArt&&zone?lineSegments(boundary.sample(boundary.outline(zone))):[];
+   this._supplyCenter=supplyLines.length?screen(mapUV(zone)):null;
    const vision=validArt&&!this.data.calibrationMode?this.data.geoData?.vision:null;
    const fogKey=vision?JSON.stringify([vision,this.data.imageId,this.data.registration,this.data.appearance]):'';
    if(fogKey!==this._fogKey){this._fogKey=fogKey;this.setData({visionMask:vision?osm.visionMask(vision,this.data.registration,this.data.imageId,this.data.appearance):''});}
@@ -134,7 +135,7 @@ Component({
     if(!this._alive||!this._visible||!this._fit||this.data.imageState!=='ready')return false;
     if(enemyKey&&!this.data.geoData?.playMap)return false;
     const points=this._boardPoints?.length?this._boardPoints:this.data.overlayPoints||[];
-    const point=points.find(p=>p.tone===tone);if(!point)return false;
+    const point=tone==='supply'?this._supplyCenter:points.find(p=>p.tone===tone);if(!point)return false;
     let target={...point,scale:this._camera.scale};
     if(initial&&this.data.geoData?.playMap){
       const enemy=enemyKey && points.find(p=>p.tone==='enemy'&&p.piece?.key===enemyKey);

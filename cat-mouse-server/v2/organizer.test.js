@@ -321,7 +321,8 @@ test('a concurrent edit with a stale cursor loses, a failed ledger write rolls b
   await f.op('rule','POST',change);f.step(11000);await f.reboot();
   const recovered=await f.op('state');assert.equal(recovered.board.phase,'PAUSED');assert.equal(recovered.board.revision,2);
   assert.equal(recovered.board.score.cat,-2);assert.ok(recovered.ledger.some(e=>e.kind==='PAUSE'&&e.reason==='server_restart'));
-  await f.control('resume',null,400);await f.locate(mid);await f.control('resume');await f.control('cancel');
+  // The host confirms the restart pause while the players are still regaining GPS.
+  await f.control('resume');await f.control('cancel');
   const report=await f.op('reports/'+mid);assert.equal(report.reconciled,true);assert.equal(report.finalRule.capturePoints,2);
   assert.equal(report.pausedMs,11000);assert.equal(report.activeMs,0);
 });
@@ -384,10 +385,10 @@ test('单房全员地图隔离，定位精度、低质量报文与过期点正�
   const blank=await f.op(base);assert(blank.members.every(m=>m.quality.level==='missing'&&m.position===null));
   const id=await f.start();await f.locate(id);const first=(await f.op(base)).members.find(p=>p.id===f.player.id);
   assert.equal(first.quality.level,'good');assert(first.position);
-  f.step(40);const fix={...f.config.venue,accuracy:79,sampleSeq:1000,sampledAt:f.service.now(),coordinateSystem:'gcj02',matchId:id};
+  f.step(40);const fix={...f.config.venue,accuracy:179,sampleSeq:1000,sampledAt:f.service.now(),coordinateSystem:'gcj02',matchId:id};
   await f.call(f.rp+'/location','POST',fix,f.player,400);
   const weak=(await f.op(base)).members.find(p=>p.id===f.player.id);
-  assert.deepEqual(weak.position,first.position);assert.equal(weak.quality.level,'poor');assert.equal(weak.quality.accuracy,79);assert.equal(weak.quality.accepted,false);
+  assert.deepEqual(weak.position,first.position);assert.equal(weak.quality.level,'poor');assert.equal(weak.quality.accuracy,179);assert.equal(weak.quality.accepted,false);
   f.step(11000);const stale=(await f.op(base)).members.find(p=>p.id===f.player.id);assert.equal(stale.quality.level,'stale');assert(stale.position);
   await f.locate(id);const recovered=(await f.op(base)).members.find(p=>p.id===f.player.id);
   assert.equal(recovered.quality.accepted,true);assert.equal(recovered.quality.level,'good');

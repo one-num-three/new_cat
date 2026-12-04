@@ -1,6 +1,12 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const poster=require('../../room-tools/utils/track-poster'),catalog=require('../../utils/venue-catalog');
 const layer={kind:'standard',path:'sample.png',center:{lat:31.88777433108612,lng:118.81920737398848},zoom:16,width:800,height:800};
+test('the 150 m precision limit is inclusive in both the backend and the poster; rejected fixes split the route',()=>{
+ const client=require('../../utils/location-policy'),server=require('./rules'),{usableSegments}=require('../../room-tools/utils/track-export');
+ assert.equal(client.MAX_ACCURACY_M,server.MAX_ACCURACY_M);
+ const points=[50,125,150,150.01,130].map((accuracy,i)=>({...layer.center,accuracy,sampledAt:1000+i*2000,recordedAt:1000+i*2000,segment:0,phase:'CHASING'}));
+ assert.deepEqual(usableSegments(points).map(run=>run.map(p=>p.accuracy)),[[50,125,150],[130]]);
+});
 const sample={schema:'tracks-v1',scope:'self',coordinateSystem:'gcj02',outcome:'cat_win',players:[{role:'mouse',points:Array.from({length:11},(_,i)=>({lat:layer.center.lat+i*.00003,lng:layer.center.lng,accuracy:5,sampledAt:i*3000,recordedAt:i*3000,segment:0,phase:'CHASING'}))}]};
 test('standard projection centers map and scales in expected Web Mercator direction',()=>{const c=poster.standardProject(layer.center,layer);assert.equal(c.u,.5);assert.equal(c.v,.5);const east=poster.standardProject({...layer.center,lng:layer.center.lng+.001},layer),north=poster.standardProject({...layer.center,lat:layer.center.lat+.001},layer);assert.ok(east.u>c.u);assert.ok(north.v<c.v);const expected=(256*2**layer.zoom)*.001/360/800;assert.ok(Math.abs((east.u-c.u)-expected)<1e-10);});
 test('standard map rejects invalid zoom, dimensions, center and points',()=>{for(const change of [{zoom:19},{zoom:12.5},{width:0},{center:{lat:86,lng:0}},{center:{lat:31,lng:NaN}}])assert.throws(()=>poster.standardProject(layer.center,{...layer,...change}));assert.equal(poster.standardProject({lat:Infinity,lng:1},layer),null);});

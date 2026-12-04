@@ -2,6 +2,7 @@
   "description": "猫鼠行动小程序 - 线下实景追逐活动",
   "packOptions": {
     "ignore": [
+      {"type":"file","value":"assets/sdv-v1/home-bridge-chase.webp"},
       {"type":"folder","value":"room-tools/assets/poster-streets"},
       {"type":"file","value":"room-tools/utils/poster-local-map.js"},
       {"type":"file","value":"room-tools/utils/street-map-areas.js"},

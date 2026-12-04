@@ -1,4 +1,5 @@
 'use strict';
+const {acceptsAccuracy}=require('./rules');
 
 // Request only the map centre. The authorized route is painted on the phone.
 const WIDTH=800, HEIGHT=800, MAX_BYTES=5*1024*1024;
@@ -8,7 +9,7 @@ const world=p=>({x:(p.lng+180)/360,y:(1-Math.log(Math.tan(Math.PI/4+p.lat*RAD/2)
 const latOf=y=>(2*Math.atan(Math.exp((1-2*y)*Math.PI))-Math.PI/2)*DEG;
 function viewport(raw,provider='tencent'){
  if(raw?.schema!=='tracks-v1'||raw.scope!=='self'||raw.coordinateSystem!=='gcj02'||raw.players?.length!==1)fail('POSTER_MAP_EMPTY');
- const source=raw.players[0].points,points=Array.isArray(source)?source.filter(p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Number.isFinite(p.accuracy)&&p.accuracy>=0&&p.accuracy<=50):[];
+ const source=raw.players[0].points,points=Array.isArray(source)?source.filter(p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&acceptsAccuracy(p.accuracy)):[];
  if(!points.length)fail('POSTER_MAP_EMPTY');
  // Tencent documents this coverage range for static map centre coordinates.
  if(points.some(p=>p.lat<3.5||p.lat>53||p.lng<73.5||p.lng>135))fail('POSTER_MAP_UNAVAILABLE');

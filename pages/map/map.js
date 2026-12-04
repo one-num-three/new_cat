@@ -63,10 +63,11 @@ Page({
     }finally{if(this.supplyRequest===request){this.supplyRequest=null;if(!this.unloaded)this.setData({supplyBusy:false});}}
   },
   focusSupply(){
-    const z=this.data.supply?.zone;if(!z||this.data.offline)return;
+    const z=this.data.geoData?.supplyZone;if(!z||this.data.offline)return;
     this.closeDrawer();mapCamera.manual(this);this.hasCenter=true;
     const target={mapScale:17,latitude:z.lat,longitude:z.lng};
     if(!this.data.artMode&&!this.data.modelMode){mapCamera.setView(this,target);return;}
+    if(this.selectComponent?.(this.data.modelMode?'.campusModel':'.venueArt')?.focusPoint?.('supply'))return;
     this.nativeViewport=null;
     this.setData({artMode:false,modelMode:false,...target,...this.nativeFogPatch(this.data.geoData?.vision,this.data.venuePolygons,target)});
   },
@@ -242,13 +243,15 @@ Page({
     }
     if(Object.keys(patch).length)this.setData(patch);
   },
-  nativeFogPatch(vision,boundary=[],camera){
+  nativeFogPatch(vision,boundary=[],camera,zone=this.data.geoData?.supplyZone){
     const frame=vision||boundary.length?fog.nativeFrame({viewportWidth:this.data.viewportWidth,viewportHeight:this.data.viewportHeight,...mapCamera.view(this),...camera}):null;
-    const key=JSON.stringify([vision||null,boundary,this.data.themeMode,frame]);
+    const key=JSON.stringify([vision||null,boundary,this.data.themeMode,frame,zone&&[zone.lat,zone.lng,zone.radiusM]]);
     if(key===this.nativeFogKey)return {};
     this.nativeFogKey=key;
-    if(!vision&&!boundary.length&&!this.data.nativePolygons?.length)return {};
-    return {nativePolygons:[...playBoundary.nativeShade(boundary[0]?.points,frame),...fog.nativeFog(vision,this.data.themeMode,frame),...boundary]};
+    if(!zone&&!vision&&!boundary.length&&!this.data.nativePolygons?.length)return {};
+    const polygons=[...playBoundary.nativeShade(boundary[0]?.points,frame),...fog.nativeFog(vision,this.data.themeMode,frame),...boundary];
+    if(zone)polygons.push({points:venueGeometry.outline(zone).map(p=>({latitude:p.lat,longitude:p.lng})),strokeWidth:3,strokeColor:'#12766EFF',fillColor:'#21AB9C38',level:'abovebuildings',zIndex:6});
+    return {nativePolygons:polygons};
   },
   tiltModel(){this.selectComponent('.campusModel')?.tilt();},
   useArtMap(){this.selectMapLayer('art');},
@@ -367,7 +370,9 @@ Page({
     this.hasCenter=true;
     if(firstCenter.mapScale)this.nativeViewport=null;
     this.nativePieceScale=firstCenter.mapScale||mapCamera.view(this).mapScale;
-    const supply=isReferee?null:this.dataSupply(s.supply,m);
+    const zone=mapMarkers.items.publishedZone(s);
+    this.zoneExpiresAt=zone?now+zone.remainingMs:0;
+    const supply=isReferee?null:this.dataSupply(s.supply&&{...s.supply,zone},m);
     this.itemSession=mapMarkers.items.sync(supply,m,mine,this.itemSession,now,mapMarkers.board.distance);
     const itemEffect=mapMarkers.items.frame(this.itemSession,now);
     const markers=this.nativePiecesAt(geoPoints,this.nativePieceScale,now,itemEffect);
@@ -380,7 +385,6 @@ Page({
     if(!inPlay)this.stopMapEntry();
     const intel=(inPlay||godView)&&!done(m)?s.intel||[]:[];
     const circles=intel.map(p=>({latitude:p.cellLat,longitude:p.cellLng,radius:p.radiusM,color:'#E27B20CC',fillColor:'#F4A2362E',strokeWidth:2}));
-    if(supply?.zone)circles.push({latitude:supply.zone.lat,longitude:supply.zone.lng,radius:supply.zone.radiusM,color:'#12766EFF',fillColor:'#21AB9C38',strokeWidth:3});
     const venuePolygons=outline.length?[{points:outline.map(p=>({latitude:p.lat,longitude:p.lng})),strokeWidth:3,strokeColor:playBoundary.stroke,fillColor:'#00000000',zIndex:3}]:[];
     const hasSelf=geoPoints.some(p=>p.tone==='self');
     const vision=(isReferee||godView)?null:fog.coverage(s,myId);
@@ -389,7 +393,7 @@ Page({
     const pauseReasonText={host:'组织者暂停',referee:'裁判暂停，请原地等待',emergency:'成员紧急暂停',lost_position:'定位或连接失联',outside_venue:'超出活动范围',server_restart:'服务重启，等待重新定位',leave:'有成员退出'}[m.pauseReason] || '等待组织者确认';
     const image=venueCatalog.get(s.venue.mapId||venueCatalog.DEFAULT_ID),mapCompatible=!!image&&(!s.mapRevision||s.mapRevision===image.sha256);const requireNative=!mapCompatible||image?.nativeOnly;
     if(requireNative&&(this.data.artMode||this.data.modelMode))this.setData({artMode:false,modelMode:false});
-    const nativePatch=requireNative||(!this.data.artMode&&!this.data.modelMode)?this.nativeFogPatch(vision,venuePolygons,firstCenter):{};
+    const nativePatch=requireNative||(!this.data.artMode&&!this.data.modelMode)?this.nativeFogPatch(vision,venuePolygons,firstCenter,zone):{};
     const projected=presentation.project(s);if(!projected.canScan||this.captureFeedback?.matchId!==m.id)this.captureFeedback=null;if(!projected.canShowCode)this.closeCode();
     const resultArtKey=String(m.id||'')+':'+projected.uiState;
     projected.resultArtFailed=resultArtKey===this.data.resultArtKey&&!!this.data.resultArtFailed;
@@ -414,7 +418,7 @@ Page({
     const clockLabel=m.phase==='HIDING'?'距追逐':m.phase==='PAUSED'?'暂停时剩余':'距结束';
     if(done(m)){this._confirmCallback=null;this._pendingRuling=null;}
     const closeModals=done(m)?{extendSheetOpen:false,layerSheetOpen:false,'rulingModal.visible':false,'confirmModal.visible':false}:{};
-    this.setData({...projected,...closeModals,organizerRole:s.organizerRole||null,isReferee,canManage,activeMiceCount,capturedMiceCount,godView,onlineCount,totalParticipants,supply,...((!supply&&this.data.drawerTab==='supply')||(!projected.canEmergencyControl&&this.data.drawerTab==='control')?{drawerTab:'team',supplyError:''}:{}),mouseTeamVision:!!m.settings?.mouseTeamVision,sharedEnemyCount:geoPoints.filter(p=>p.piece.shared).length,mapCompatible,hasSelf,heldSelf,locationText,meetingGuideText,match:m,roster:s.roster,events,unreadEvents,owner:s.owner,version:s.version,mapCalibration:s.mapCalibration||null,pieceCard,accuracyLines,geoData:{playMap:!done(m),vision,itemEffect,accuracyRing:board.accuracyRing,headingTip:board.headingTip,supplyZone:supply?.zone||null,boundary:outline,points:geoPoints,regions:intel.map(p=>({lat:p.cellLat,lng:p.cellLng,radiusM:p.radiusM}))},markers,circles,venuePolygons,nearbyCat,offline:false,...firstCenter,...nativePatch,roleText:isReferee?'裁判控场':(m.myRole==='cat'?'猫队':'鼠队'),phaseText,clockLabel,teamSummary,chaseMinutes,pauseReasonText,connection:this.socketOpen?'实时连接':'轮询同步',error:this.captureFeedback?.message||''},()=>this.onMapReady());
+    this.setData({...projected,...closeModals,organizerRole:s.organizerRole||null,isReferee,canManage,activeMiceCount,capturedMiceCount,godView,onlineCount,totalParticipants,supply,...((!supply&&this.data.drawerTab==='supply')||(!projected.canEmergencyControl&&this.data.drawerTab==='control')?{drawerTab:'team',supplyError:''}:{}),mouseTeamVision:!!m.settings?.mouseTeamVision,sharedEnemyCount:geoPoints.filter(p=>p.piece.shared).length,mapCompatible,hasSelf,heldSelf,locationText,meetingGuideText,match:m,roster:s.roster,events,unreadEvents,owner:s.owner,version:s.version,mapCalibration:s.mapCalibration||null,pieceCard,accuracyLines,geoData:{playMap:!done(m),vision,itemEffect,accuracyRing:board.accuracyRing,headingTip:board.headingTip,supplyZone:zone,boundary:outline,points:geoPoints,regions:intel.map(p=>({lat:p.cellLat,lng:p.cellLng,radiusM:p.radiusM}))},markers,circles,venuePolygons,nearbyCat,offline:false,...firstCenter,...nativePatch,roleText:isReferee?'裁判控场':(m.myRole==='cat'?'猫队':'鼠队'),phaseText,clockLabel,teamSummary,chaseMinutes,pauseReasonText,connection:this.socketOpen?'实时连接':'轮询同步',error:this.captureFeedback?.message||''},()=>this.onMapReady());
     this.processNotices(s);
     if(!this.devPreview&&this.data.vibeOn){const alertKey=(nearbyCat?'near:':'')+m.captured+':'+m.phase;if(this.lastVibeAlert&&this.lastVibeAlert!==alertKey&&((!this.lastVibeNear&&nearbyCat)||m.captured>(this.lastVibeCaptured||0)||(m.phase==='PAUSED'&&this.lastVibePhase!=='PAUSED'))){tapHaptic('heavy');}this.lastVibeAlert=alertKey;this.lastVibeNear=!!nearbyCat;this.lastVibeCaptured=m.captured;this.lastVibePhase=m.phase;}
     this.serverRemaining=m.remainingMs; this.syncedAt=Date.now(); this.updateClock();
@@ -436,6 +440,12 @@ Page({
     if(!this.devPreview&&projected.canScan&&this.pendingCapture&&!this.captureFeedback&&!this.submittingCapture&&!this.data.loading)this.submitCapture();
   },
   updateClock() {
+    if(this.data.geoData?.supplyZone && Date.now()>=this.zoneExpiresAt){
+      const patch={'geoData.supplyZone':null};
+      if(this.data.supply)Object.assign(patch,{supply:this.dataSupply({...this.data.supply,zone:null,inZone:false,confirmedMs:0},this.data.match)});
+      if(!this.data.artMode&&!this.data.modelMode)Object.assign(patch,this.nativeFogPatch(this.data.geoData.vision,this.data.venuePolygons,undefined,null));
+      this.setData(patch);
+    }
     if(this.pinHistory&&!this.devPreview&&this.pinHistory.viewer!==wx.getStorageSync('v2UserId')){this.setOffline('身份已切换','身份失效');return;}
     if(this.data.offline&&this.data.geoData?.points?.some(p=>p.tone==='enemy'&&Date.now()-p.seenAt>30000))this.setOffline(this.data.error);
     this.updateLocationSignal();if(!this.data.match || this.data.offline) return; const ms=this.data.match.phase==='PAUSED'?this.serverRemaining:Math.max(0,this.serverRemaining-(Date.now()-this.syncedAt)); const sec=Math.ceil(ms/1000); const clock=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); const phase=this.data.match.phase; const clockAlert=(phase==='HIDING'||phase==='CHASING')&&sec>0&&sec<=10?(sec<=3?'urgent':'warn'):''; const patch={clock,...this.animateNativePieces(Date.now())}; if(clockAlert!==(this.data.clockAlert||''))patch.clockAlert=clockAlert; if(this.data.error&&this.errorExpiresAt&&Date.now()>=this.errorExpiresAt){this.errorExpiresAt=0;patch.error='';} this.setData(patch); if(!this.devPreview&&this.data.vibeOn&&sec>0&&sec!==this.lastTickAlertSec&&((phase==='HIDING'&&sec<=3)||(phase==='CHASING'&&(sec===10||sec<=3)))){this.lastTickAlertSec=sec;tapHaptic(sec<=3?'medium':'light');} },

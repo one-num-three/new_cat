@@ -139,7 +139,7 @@ function startMotion(service, store, log=console.error) {
     const intent=decideIntent({member,part,match,room,entry,service,now:at});
     const point=moving(match?.phase)?bot.walker.advance(dt,intent):{...bot.walker.position,metres:0};
     bot.at=at;
-    const fix={...entry.terrain.coordinate(point),coordinateSystem:'gcj02',accuracy:bot.weakUntil>at?76:6,sampledAt:at,sampleSeq:at};
+    const fix={...entry.terrain.coordinate(point),coordinateSystem:'gcj02',accuracy:bot.weakUntil>at?176:6,sampledAt:at,sampleSeq:at};
     if(match)fix.matchId=match.id;
     const result=await service.location(room.id,member.id,fix,{venueRevision:entry.revision,matchId:match?.id||null});
     if(!result.accepted)return;

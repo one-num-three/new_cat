@@ -31,8 +31,8 @@ function prepare(raw,image,layer){
   const split=()=>{if(run.length)runs.push(run);run=[];};
   for(const p of part){
    if(last){const dt=p.sampledAt-last.sampledAt,d=distance(last,p);
-    if(d/(dt/1000)>12||Math.max(last.accuracy||0,p.accuracy||0)>50){split();last=null;anchor=null;continue;}
-    pairs++;if(p.phase==='CHASING')chaseMs+=dt;const noise=Math.max(3,Math.min(25,Math.max(anchor?.accuracy||0,p.accuracy||0))),net=distance(anchor||last,p);if(net>noise){meters+=net;movingMs+=Math.min(p.sampledAt-(anchor||last).sampledAt,net/.8*1000);anchor=p;}
+    if(d/(dt/1000)>12){split();last=null;anchor=null;continue;}
+    pairs++;if(p.phase==='CHASING')chaseMs+=dt;const noise=Math.max(3,anchor?.accuracy||0,p.accuracy||0),net=distance(anchor||last,p);if(net>noise){meters+=net;movingMs+=Math.min(p.sampledAt-(anchor||last).sampledAt,net/.8*1000);anchor=p;}
    }
    const q=standardProject(p,layer);if(!q||![q.u,q.v].every(Number.isFinite)||q.u<0||q.u>1||q.v<0||q.v>TRACK_BOTTOM){split();omitted++;}
    else run.push({...p,x:rect.x+q.u*rect.width,y:rect.y+q.v*rect.height});
