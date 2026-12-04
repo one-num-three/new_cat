@@ -1,6 +1,10 @@
 <view class="sdvScreen roomScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px;--vw:{{viewportWidth}}px">
   <nav-bar pinned="{{true}}" title="{{roomId?'活动准备':'创建活动'}}" back="{{true}}" preview="{{devPreview}}" appearance="{{themeMode}}" />
 
+  <view wx:if="{{!isReferee && (foregroundDenied || needSetting || (roomId && !bgLocReady && !devPreview))}}" class="locationAccess">
+    <button class="sdvBtn sdvBtnSm {{foregroundDenied || needSetting?'sdvBtnBlue':'sdvBtnPaper'}}" bindtap="openPermSettings" hover-class="sdvPressed">{{foregroundDenied || needSetting?'开启定位权限':'锁屏定位设置（可选）'}}</button>
+  </view>
+
   <view wx:if="{{!roomId}}" class="createContent">
     <view class="createBody">
       <view class="sdvWoodCard createHeroCard">
@@ -142,7 +146,6 @@
         <text class="errorText">{{error}}</text>
         <view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view>
       </view>
-      <button wx:if="{{needSetting}}" class="sdvBtn sdvBtnBlue sdvBtnSm permLinkBtn" hover-class="sdvPressed" bindtap="openPermSettings">去开启定位权限</button>
     </view>
 
     <view class="sdvStickyBar roomFooterBar">
@@ -253,10 +256,6 @@
             <text class="sdvBadge {{canStart?'sdvBadgeGreen':'sdvBadgeAmber'}}">{{(readyCount===(rules?rules.total:total) && participantCount===(rules?rules.total:total))?'全员定位就绪':earlyStart?'可开局 · '+readyCount+'/'+(rules?rules.total:total):readyCount+'/'+(rules?rules.total:total)+'就绪'}}</text>
           </view>
         </view>
-        <view wx:if="{{!devPreview && !isReferee && !bgLocReady}}" class="bgLocTip">
-          <text class="bgLocTipText">锁屏防断线：定位请选「使用时和离开后」</text>
-          <button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnAmber bgLocTipBtn" hover-class="sdvPressed" bindtap="openPermSettings">去开启</button>
-        </view>
         <scroll-view scroll-y class="rosterScroll">
           <view class="rosterGrid">
             <view wx:for="{{roster}}" wx:key="id" class="sdvPaperCard playerCard {{item.presence==='reconnecting'?'isOffline':''}} {{item.isReferee?'isRefereeCard':''}}" bindtap="onTapMemberCard" data-id="{{item.id}}" data-name="{{item.nickname}}" data-owner="{{item.isOwner || (item.isOwner===undefined && index===0)}}" data-referee="{{!!item.isReferee}}" data-role="{{lobbyRoles[item.id]||''}}">
@@ -299,7 +298,6 @@
         <text class="errorText">{{error}}</text>
         <view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view>
       </view>
-      <button wx:if="{{needSetting}}" class="sdvBtn sdvBtnBlue sdvBtnSm permLinkBtn" hover-class="sdvPressed" bindtap="openPermSettings">去开启定位权限</button>
     </view>
 
     <view class="sdvStickyBar roomFooterBar">

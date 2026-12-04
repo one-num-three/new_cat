@@ -99,7 +99,7 @@ test('an interrupted switch reuses the same receipt when retried',async()=>{
   server.write=()=>{throw Error('offline');};
   await page.load();await page.toggleSupplyBtn();
   assert.equal(page.data.supplyChecked,false);
-  assert.equal(page.data.error,'offline');
+  assert.match(page.data.error,/未收到服务器响应/);
   server.write=commit;
   await page.toggleSupplyBtn();
   assert.equal(page.data.supplyChecked,true);

@@ -153,7 +153,7 @@
       </button>
     </view>
     <view wx:if="{{!devPreview && !offline && !terminal && !isReferee && !backgroundReady && !fgTipDismissed && (match.myStatus==='active' || match.myStatus==='joining')}}" class="fgLocationBanner" role="status">
-      <text class="fgLocationText">未开后台定位 · 锁屏易失联，请点右侧开启</text>
+      <text class="fgLocationText">{{foregroundDenied?'尚未开启定位，请点设置':'仅前台定位 · 锁屏定位可选'}}</text>
       <button class="fgLocationBtn" hover-class="sdvPressed" bindtap="openLocationSettings">设置</button>
       <button class="fgLocationClose" hover-class="sdvPressed" bindtap="dismissFgTip" aria-label="关闭提示">×</button>
     </view>
