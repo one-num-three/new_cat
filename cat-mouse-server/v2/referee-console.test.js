@@ -917,3 +917,75 @@ test('workspace referee pause avoids 60s budget, judge note persists, extendTime
     await env.cleanup();
   }
 });
+
+test('leave recalculates target proportionally, host/referee read helpRequests+outsideIds and resolve SOS, and non-owner refereeId reads all tracks', async () => {
+  const env = await setupServer();
+  try {
+    const users = [];
+    for (let i = 0; i < 6; i++) users.push((await env.call('POST', '/api/v2/session/test', {})).data);
+    const [ref, p1, p2, p3, p4, p5] = users;
+    const created = await env.call('POST', '/api/v2/rooms', {
+      total: 5, cats: 1, mice: 4, hostMode: 'referee', nickname: '裁判A',
+      venue: { lat: 32.05551, lng: 118.79991, radiusM: 200, confirmed: true }
+    }, ref.token);
+    assert.equal(created.status, 200);
+    const url = '/api/v2/rooms/' + created.data.roomId;
+    for (const [i, u] of [p1, p2, p3, p4, p5].entries()) {
+      await env.call('POST', url + '/join', { nickname: '队员' + i }, u.token);
+    }
+    let seq = 0;
+    const loc = (u, lat = 32.05551) => env.call('POST', url + '/location', {
+      lat, lng: 118.79991, accuracy: 5, sampledAt: env.getNow(), sampleSeq: ++seq, coordinateSystem: 'gcj02'
+    }, u.token);
+    for (const u of [p1, p2, p3, p4, p5]) {
+      await loc(u);
+      await env.call('POST', url + '/ready', { ready: true }, u.token);
+    }
+    const started = await env.call('POST', url + '/start', {}, ref.token);
+    assert.equal(started.status, 200);
+    const matchId = started.data.match.id;
+    const mice = started.data.roster.filter(r => r.role === 'mouse').map(r => users.find(u => u.id === r.id));
+    assert.equal(mice.length, 4);
+    assert.equal(started.data.match.target, 3); // ceil(4 * 0.6) = 3
+
+    // 2 mice leave -> remaining 2 mice -> target proportionally recalculated to ceil(2 * 0.6) = 2, targetMouseCount = 2
+    await env.call('POST', url + '/leave', {}, mice[3].token);
+    await env.call('POST', url + '/leave', {}, mice[2].token);
+    const afterLeave = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal(afterLeave.match.targetMouseCount, 2);
+    assert.equal(afterLeave.match.target, 2);
+
+    // SOS + outsideIds exposed to referee (and not to regular player), and /sos/resolve clears it
+    const sosCmd = crypto.randomUUID();
+    await env.call('POST', url + '/sos', { matchId, commandId: sosCmd }, mice[0].token);
+    env.advanceNow(30000);
+    await loc(mice[1], 32.0579); // ~265m from center -> 65m (>50m) outside 200m radius within speed limit
+    const refView = (await env.call('GET', url, undefined, ref.token)).data;
+    assert.equal(refView.helpRequests[mice[0].id].id, sosCmd);
+    assert.ok(refView.outsideIds.includes(mice[1].id));
+    assert.equal(refView.allPositions.find(p => p.id === mice[1].id).outside, true);
+    const playerView = (await env.call('GET', url, undefined, mice[0].token)).data;
+    assert.equal(playerView.helpRequests, undefined);
+    assert.equal(playerView.outsideIds, undefined);
+
+    const resolveRes = await env.call('POST', url + '/sos/resolve', {
+      matchId, playerId: mice[0].id, requestId: sosCmd, commandId: crypto.randomUUID()
+    }, ref.token);
+    assert.equal(resolveRes.status, 200);
+    assert.equal((await env.call('GET', url, undefined, ref.token)).data.helpRequests[mice[0].id], undefined);
+
+    // Finish match, then verify non-owner refereeId in match_results can read scope='all' tracks
+    await env.call('POST', url + '/finish', { matchId, commandId: crypto.randomUUID() }, ref.token);
+    const tracksLib = require('./tracks');
+    const fakeRefId = crypto.randomUUID();
+    await env.ctx.store.query(
+      `UPDATE match_results SET result = jsonb_set(result, '{refereeId}', to_jsonb($2::text)) WHERE match_id=$1`,
+      [matchId, fakeRefId]
+    );
+    const refTracks = await tracksLib.read(env.ctx.store, matchId, fakeRefId, 'all', env.getNow());
+    assert.equal(refTracks.canExportAll, true);
+    assert.ok(refTracks.players.length >= 3);
+  } finally {
+    await env.cleanup();
+  }
+});

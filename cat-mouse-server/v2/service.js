@@ -574,6 +574,16 @@ class Service {
     base.match.scoringRule = activity.rule(m);
     if(m.announcement)base.match.announcement=m.announcement;
     if(m.helpRequests?.[actor])base.match.mySos=m.helpRequests[actor];
+    if ((isRef || room.owner_id === actor) && !terminal(m)) {
+      base.helpRequests = m.helpRequests ? { ...m.helpRequests } : {};
+      const outsideIds = [];
+      for (const p of m.participants) {
+        if (p.role === 'referee' || p.status === 'left') continue;
+        const out = this.outside.get(positionKey(room.id, p.id));
+        if (out && (out.venueRevision || 0) === rev) outsideIds.push(p.id);
+      }
+      base.outsideIds = outsideIds;
+    }
     if (!terminal(m) && m.ruleRevision > 1) base.rules = {...s.rules, target:m.target};
     base.match.settings=m.settings||{mouseTeamVision:false};base.match.trackVersion=m.trackVersion||null;
     base.match.rulesVersion=m.rulesVersion||s.rules.version;
@@ -605,6 +615,7 @@ class Service {
           accuracy: pos ? pos.accuracy : null,
           sampledAt: pos ? pos.sampledAt : null,
           stale: !pos || (now - pos.receivedAt > 15000) || isOut,
+          outside: isOut,
           masked: isMasked,
           maskKind: isMasked ? (p.role === 'cat' ? 'quiet' : 'cloak') : null
         };
@@ -1302,8 +1313,8 @@ class Service {
           player.status='left';delete player.signalGraceUntil;delete player.offlineSince;
           const mem=s.members.find(p=>p.id===actor);if(mem)mem.ready=false;
           for(const [tk,tv] of Object.entries(m.tokens||{}))if(tv.target===actor)delete m.tokens[tk];
-          const remainingTotalMice=m.participants.filter(p=>p.role==='mouse'&&p.status!=='left').length;
-          if(remainingTotalMice>0&&m.target>remainingTotalMice)m.target=remainingTotalMice;
+          this.recalcActiveTargets(s, m);
+          if (m.targetMouseCount === 0) m.target = 0;
           const nick=mem?.nickname||'成员';
           this.pushNotice(s,'成员 '+nick+' 已退出本场','system');
           s.version++;

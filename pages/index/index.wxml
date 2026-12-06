@@ -1,170 +1,170 @@
 <view class="sdvScreen homeScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="猫鼠行动" preview="{{devPreview}}" appearance="{{themeMode}}" />
-  <scroll-view class="homeScroll" scroll-y="{{true}}">
-  <view class="homeMain">
-    <view class="homeContent">
-      <view wx:if="{{resumeKind}}" class="resumeBandRow">
-        <button class="sdvPlank resumeBand" hover-class="sdvPressed" disabled="{{resumeKind==='checking'}}" bindtap="restore">
-          <view class="resumeLeft">
-            <map-icon kind="{{resumeKind==='match'?'flag':'door'}}" size="15" tone="amber" />
-            <text class="resumeText">{{resumeKind==='room'?'等待中房间 · 点击返回':resumeKind==='match'?'活动进行中 · 一键回到':resumeKind==='result'?'上一场记录 · 查看汇总':resumeKind==='unavailable'?'房间暂不可用':'检查进行中活动…'}}</text>
-          </view>
-          <view class="resumeAction"><text>{{resumeKind==='unavailable'?'重试':resumeKind==='checking'?'稍候':'继续'}}</text><map-icon wx:if="{{resumeKind!=='unavailable' && resumeKind!=='checking'}}" kind="chevronRight" size="14" tone="muted" /></view>
-        </button>
-        <button wx:if="{{resumeKind==='unavailable' || resumeKind==='result'}}" class="sdvIconBtn sdvIconBtnSm sdvBtnPaper resumeDismiss" hover-class="sdvPressed" bindtap="dismissResume" aria-label="清除失效房间记录"><map-icon kind="close" size="18" tone="ink" /></button>
-      </view>
-
-      <view class="sdvWoodCard bulletinBoard">
-        <view class="boardGroundShadow" aria-hidden="true"></view>
-        <view class="heroStage">
-          <view class="heroMedia">
-            <image class="homeDuo" src="/assets/sdv-v1/home-bridge-chase.png" mode="widthFix" aria-label="春日农庄里，橘白小猫追着灰鼠跑过溪上的木桥" />
-          </view>
-        </view>
-
-        <view class="boardBody">
-          <view class="entryRow">
-            <button wx:if="{{nickname && !editingName}}" class="entryValue savedName" hover-class="sdvPressed" bindtap="startEditName" aria-label="修改称呼 {{nickname}}">
-              <map-icon kind="user" size="24" />
-              <text class="identityCompactName">{{nickname}}</text>
-              <map-icon kind="edit" size="18" tone="muted" />
-            </button>
-            <view wx:else class="entryValue">
-              <map-icon kind="user" size="24" />
-              <input class="entryInput identityInput" value="{{nickname}}" maxlength="20" placeholder="输入你的称呼" placeholder-class="fieldPlaceholder" focus="{{editingName}}" bindinput="nameInput" bindblur="finishEditName" bindconfirm="finishEditName" aria-label="我的称呼" />
-            </view>
-            <button class="entryTool randNameBtn" hover-class="sdvPressed" bindtap="randomNickname" aria-label="随机称呼">
-              <map-icon kind="dice" size="28" />
-            </button>
-          </view>
-
-          <view class="joinSection">
-            <view class="entryRow">
-              <view class="entryValue">
-                <map-icon kind="code" size="24" />
-                <input class="entryInput codeInput" value="{{code}}" maxlength="10" placeholder="输入10位房间码" placeholder-class="fieldPlaceholder" bindinput="codeInput" aria-label="10 位房间码" />
-                <button wx:if="{{code}}" class="clearCodeBtn" hover-class="sdvPressed" bindtap="clearCode" aria-label="清空房间码"><map-icon kind="close" size="19" /></button>
-              </view>
-              <button class="entryTool pasteIconBtn" hover-class="sdvPressed" bindtap="readClipboardCode" disabled="{{loading}}" aria-label="从剪贴板粘贴房间码">
-                <map-icon kind="paste" size="28" />
-              </button>
-            </view>
-            <button wx:if="{{clipCode && !code}}" class="clipSuggestChip" hover-class="sdvPressed" bindtap="pasteClipCode" aria-label="填入剪贴板房间码">
-              <map-icon kind="paste" size="14" tone="leaf" />
-              <text class="clipSuggestText">粘贴房间码 {{clipCode}}</text>
-              <text class="clipSuggestAction">填入</text>
-            </button>
-            <text wx:if="{{inviteHint}}" class="inviteLandingHint">{{inviteHint}}</text>
-            <view class="cardAction">
-              <pixel-action class="pixelControl" skin="/assets/pixel-v1/button-home-join.png" label="{{code?'加入房间':'扫码加入'}}" tone="orange" dynamic="{{!code}}" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="joinOrScan" />
-            </view>
-          </view>
-        </view>
-      </view>
-
-      <view class="secondaryActionWrap">
-        <pixel-action class="pixelControl" skin="/assets/pixel-v1/button-home-create.png" label="创建活动" tone="plain" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="create" />
-      </view>
-
-      <text wx:if="{{error}}" class="sdvError homeError" role="alert">{{error}}</text>
-
-      <view class="sdvPaperCard signpostBar">
-        <view class="signpostRow">
-          <button class="signpostLink" hover-class="sdvPressed" bindtap="openVenue">
-            <image class="signpostArt" src="/assets/home-tools/map.svg" mode="aspectFit" aria-hidden="true" />
-            <text>地图</text>
-          </button>
-          <button class="signpostLink" hover-class="sdvPressed" bindtap="openHistory">
-            <image class="signpostArt" src="/assets/home-tools/history.svg" mode="aspectFit" aria-hidden="true" />
-            <text>战绩</text>
-          </button>
-          <button class="signpostLink" hover-class="sdvPressed" bindtap="openGuide">
-            <image class="signpostArt" src="/assets/home-tools/rules.svg" mode="aspectFit" aria-hidden="true" />
-            <text>规则</text>
-          </button>
-          <button class="signpostLink" hover-class="sdvPressed" bindtap="toggleNightMode" aria-label="{{themeMode==='night'?'切换白天模式':themeMode==='dusk'?'切换夜晚模式':'切换傍晚模式'}}">
-            <image class="signpostArt" src="/assets/home-tools/{{themeMode}}.svg" mode="aspectFit" aria-hidden="true" />
-            <text>{{themeMode==='night'?'夜晚':themeMode==='dusk'?'傍晚':'白天'}}</text>
-          </button>
-        </view>
-      </view>
-
-      <button wx:if="{{!devPreview}}" class="devLink" hover-class="sdvPressed" bindtap="officialCheckIn" disabled="{{loading}}">场外裁判报到</button>
-      <button wx:if="{{devAvailable}}" class="devLink" bindtap="openDev">界面调试台</button>
-    </view>
-    <view class="homeFenceDock meadowBleed22" aria-hidden="true">
-      <image class="sdvMeadowFooter" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
-      <view class="homeFenceApron"></view>
-    </view>
-  </view>
-  </scroll-view>
-
-  <sdv-modal
-    visible="{{guideOpen}}"
-    mode="dialog"
-    title="玩法规则"
-    content=""
-    showCancel="{{false}}"
-    confirmText="知道了"
-    confirmTone="green"
-    fontScale="{{fontScale}}"
-    bindconfirm="closeGuide"
-    bindclose="closeGuide"
-  >
-    <scroll-view scroll-y class="guideScroll">
-    <view class="guideStepList">
-      <view class="guideStepCard">
-        <view class="guideStepIconBox" aria-hidden="true"><map-icon kind="clock" size="26" tone="amber" /></view>
-        <view class="guideStepText"><text class="guideStepTitle">开局与躲藏</text><text class="guideStepDesc">倒计时内鼠队分散躲藏，猫队原地等待；结束后进入追逐阶段。</text></view>
-      </view>
-      <view class="guideStepCard">
-        <image class="guideStepArt" src="/assets/sdv-v1/guide-cat.svg" mode="aspectFit" aria-hidden="true" />
-        <view class="guideStepText"><text class="guideStepTitle">猫队 · 追捕核验</text><text class="guideStepDesc">亮区显示视野内目标（是否同队共享以房间规则为准）。追上后双方停步，猫扫鼠的动态核验码登记抓捕。</text></view>
-      </view>
-      <view class="guideStepCard">
-        <image class="guideStepArt" src="/assets/sdv-v1/guide-mouse.svg" mode="aspectFit" aria-hidden="true" />
-        <view class="guideStepText"><text class="guideStepTitle">鼠队 · 隐蔽与胜负</text><text class="guideStepDesc">猫靠近 100 米会触发红光震动预警。猫抓满目标人数即猫胜；时间结束仍未抓满即鼠胜。被抓后默认不可看全局防报点。</text></view>
-      </view>
-      <view class="guideStepCard">
-        <view class="guideStepIconBox" aria-hidden="true"><map-icon kind="bag" size="26" tone="teal" /></view>
-        <view class="guideStepText"><text class="guideStepTitle">道具与后台定位</text><text class="guideStepDesc">开道具后沿路刷新青色补给圈，停稳 10 秒可领隐身/静步。建议在微信设置开启「使用时和离开后」定位，切后台不易失联。</text></view>
-      </view>
-      <view class="guideStepCard">
-        <image class="guideStepArt" src="/assets/sdv-v1/guide-stop.svg" mode="aspectFit" aria-hidden="true" />
-        <view class="guideStepText"><text class="guideStepTitle">安全第一</text><text class="guideStepDesc">远离车流与深水，扫码前务必停步；遇危险点地图右侧红色「暂停」键，全场立即原地等待。</text></view>
-      </view>
-      <text class="guideSourceCredit">地图与路网数据：© OpenStreetMap contributors</text>
-      <button class="consentLinkBtn" hover-class="sdvPressed" bindtap="openConsent">查看《户外安全与隐私须知》</button>
-    </view>
-    </scroll-view>
-  </sdv-modal>
-
-  <sdv-modal
-    visible="{{consentOpen}}"
-    mode="dialog"
-    title="户外安全与隐私须知"
-    content=""
-    showCancel="{{true}}"
-    cancelText="暂不"
-    confirmText="同意并继续"
-    confirmTone="green"
-    confirmOpenType="{{needWxPrivacy?'agreePrivacyAuthorization':''}}"
-    confirmId="agree-btn"
-    fontScale="{{fontScale}}"
-    bindconfirm="confirmConsent"
-    bindcancel="closeConsent"
-    bindclose="closeConsent"
-  >
-    <view class="consentList">
-      <view class="consentCard">
-        <text class="consentTitle">户外安全承诺</text>
-        <text class="consentCopy">1. 请选择开阔平坦且远离车流、深水与台阶的公园/广场区域。\n2. 奔跑时随时留意环境与行人，扫码核验前双方务必完全停步。\n3. 如遇身体不适或现场风险，任意成员均可点击「紧急暂停」。</text>
-      </view>
-      <view class="consentCard">
-        <text class="consentTitle">位置与隐私说明</text>
-        <text class="consentCopy">本活动仅在对局选点、准备与进行期间按房间授权收集位置；轨迹仅保留 7 天，可随时在微信设置中管理位置授权。</text>
-        <button class="consentLinkBtn" hover-class="sdvPressed" bindtap="openWxPrivacy"><text>查看 {{privacyContractName}}</text><map-icon kind="chevronRight" size="14" tone="ink" /></button>
-      </view>
-    </view>
-  </sdv-modal>
+<nav-bar pinned="{{true}}" title="猫鼠行动" preview="{{devPreview}}" appearance="{{themeMode}}" />
+<scroll-view class="homeScroll" scroll-y="{{true}}">
+<view class="homeMain">
+<view class="homeContent">
+<view wx:if="{{resumeKind}}" class="resumeBandRow">
+<button class="sdvPlank resumeBand" hover-class="sdvPressed" disabled="{{resumeKind==='checking'}}" bindtap="restore">
+<view class="resumeLeft">
+<map-icon kind="{{resumeKind==='match'?'flag':'door'}}" size="15" tone="amber" />
+<text class="resumeText">{{resumeKind==='room'?'等待中房间 · 点击返回':resumeKind==='match'?'活动进行中 · 一键回到':resumeKind==='result'?'上一场记录 · 查看汇总':resumeKind==='unavailable'?'房间暂不可用':'检查进行中活动…'}}</text>
+</view>
+<view class="resumeAction"><text>{{resumeKind==='unavailable'?'重试':resumeKind==='checking'?'稍候':'继续'}}</text><map-icon wx:if="{{resumeKind!=='unavailable' && resumeKind!=='checking'}}" kind="chevronRight" size="14" tone="muted" /></view>
+</button>
+<button wx:if="{{resumeKind==='unavailable' || resumeKind==='result'}}" class="sdvIconBtn sdvIconBtnSm sdvBtnPaper resumeDismiss" hover-class="sdvPressed" bindtap="dismissResume" aria-label="清除失效房间记录"><map-icon kind="close" size="18" tone="ink" /></button>
+</view>
+<view class="sdvWoodCard bulletinBoard">
+<view class="boardGroundShadow" aria-hidden="true"></view>
+<view class="heroStage">
+<view class="heroMedia">
+<image class="homeDuo" src="/assets/sdv-v1/home-bridge-chase.png" mode="widthFix" aria-label="春日农庄里，橘白小猫追着灰鼠跑过溪上的木桥" />
+</view>
+</view>
+<view class="boardBody">
+<view class="entryRow">
+<button wx:if="{{nickname && !editingName}}" class="entryValue savedName" hover-class="sdvPressed" bindtap="startEditName" aria-label="修改称呼 {{nickname}}">
+<map-icon kind="user" size="24" />
+<text class="identityCompactName">{{nickname}}</text>
+<map-icon kind="edit" size="18" tone="muted" />
+</button>
+<view wx:else class="entryValue">
+<map-icon kind="user" size="24" />
+<input class="entryInput identityInput" value="{{nickname}}" maxlength="20" placeholder="输入你的称呼" placeholder-class="fieldPlaceholder" focus="{{editingName}}" bindinput="nameInput" bindblur="finishEditName" bindconfirm="finishEditName" aria-label="我的称呼" />
+</view>
+<button class="entryTool randNameBtn" hover-class="sdvPressed" bindtap="randomNickname" aria-label="随机称呼">
+<map-icon kind="dice" size="28" />
+</button>
+</view>
+<view class="joinSection">
+<view class="entryRow">
+<view class="entryValue">
+<map-icon kind="code" size="24" />
+<input class="entryInput codeInput" value="{{code}}" maxlength="10" placeholder="输入10位房间码" placeholder-class="fieldPlaceholder" bindinput="codeInput" aria-label="10 位房间码" />
+<button wx:if="{{code}}" class="clearCodeBtn" hover-class="sdvPressed" bindtap="clearCode" aria-label="清空房间码"><map-icon kind="close" size="19" /></button>
+</view>
+<button class="entryTool pasteIconBtn" hover-class="sdvPressed" bindtap="readClipboardCode" disabled="{{loading}}" aria-label="从剪贴板粘贴房间码">
+<map-icon kind="paste" size="28" />
+</button>
+</view>
+<text wx:if="{{inviteHint}}" class="inviteLandingHint">{{inviteHint}}</text>
+<view class="cardAction">
+<pixel-action class="pixelControl" skin="/assets/pixel-v1/button-home-join.png" label="{{code?'加入房间':'扫码加入'}}" tone="orange" dynamic="{{!code}}" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="joinOrScan" />
+</view>
+</view>
+</view>
+</view>
+<view class="secondaryActionWrap">
+<pixel-action class="pixelControl" skin="/assets/pixel-v1/button-home-create.png" label="创建活动" tone="plain" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="create" />
+</view>
+<text wx:if="{{error}}" class="sdvError homeError" role="alert">{{error}}</text>
+<view class="sdvPaperCard signpostBar">
+<view class="signpostRow">
+<button class="signpostLink" hover-class="sdvPressed" bindtap="openVenue">
+<image class="signpostArt" src="/assets/home-tools/map.svg" mode="aspectFit" aria-hidden="true" />
+<text>地图</text>
+</button>
+<button class="signpostLink" hover-class="sdvPressed" bindtap="openHistory">
+<image class="signpostArt" src="/assets/home-tools/history.svg" mode="aspectFit" aria-hidden="true" />
+<text>战绩</text>
+</button>
+<button class="signpostLink" hover-class="sdvPressed" bindtap="openGuide">
+<image class="signpostArt" src="/assets/home-tools/rules.svg" mode="aspectFit" aria-hidden="true" />
+<text>规则</text>
+</button>
+<button class="signpostLink" hover-class="sdvPressed" bindtap="toggleNightMode" aria-label="{{themeMode==='night'?'切换白天模式':themeMode==='dusk'?'切换夜晚模式':'切换傍晚模式'}}">
+<image class="signpostArt" src="/assets/home-tools/{{themeMode}}.svg" mode="aspectFit" aria-hidden="true" />
+<text>{{themeMode==='night'?'夜晚':themeMode==='dusk'?'傍晚':'白天'}}</text>
+</button>
+</view>
+</view>
+<button wx:if="{{!devPreview}}" class="devLink" hover-class="sdvPressed" bindtap="officialCheckIn" disabled="{{loading}}">场外裁判报到</button>
+<button wx:if="{{devAvailable}}" class="devLink" bindtap="openDev">界面调试台</button>
+</view>
+<view class="homeFenceDock meadowBleed22" aria-hidden="true">
+<image class="sdvMeadowFooter" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
+<view class="homeFenceApron"></view>
+</view>
+</view>
+</scroll-view>
+<sdv-modal
+visible="{{guideOpen}}"
+mode="dialog"
+title="玩法规则"
+content=""
+showCancel="{{false}}"
+confirmText="知道了"
+confirmTone="green"
+fontScale="{{fontScale}}"
+bindconfirm="closeGuide"
+bindclose="closeGuide"
+>
+<scroll-view scroll-y class="guideScroll">
+<view class="guideStepList">
+<view class="guideStepCard">
+<view class="guideStepIconBox" aria-hidden="true"><map-icon kind="clock" size="26" tone="amber" /></view>
+<view class="guideStepText"><text class="guideStepTitle">开局与躲藏</text><text class="guideStepDesc">倒计时内鼠队分散躲藏，猫队原地等待；结束后进入追逐阶段。</text></view>
+</view>
+<view class="guideStepCard">
+<image class="guideStepArt" src="/assets/sdv-v1/guide-cat.svg" mode="aspectFit" aria-hidden="true" />
+<view class="guideStepText"><text class="guideStepTitle">猫队 · 追捕核验</text><text class="guideStepDesc">亮区显示视野内目标（是否同队共享以房间规则为准）。追上后双方停步，猫扫鼠的动态核验码登记抓捕。</text></view>
+</view>
+<view class="guideStepCard">
+<image class="guideStepArt" src="/assets/sdv-v1/guide-mouse.svg" mode="aspectFit" aria-hidden="true" />
+<view class="guideStepText"><text class="guideStepTitle">鼠队 · 隐蔽与胜负</text><text class="guideStepDesc">猫靠近 100 米会触发红光震动预警。猫抓满目标人数即猫胜；时间结束仍未抓满即鼠胜。被抓后默认不可看全局防报点。</text></view>
+</view>
+<view class="guideStepCard">
+<view class="guideStepIconBox" aria-hidden="true"><map-icon kind="bag" size="26" tone="teal" /></view>
+<view class="guideStepText"><text class="guideStepTitle">道具与后台定位</text><text class="guideStepDesc">开道具后沿路刷新青色补给圈，停稳 10 秒可领隐身/静步。建议在微信设置开启「使用时和离开后」定位，切后台不易失联。</text></view>
+</view>
+<view class="guideStepCard">
+<image class="guideStepArt" src="/assets/sdv-v1/guide-stop.svg" mode="aspectFit" aria-hidden="true" />
+<view class="guideStepText"><text class="guideStepTitle">安全第一</text><text class="guideStepDesc">远离车流与深水，扫码前务必停步；遇危险点地图右侧红色「暂停」键，全场立即原地等待。</text></view>
+</view>
+<text class="guideSourceCredit">地图与路网数据：© OpenStreetMap contributors</text>
+<button class="consentLinkBtn" hover-class="sdvPressed" bindtap="openConsent">查看《户外安全与隐私须知》</button>
+</view>
+</scroll-view>
+</sdv-modal>
+<sdv-modal
+visible="{{consentOpen}}"
+mode="dialog"
+title="户外安全与隐私须知"
+content=""
+showCancel="{{true}}"
+cancelText="暂不"
+confirmText="同意并继续"
+confirmTone="green"
+confirmOpenType="{{needWxPrivacy?'agreePrivacyAuthorization':''}}"
+confirmId="agree-btn"
+fontScale="{{fontScale}}"
+bindconfirm="confirmConsent"
+bindcancel="closeConsent"
+bindclose="closeConsent"
+>
+<view class="consentList">
+<view class="consentCard">
+<text class="consentTitle">户外安全承诺</text>
+<text class="consentCopy">1. 请选择开阔平坦且远离车流、深水与台阶的公园/广场区域。\n2. 奔跑时随时留意环境与行人，扫码核验前双方务必完全停步。\n3. 如遇身体不适或现场风险，任意成员均可点击「紧急暂停」。</text>
+</view>
+<view class="consentCard">
+<text class="consentTitle">位置与隐私说明</text>
+<text class="consentCopy">本活动仅在对局选点、准备与进行期间按房间授权收集位置；轨迹仅保留 7 天，可随时在微信设置中管理位置授权。</text>
+<button class="consentLinkBtn" hover-class="sdvPressed" bindtap="openWxPrivacy"><text>查看 {{privacyContractName}}</text><map-icon kind="chevronRight" size="14" tone="ink" /></button>
+</view>
+</view>
+</sdv-modal>
+<sdv-modal
+visible="{{locPermModalOpen}}"
+mode="dialog"
+title="尚未开启定位"
+content="允许位置权限后即可选点与参与；锁屏/切后台时建议开启后台定位或保持亮屏。也可以先进入，稍后在页面顶部开启。"
+showCancel="{{true}}"
+cancelText="先进入"
+confirmText="去设置"
+confirmTone="green"
+fontScale="{{fontScale}}"
+bindconfirm="confirmLocPermModal"
+bindcancel="skipLocPermModal"
+bindclose="closeLocPermModal"
+/>
 </view>

@@ -1,45 +1,276 @@
 @import "../../../utils/pixel-theme.wxss";
-page{background:#e8f0d4;color:#332012}
-.book{box-sizing:border-box;min-height:100vh;background:#e8f0d4}
-.bookContent{box-sizing:border-box;max-width:540px;margin:auto;padding:calc(var(--nav-height,64px) + 16px) 14px calc(28px + var(--safe-bottom,0px))}
-.choices,.toolRow,.levels,.title,.detailHead{display:flex;align-items:center}
-.choices{gap:4px;justify-content:space-between;padding:7px 5px;background:#fcf4df;border:2px solid #9e7449;box-shadow:inset 0 2px 0 #fffaf0,0 3px 0 #c8b58b}
-.bookContent button{margin:0;line-height:1.35;border:2px solid #997347;color:#553820;background:#fff8e5;font-size:13px;padding:7px 9px;border-radius:0;box-shadow:inset 0 2px 0 #fffdf4}
-.bookContent button::after{display:none}
-.bookContent .choice{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;gap:3px;padding:5px 1px;border-color:transparent;background:transparent;box-shadow:none;font-size:11px;white-space:normal}
-.choice image{width:32px;height:32px;image-rendering:pixelated}
-.bookContent .selected,.bookContent .levels .active{border-color:#997347;background:#eed8a6;box-shadow:inset 0 2px 0 #fff2ce}
-.title{margin:17px 0 10px;justify-content:space-between;font-weight:bold;font-size:22px}
-.team,.mapCredit,.timer{font-size:12px;color:#715740;font-weight:normal}
-.team{padding:3px 7px;background:#f4e1b7;border-left:3px solid #c49b5a}
-.stage{position:relative;box-sizing:border-box;border:3px solid #735139;background:#ddd3af;box-shadow:0 3px 0 #c8b58b}
-.field{display:block;width:100%;height:calc(100vw - 34px);max-height:506px}
-.message{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:#fff4da;color:#332012}
-.mapCredit{margin:6px 0 12px;font-size:10px}
-.detailCard{padding:12px;background:#fcf4df;border:2px solid #9e7449;box-shadow:inset 0 2px 0 #fffaf0,0 3px 0 #c8b58b}
-.detailHead{justify-content:space-between;gap:8px;font-size:16px;font-weight:bold}
-.measure{font-size:13px;color:#5d7445;font-weight:normal}
-.toolRow{gap:8px;margin:10px 0;flex-wrap:wrap;font-size:14px}
-.levelLabel{color:#715740;font-size:12px}
-.levels{gap:4px}
-.hint{display:block;padding:9px 10px;border-left:3px solid #b8c98d;background:#f1f2db;line-height:1.5;font-size:14px}
-.timer{margin-left:auto}
-.bookContent .toolRow button{width:auto;min-width:0;min-height:44px}
-.bookContent .levels{flex:none}
-.bookContent .levels button{width:48px;flex:none;padding:6px 0}
-.bookContent .toolRow>.timer{margin-left:auto}
-.bookContent .actions{margin-bottom:0}
-.bookContent .actions .primary{background:#6d9d56;border-color:#3d6b32;color:#fffdf1;box-shadow:inset 0 2px 0 #a6ca8a}
 
-/* 夜间沿用纸卡层级并保持文字、选中态可辨。 */
-.book.night,.book.dusk{background:#211a15;color:#f4e9d4}
-.book.dusk{background:#493527}
-.night .choices,.night .detailCard,.dusk .choices,.dusk .detailCard{background:#3b2b1d;border-color:#a36a35;box-shadow:none}
-.night .bookContent button,.dusk .bookContent button{background:#59402b;border-color:#a77a4a;color:#f7ebd5;box-shadow:none}
-.night .choice,.dusk .choice{background:transparent}
-.book.night .selected,.book.night .levels .active,.book.dusk .selected,.book.dusk .levels .active{background:#745331;border-color:#e4ba72;box-shadow:none}
-.night .team,.dusk .team,.night .hint,.dusk .hint{background:#343b29;color:#e5ead7;border-color:#8eae73}
-.night .mapCredit,.night .timer,.night .levelLabel,.dusk .mapCredit,.dusk .timer,.dusk .levelLabel{color:#d2c1a8}
-.night .measure,.dusk .measure{color:#bfd8a7}
-.book .hint{font-size:calc(14px * var(--font-scale,1))}
-.book .team,.book .timer{font-size:calc(12px * var(--font-scale,1))}
+.book{
+  box-sizing:border-box;
+  width:var(--vw,100vw);
+  min-height:var(--vh,100vh);
+  display:flex;
+  flex-direction:column;
+  color:#3b1d0b;
+  font-family:CatMouseFusionUI,ParkReplicaUI,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+
+.bookContent{
+  box-sizing:border-box;
+  flex:1;
+  width:100%;
+  max-width:540px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:calc(var(--nav-height,64px) + 10px) 14px calc(10px + max(var(--safe-bottom,0px),env(safe-area-inset-bottom)));
+}
+
+.bookContent .meadowFooterStage{
+  margin-top:auto;
+  flex:none;
+}
+
+.choicesCard{
+  padding:2px 4px;
+}
+
+.choices{
+  display:flex;
+  align-items:stretch;
+  justify-content:space-between;
+  gap:4px;
+}
+
+.bookContent .choice{
+  flex:1 1 0;
+  min-width:0;
+  width:auto!important;
+  min-height:54px;
+  margin:0;
+  padding:5px 2px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  background:transparent;
+  border:2px solid transparent;
+  border-radius:0;
+  box-shadow:none;
+  color:#5e3616;
+  font-size:calc(11px * var(--font-scale,1));
+  line-height:1.25;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+.bookContent .choice::after{border:0}
+
+.choice image{
+  width:30px;
+  height:30px;
+  image-rendering:pixelated;
+  flex:none;
+}
+
+.bookContent .choice.selected{
+  background:#e8cb92;
+  border-color:#7b3c14;
+  box-shadow:inset 0 2px 0 #fff2d4,inset 0 -2px 0 #c99d5e;
+  color:#3b1d0b;
+}
+
+.stageCard{
+  padding:4px 6px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.titleRow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+
+.titleCopy{
+  flex:1;
+  min-width:0;
+}
+
+.itemName{
+  font-size:calc(18px * var(--font-scale,1));
+  line-height:1.3;
+  color:#3b1d0b;
+  overflow-wrap:anywhere;
+}
+
+.stage{
+  position:relative;
+  box-sizing:border-box;
+  border:2px solid #3b1c0a;
+  border-radius:0;
+  background:#ddd3af;
+  overflow:hidden;
+}
+
+.field{
+  display:block;
+  width:100%;
+  height:clamp(200px,calc(var(--vw,390px) - 108px),290px);
+}
+
+.message{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  align-items:center;
+  justify-content:center;
+  padding:12px;
+  background:#fbe3b0;
+  color:#3b1d0b;
+  font-size:calc(13px * var(--font-scale,1));
+  text-align:center;
+}
+
+.mapCredit{
+  display:block;
+  font-size:calc(10px * var(--font-scale,1));
+  line-height:1.35;
+  color:#5e3616;
+}
+
+.detailCard{
+  padding:6px 8px;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+
+.detailHead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+
+.toolRow{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+.levelLabel{
+  font-size:calc(12px * var(--font-scale,1));
+  color:#5e3616;
+  flex:none;
+}
+
+.levels{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex:none;
+}
+
+.bookContent .levelBtn{
+  width:52px!important;
+  min-width:52px;
+  min-height:44px;
+  padding:4px 6px;
+}
+
+.timerBadge{
+  margin-left:auto;
+}
+
+.hintBox{
+  margin:0;
+}
+
+.hintText{
+  flex:1;
+  min-width:0;
+  font-size:calc(13px * var(--font-scale,1));
+  line-height:1.45;
+  color:inherit;
+}
+
+.actionsRow{
+  display:flex;
+  align-items:stretch;
+  gap:8px;
+}
+
+.actionsRow .actionBtn{
+  flex:1 1 0;
+  min-width:0;
+}
+
+.fontLarge .choices{
+  flex-wrap:wrap;
+}
+
+.fontLarge .bookContent .choice{
+  flex:1 1 28%;
+}
+
+.fontLarge .timerBadge{
+  margin-left:0;
+}
+
+.fontLarge .actionsRow{
+  flex-direction:column;
+}
+
+/* 夜间与黄昏主题沿用全站星露谷色板 */
+.sdvNight .bookContent .choice{
+  color:#d8c29e;
+}
+
+.sdvNight .bookContent .choice.selected{
+  background:#5c4028;
+  border-color:#e4ba72;
+  box-shadow:inset 0 2px 0 #7a5738;
+  color:#faecd0;
+}
+
+.sdvNight .itemName{
+  color:#faecd0;
+}
+
+.sdvNight .stage{
+  border-color:#1b1008;
+  background:#231b15;
+}
+
+.sdvNight .message{
+  background:#3b2b1d;
+  color:#faecd0;
+}
+
+.sdvNight .mapCredit,
+.sdvNight .levelLabel{
+  color:#d8c29e;
+}
+
+.sdvNight.sdvDeepNight .bookContent .choice{
+  color:#b5a78f;
+}
+
+.sdvNight.sdvDeepNight .bookContent .choice.selected{
+  background:#33261a;
+  border-color:#b5864c;
+  box-shadow:none;
+  color:#f5ebd6;
+}
+
+.sdvNight.sdvDeepNight .itemName{
+  color:#efe2c9;
+}
+
+.sdvNight.sdvDeepNight .mapCredit,
+.sdvNight.sdvDeepNight .levelLabel{
+  color:#b5a78f;
+}

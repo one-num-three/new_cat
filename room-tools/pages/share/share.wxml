@@ -2,7 +2,10 @@
   <nav-bar pinned="{{true}}" title="个人轨迹海报" back="{{true}}" appearance="{{themeMode}}" />
 
   <view class="shareWrap">
-    <text class="mapLayerPrivacy">服务器按地图中心取图，个人轨迹在手机上绘制</text>
+    <view class="sdvPaperCard mapLayerPrivacyCard">
+      <map-icon kind="info" size="13" tone="leaf" />
+      <text class="mapLayerPrivacy">服务器按地图中心取图，个人轨迹在手机上绘制</text>
+    </view>
     <view class="sdvWoodCard posterCard">
       <image wx:if="{{posterPath}}" class="posterImage" src="{{posterPath}}" mode="widthFix" show-menu-by-longpress="{{true}}" bindtap="previewImage" />
       <view wx:else class="shareEmpty">

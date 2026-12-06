@@ -24,3 +24,10 @@
 .calMsg{margin:0}
 .calStickyRow{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;}
 .fontLarge .calActions,.fontLarge .calStickyRow{grid-template-columns:1fr;}
+.sdvNight .calTitle,.sdvNight .calSummaryText{color:#dff5d4;}
+.sdvNight .calPickBar{background:#4d3826;border-color:#a36a35;box-shadow:none;}
+.sdvNight .calStatusText,.sdvNight .calCoord{color:#faecd0;}
+.sdvNight .calRow{background:#4d3826;border-color:#a36a35;box-shadow:none;}
+.sdvNight .calHintNote{color:#d8c29e;}
+.sdvNight.sdvDeepNight .calRow,.sdvNight.sdvDeepNight .calPickBar{background:#271e18;border-color:#6b533a;}
+.sdvNight.sdvDeepNight .calStatusText,.sdvNight.sdvDeepNight .calCoord{color:#efe2c9;}

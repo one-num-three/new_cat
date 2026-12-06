@@ -654,9 +654,19 @@ test('workspace exposes full host/referee match controls (start, extend, judge, 
   // Unauthenticated rejected
   await f.call(wp + '/start', 'POST', {}, {}, 401);
 
-  // Ready all non-referee players and start via workspace /start
+  // Ready with stale location (>30s) -> board.readyFresh drops to 0 until fresh locate()
   await f.locate();
   for (const p of f.members) await f.call(rp + '/ready', 'POST', { ready: true }, p);
+  f.step(35000);
+  const staleReady = await f.op('workspace/rooms/' + f.room.roomId);
+  assert.equal(staleReady.board.readyFresh, 0);
+  assert.equal(staleReady.board.hostMustReady, false);
+
+  // Ready all non-referee players with fresh location and start via workspace /start
+  await f.locate();
+  for (const p of f.members) await f.call(rp + '/ready', 'POST', { ready: true }, p);
+  const postLocate = await f.op('workspace/rooms/' + f.room.roomId);
+  assert.equal(postLocate.board.readyFresh, f.members.length);
   const guard=async()=>{const s=await f.op('workspace/rooms/'+f.room.roomId);return {matchId:s.matchId,phase:s.board.phase,expectedSeq:s.seq,commandId:randomUUID()};};
   assert.equal((await f.call(wp+'/start','POST',{},f.desk,400)).error,'INVALID_COMMAND');
   const firstStart=await guard();

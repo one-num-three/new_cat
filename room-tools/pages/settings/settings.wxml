@@ -1,16 +1,24 @@
 <view class="screen settingsScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="详细设置" back="{{true}}" appearance="{{themeMode}}" />
+  <nav-bar wx:if="{{!dirty}}" pinned="{{true}}" title="详细设置" back="{{true}}" appearance="{{themeMode}}" />
+  <nav-bar wx:else pinned="{{true}}" custom="{{true}}" back="{{false}}" appearance="{{themeMode}}">
+    <button class="navBack" bindtap="onTapBack" aria-label="返回"><map-icon kind="chevronLeft" size="18" tone="ink" /></button>
+    <view class="navBrand withBack"><text class="navTitle">详细设置</text></view>
+  </nav-bar>
 
   <view class="settingsWrap">
     <view class="settingsCenter">
       <view class="sdvWoodCard settingsPanel">
+      <text wx:if="{{supplyLocked}}" class="sdvNotice settingsBanner settingsLockBanner" role="status">活动进行中，道具开关与对局规则已锁定，仅可查看</text>
       <text wx:if="{{loading && !loaded && !supplySetup}}" class="sdvNotice settingsBanner">正在同步房间设置…</text>
       <view wx:if="{{supplySetup}}" class="settingsCard supplySettings">
         <view class="supplySwitchRow">
           <view class="supplyEmblem"><map-icon kind="bag" size="26" tone="teal" /></view>
           <view class="supplySwitchLabel">
-            <text class="supplyTitle">使用道具</text>
-            <text class="supplyState">{{supplyChecked!==supplySetup.enabled?(supplyChecked?'正在查找步行道路…':'正在关闭…'):supplySetup.enabled?'追逐中沿路补给':'常规追逐'}}</text>
+            <view class="supplyTitleRow">
+              <text class="supplyTitle">使用道具</text>
+              <text class="sdvBadge sdvBadgeGreen supplyModeBadge">即时生效</text>
+            </view>
+            <text class="supplyState">{{supplyChecked!==supplySetup.enabled?(supplyChecked?'正在查找步行道路…':'正在关闭…'):supplySetup.enabled?'追逐中沿路补给（点开关即保存）':'常规追逐（点开关即保存）'}}</text>
           </view>
           <button class="sdvBtn sdvBtnSm sdvBtnInline supplyToggleBtn {{supplyChecked?'sdvBtnGreen':'sdvBtnPaper'}}" hover-class="sdvPressed" disabled="{{!canManageSupply || saving || loading}}" bindtap="toggleSupplyBtn" aria-role="switch" aria-checked="{{supplySetup.enabled}}" aria-label="使用道具">
             <map-icon wx:if="{{supplyChecked}}" kind="check" size="13" tone="light" />
@@ -34,7 +42,7 @@
             <map-icon kind="clock" size="18" tone="amber" />
             <text>对局时长</text>
           </view>
-          <text class="sdvBadge {{canEditRules?'sdvBadgeGreen':'sdvBadgeGray'}}">{{canEditRules?'可调整':supplyLocked?'进行中锁定':'仅查看'}}</text>
+          <text class="sdvBadge {{canEditRules?(dirty?'sdvBadgeAmber':'sdvBadgeGreen'):supplyLocked?'sdvBadgeGray':'sdvBadgeGray'}}">{{canEditRules?(dirty?'草稿未保存':'下方需点保存'):supplyLocked?'进行中锁定':'仅查看'}}</text>
         </view>
 
         <view class="stepperBlock">
@@ -136,7 +144,7 @@
             <text>{{capturedSpectate?'已开启':'已关闭'}}</text>
           </button>
         </view>
-        <view class="spectateRow" style="margin-top:20rpx">
+        <view class="spectateRow">
           <view class="stepperMeta">
             <text class="stepperTitle">允许中途补入</text>
             <text class="stepperSub">关闭后开局不再接受新成员扫码或输码加入</text>
@@ -161,8 +169,22 @@
   <view wx:if="{{canEditRules}}" class="sdvStickyBar">
     <button class="sdvBtn sdvBtnGreen" hover-class="sdvPressed" bindtap="save" disabled="{{saving || loading || !dirty}}" loading="{{saving}}">
       <map-icon kind="check" size="16" tone="light" />
-      <text>保存设置</text>
+      <text>{{dirty?'保存规则设置':'规则已与房间同步'}}</text>
     </button>
   </view>
 
+  <sdv-modal
+    visible="{{unsavedModalOpen}}"
+    mode="dialog"
+    title="规则修改尚未保存"
+    content="道具开关已即时生效；对局时长、视野或观战等规则修改尚未保存。确认放弃本次修改并返回？"
+    showCancel="{{true}}"
+    cancelText="留下保存"
+    confirmText="放弃并返回"
+    confirmTone="amber"
+    fontScale="{{fontScale}}"
+    bindconfirm="confirmDiscardBack"
+    bindcancel="closeUnsavedModal"
+    bindclose="closeUnsavedModal"
+  />
 </view>

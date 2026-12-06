@@ -2,6 +2,12 @@
   "description": "猫鼠行动小程序 - 线下实景追逐活动",
   "packOptions": {
     "ignore": [
+      {"type":"file","value":"assets/pixel-v1/FUSION-FONT-LICENSE.txt"},
+      {"type":"file","value":"assets/pixel-v1/FONT-LICENSE.txt"},
+      {"type":"file","value":"assets/pixel-v1/code-demo-art.png"},
+      {"type":"file","value":"assets/pixel-v1/rules-icon-cat.png"},
+      {"type":"file","value":"assets/pixel-v1/rules-icon-clock.png"},
+      {"type":"file","value":"assets/pixel-v1/logo.png"},
       {"type":"file","value":"assets/sdv-v1/home-bridge-chase.webp"},
       {"type":"folder","value":"room-tools/assets/poster-streets"},
       {"type":"file","value":"room-tools/utils/poster-local-map.js"},
@@ -45,22 +51,6 @@
       },
       {
         "value": ".git",
-        "type": "folder"
-      },
-      {
-        "value": "pages/history",
-        "type": "folder"
-      },
-      {
-        "value": "pages/profile",
-        "type": "folder"
-      },
-      {
-        "value": "pages/task",
-        "type": "folder"
-      },
-      {
-        "value": "pages/quiz",
         "type": "folder"
       },
       {

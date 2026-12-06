@@ -53,7 +53,7 @@
           <view class="historyActions">
             <button wx:if="{{item.trackValid}}" class="sdvBtn sdvBtnWood sdvBtnSm" hover-class="sdvPressed" bindtap="openTracks" data-id="{{item.matchId}}" data-owner="{{item.owner}}">
               <map-icon kind="route" size="14" tone="ink" />
-              <text>{{item.owner?'全员轨迹':'个人轨迹'}}</text>
+              <text>{{(item.owner||item.myRole==='referee'||item.isReferee)?'全员轨迹':'个人轨迹'}}</text>
             </button>
             <button wx:if="{{item.canPoster}}" class="sdvBtn sdvBtnAmber sdvBtnSm" hover-class="sdvPressed" bindtap="openPoster" data-id="{{item.matchId}}">
               <map-icon kind="image" size="14" tone="light" />

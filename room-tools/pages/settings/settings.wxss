@@ -198,7 +198,12 @@
 .settingsPanel .guideNum{flex:none;display:flex;align-items:center;justify-content:center;width:17px;height:17px;background:#9d6a36;color:#fff4d9;font-size:10px;font-weight:700}
 .settingsPanel .settingsNote{margin-top:1px}
 .settingsPanel .stepperBlock{padding:8px 9px;background:#f7deb0;border:1px solid #e4c38b;box-shadow:none;gap:7px}
-.settingsPanel .stepperBlock+.stepperBlock{margin-top:-8px;border-top:1px solid #dcbc87}
+.settingsPanel .stepperBlock+.stepperBlock{margin-top:0}
+.spectateRow+.spectateRow{margin-top:8px;padding-top:10px;border-top:1px solid #dcbc87}
+.sdvNight .spectateRow+.spectateRow{border-top-color:#795538}
+.supplyTitleRow{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.supplyModeBadge{padding:1px 6px;font-size:calc(10px * var(--font-scale,1))}
+.settingsLockBanner{border-image-source:var(--sdv-u4);margin:6px 4px 2px}
 .settingsPanel .stepperTitle{font-size:calc(15px * var(--font-scale,1));line-height:1.25}
 .settingsPanel .stepperSub{font-size:calc(11px * var(--font-scale,1));line-height:1.35}
 .settingsPanel .stepperCtrl{gap:4px}

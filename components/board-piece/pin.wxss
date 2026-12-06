@@ -4,14 +4,14 @@
 .pawn-self .pieceImage{animation:none}
 .pawn-weak .pieceImage,.pawn-out .pieceImage,.pawn-flag .pieceImage{animation:none}
 .pawn-far .pieceImage{opacity:.70}
-.pieceCount{position:absolute;box-sizing:border-box;top:0;right:-3px;padding:0 3px;border:1px solid #3a2415;color:#fff0ce;background:#573722;text-align:center;white-space:nowrap;font-family:sans-serif;font-size:10px;font-weight:600;line-height:13px;border-radius:6px}
+.pieceCount{position:absolute;box-sizing:border-box;top:0;right:-3px;padding:0 4px;border:1.5px solid #3a2415;color:#fff0ce;background:#573722;text-align:center;white-space:nowrap;font-family:CatMouseFusionUI,ParkReplicaUI,"PingFang SC",sans-serif;font-size:10px;font-weight:400;line-height:13px;border-radius:0}
 .pawn-self .pieceCount{left:30px;right:auto;top:6px}
 .pieceFlash{position:absolute;pointer-events:none;border:2px solid #ffe7ab;border-radius:50%;box-sizing:border-box;inset:6%;opacity:0;animation:pieceReveal .7s ease-out 1;box-shadow:0 0 0 1px #8a3832}
 @keyframes pieceSettle{0%{transform:translateY(-1px)}65%,100%{transform:translateY(0)}}
 @keyframes pieceReveal{0%{transform:scale(.72);opacity:1}100%{transform:scale(1.35);opacity:0}}
 @media (prefers-reduced-motion:reduce){.pieceImage,.pieceFlash{animation:none}}
 .pieceImage.itemQuiet{opacity:.53}
-.itemSeconds{position:absolute;top:27px;left:28px;z-index:2;color:#fff3d0;background:#50352a;border:1px solid #fff3d0;border-radius:4px;padding:0 3px;font:600 10px/14px sans-serif;white-space:nowrap}
+.itemSeconds{position:absolute;top:27px;left:28px;z-index:2;color:#fff3d0;background:#50352a;border:1.5px solid #fff3d0;border-radius:0;padding:0 4px;font-family:CatMouseFusionUI,ParkReplicaUI,"PingFang SC",sans-serif;font-size:10px;font-weight:400;line-height:14px;white-space:nowrap}
 .itemTrackAnchor,.itemTrackScale{position:absolute;width:0;height:0;transform-origin:0 0;pointer-events:none}
 .itemTrackAnchor{z-index:12}
 .itemTrackStamp{position:absolute;left:-7px;top:-7px;width:14px;height:14px;image-rendering:pixelated}

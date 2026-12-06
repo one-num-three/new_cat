@@ -6,15 +6,28 @@ const tapHaptic=(type='light')=>{try{if(typeof wx!=='undefined'&&'vibrateShort' 
 const FUN_NAMES=['小橘','田鼠','松果','青苔','风铃','溪石','橡果','星露','草帽','露珠','树莓','薄荷','山雀','麦穗','云朵','向日葵'];
 Page({
   onResize(e) { this.setData(presentation.resize(e)); },
-  data: { navHeight:64, statusHeight:20, viewportWidth:390, viewportHeight:844, safeBottom:0, fontScale:1, nickname:'', editingName:false, code:'', inviteHint:'', clipCode:'', loading:false, error:'', resumeKind:'', devAvailable:false, devPreview:false, guideOpen:false, themeMode:'day', nightMode:false, consentAccepted:false, consentOpen:false, needWxPrivacy:false, privacyContractName:'《猫鼠行动小程序隐私保护指引》' },
+  data: { navHeight:64, statusHeight:20, viewportWidth:390, viewportHeight:844, safeBottom:0, fontScale:1, nickname:'', editingName:false, code:'', inviteHint:'', loading:false, error:'', resumeKind:'', devAvailable:false, devPreview:false, guideOpen:false, locPermModalOpen:false, themeMode:'day', nightMode:false, consentAccepted:false, consentOpen:false, needWxPrivacy:false, privacyContractName:'《猫鼠行动小程序隐私保护指引》' },
   onLoad(options={}) { this.active=true;this.unloaded=false;const launchCode=invitation.launch(options);this.devPreview=preview.accepts(options.devPreview);this.setData({...presentation.metrics(),code:launchCode,inviteHint:launchCode?'已填邀请码，点下方加入':'',devPreview:this.devPreview,devAvailable:preview.enabled()}); },
-  onHide(){this.active=false;this.checkInEpoch=(this.checkInEpoch||0)+1;if(this.data.loading)this.setData({loading:false});},
+  onHide(){this.active=false;this.checkInEpoch=(this.checkInEpoch||0)+1;if(this._locPermResolve){try{this._locPermResolve(null);}catch{}this._locPermResolve=null;}if(this.data.loading||this.data.locPermModalOpen)this.setData({loading:false,locPermModalOpen:false});},
   async onShow() {
     this.active=true;
     this.checkInEpoch=(this.checkInEpoch||0)+1;
     this._navigating=false;
     if(this.data.loading)this.setData({loading:false});
-    if(this.devPreview){this.setData({nickname:'',editingName:false,code:'',clipCode:'',resumeKind:''});return;}
+    if(this.devPreview){this.setData({nickname:'',editingName:false,code:'',resumeKind:''});return;}
+    const resumeAction=this._pendingResumeAfterPerm;
+    this._pendingResumeAfterPerm=null;
+    if(resumeAction&&typeof wx!=='undefined'&&typeof wx.getSetting==='function'){
+      wx.getSetting({success:r=>{
+        if(this.unloaded||!this.active)return;
+        if(r?.authSetting?.['scope.userLocation']){
+          if(resumeAction==='create')this.create();
+          else if(resumeAction==='join')this.join();
+        }else{
+          this.setData({error:'尚未开启位置权限，开启后可继续创建或加入'});
+        }
+      }});
+    }
     try{if(typeof wx!=='undefined'&&'getStorageSync' in wx){const raw=wx.getStorageSync('sdvTheme'),mode=raw==='night'||raw==='dusk'?raw:'day',n=mode!=='day',agreed=wx.getStorageSync('sdvSafetyPrivacyV1')==='1';if(mode!==this.data.themeMode||n!==!!this.data.nightMode||agreed!==!!this.data.consentAccepted)this.setData({themeMode:mode,nightMode:n,consentAccepted:agreed});}}catch{}
     if(typeof wx!=='undefined'&&'getPrivacySetting' in wx){try{wx.getPrivacySetting({success:r=>{if(!this.unloaded&&r)this.setData({needWxPrivacy:!!r.needAuthorization,privacyContractName:r.privacyContractName||'《猫鼠行动小程序隐私保护指引》'});},fail:()=>{}});}catch{}}
     this.setData({ nickname: wx.getStorageSync('nickname') || '', editingName:false });
@@ -64,13 +77,13 @@ Page({
   readClipboardCode(){
     if(!this.ensureConsent('paste'))return;
     tapHaptic();
-    if(this.devPreview){this.setData({code:'A1B2C3D4E5',clipCode:'',inviteHint:'已填入演示房间码',error:''});return;}
+    if(this.devPreview){this.setData({code:'A1B2C3D4E5',inviteHint:'已填入演示房间码',error:''});return;}
     if(typeof wx==='undefined'||!('getClipboardData' in wx)){this.setData({error:'当前环境不支持读取剪贴板'});return;}
     wx.getClipboardData({
       success:r=>{
         if(this.unloaded)return;
         const m=String(r?.data||'').trim().toUpperCase().match(/\b([0-9A-F]{10})\b/);
-        if(m)this.setData({code:m[1],clipCode:'',inviteHint:'已填入剪贴板房间码',error:''});
+        if(m)this.setData({code:m[1],inviteHint:'已填入剪贴板房间码',error:''});
         else this.setData({error:'剪贴板中未检测到 10 位房间码'});
       },
       fail:()=>{if(!this.unloaded)this.setData({error:'无法读取剪贴板，请直接输入或扫码'});}
@@ -78,7 +91,6 @@ Page({
   },
   toggleNightMode(){tapHaptic();const cur=this.data.themeMode||(this.data.nightMode?'night':'day');const next=cur==='day'?'dusk':cur==='dusk'?'night':'day';this.setData({themeMode:next,nightMode:next!=='day'});try{if(typeof wx!=='undefined'&&'setStorageSync' in wx)wx.setStorageSync('sdvTheme',next);}catch{}},
   randomNickname(){tapHaptic();const cur=(this.data.nickname||'').trim();const pool=FUN_NAMES.filter(n=>n!==cur);const next=pool[Math.floor(Math.random()*pool.length)]||FUN_NAMES[0];this.setData({nickname:next,error:''});if(!this.devPreview){try{if(typeof wx!=='undefined'&&'setStorageSync' in wx)wx.setStorageSync('nickname',next);}catch{}}},
-  pasteClipCode(){if(!this.data.clipCode)return;tapHaptic();this.setData({code:this.data.clipCode,clipCode:'',inviteHint:'已填入剪贴板房间码',error:''});},
   joinOrScan(){if(this.data.code.trim()||this.devPreview)this.join();else this.scanInvite();},
   async officialCheckIn(){
     if(this.devPreview||this.data.loading)return;
@@ -98,7 +110,7 @@ Page({
     }catch(e){if(!this.unloaded&&this.checkInEpoch===epoch)this.setData({error:e.message});}
     finally{if(!this.unloaded&&this.checkInEpoch===epoch)this.setData({loading:false});}
   },
-  scanInvite(){if(this.data.loading||this.scanning)return;if(!this.ensureConsent('scan'))return;tapHaptic();if(this.devPreview){this.setData({error:'演示模式不使用相机，请在真实首页扫码'});return;}this.scanning=true;wx.scanCode({scanType:['qrCode'],success:r=>{if(this.unloaded)return;try{this.setData({code:invitation.readInvite(r),clipCode:'',inviteHint:'已填邀请码，点下方加入',error:''});}catch(e){this.setData({error:e.message});}},fail:e=>{if(!this.unloaded&&!/cancel/.test(e.errMsg||''))this.setData({error:'扫码未完成，请检查相机权限'});},complete:()=>{this.scanning=false;}});},
+  scanInvite(){if(this.data.loading||this.scanning)return;if(!this.ensureConsent('scan'))return;tapHaptic();if(this.devPreview){this.setData({error:'演示模式不使用相机，请在真实首页扫码'});return;}this.scanning=true;wx.scanCode({scanType:['qrCode'],success:r=>{if(this.unloaded)return;try{this.setData({code:invitation.readInvite(r),inviteHint:'已填邀请码，点下方加入',error:''});}catch(e){this.setData({error:e.message});}},fail:e=>{if(!this.unloaded&&!/cancel/.test(e.errMsg||''))this.setData({error:'扫码未完成，请检查相机权限'});},complete:()=>{this.scanning=false;}});},
   startEditName(){tapHaptic();this.setData({editingName:true});},
   finishEditName(){
     const clean=(this.data.nickname||'').trim();
@@ -109,9 +121,12 @@ Page({
   },
   clearCode(){tapHaptic();this.setData({code:'',inviteHint:'',error:''});},
   nameInput(e) { this.setData({ nickname:e.detail.value, editingName:true }); },
-  codeInput(e) { const code=e.detail.value.toUpperCase();this.setData({ code, clipCode:code?'':this.data.clipCode }); },
+  codeInput(e) { const code=e.detail.value.toUpperCase();this.setData({ code }); },
+  confirmLocPermModal(){const resolve=this._locPermResolve;this._locPermResolve=null;this.setData({locPermModalOpen:false});if(resolve)resolve('settings');},
+  skipLocPermModal(){const resolve=this._locPermResolve;this._locPermResolve=null;this.setData({locPermModalOpen:false});if(resolve)resolve('skip');},
+  closeLocPermModal(){const resolve=this._locPermResolve;this._locPermResolve=null;this.setData({locPermModalOpen:false});if(resolve)resolve('cancel');},
   // Ask only after the user's room action and privacy consent. No GPS read or background scope here.
-  async locationPermission(epoch) {
+  async locationPermission(epoch, resumeAction='') {
     if(typeof wx.authorize!=='function')return '';
     const ok=await new Promise(resolve=>wx.authorize({
       scope:'scope.userLocation',success:()=>resolve(true),fail:()=>resolve(false)
@@ -119,15 +134,31 @@ Page({
     if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return null;
     if(ok)return '';
     wx.hideKeyboard?.();
-    const settings=await new Promise(resolve=>wx.showModal({
-      title:'尚未开启定位',content:'地图找人和完成准备需要定位。可以先进入，稍后在页面顶部开启。无需开启后台定位。',
-      confirmText:'去设置',cancelText:'先进入',
-      success:r=>resolve(r.confirm),fail:()=>resolve(false)
+    const choice=(typeof this.selectComponent!=='function'&&typeof wx.showModal==='function')
+      ? await new Promise(resolve=>wx.showModal({
+          title:'尚未开启定位',
+          content:'允许位置权限后即可选点与参与；锁屏/切后台时建议开启后台定位或保持亮屏。也可以先进入，稍后在页面顶部开启。',
+          confirmText:'去设置',cancelText:'先进入',
+          success:r=>resolve(r.confirm?'settings':'skip'),
+          fail:()=>resolve('skip')
+        }))
+      : await new Promise(resolve=>{this._locPermResolve=resolve;this.setData({locPermModalOpen:true});});
+    if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return null;
+    if(choice==='skip')return '&locDenied=1';
+    if(choice!=='settings')return null;
+    if(typeof wx.openSetting!=='function'){
+      this.setData({error:'请在微信的小程序设置中允许使用位置信息。'});
+      return null;
+    }
+    this._pendingResumeAfterPerm=resumeAction||null;
+    const granted=await new Promise(resolve=>wx.openSetting({
+      success:r=>resolve(!!r?.authSetting?.['scope.userLocation']),
+      fail:()=>{if(this.active)this.setData({error:'请在微信的小程序设置中允许使用位置信息。'});resolve(null);}
     }));
     if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return null;
-    if(!settings)return '&locDenied=1';
-    this.setData({error:'从设置返回后，请再点一次创建或加入。'});
-    wx.openSetting({fail:()=>{if(this.active)this.setData({error:'请在微信的小程序设置中允许使用位置信息。'});}});
+    this._pendingResumeAfterPerm=null;
+    if(granted===true)return '';
+    if(granted===false)this.setData({error:'尚未开启位置权限，开启后可继续创建或加入'});
     return null;
   },
   async prepare() { if(this.devPreview)return this.data.nickname.trim() || '演示成员';let nickname=this.data.nickname.trim(); if (!nickname){nickname=FUN_NAMES[Math.floor(Math.random()*FUN_NAMES.length)]||FUN_NAMES[0];this.setData({nickname,editingName:false});} wx.setStorageSync('nickname',nickname); await api.session(); return nickname; },
@@ -138,7 +169,7 @@ Page({
     const epoch=this.checkInEpoch;
     this.setData({loading:true,error:''});
     try {
-      const permission=await this.locationPermission(epoch);
+      const permission=await this.locationPermission(epoch,'create');
       if(permission===null||this.unloaded||!this.active||this.checkInEpoch!==epoch)return;
       this._navigating=true;
       let nickname=this.data.nickname.trim();
@@ -161,7 +192,7 @@ Page({
     try {
       const code=this.data.code.trim();
       if (!/^[0-9A-F]{10}$/.test(code)) throw Error('请输入10位房间码');
-      const permission=await this.locationPermission(epoch);
+      const permission=await this.locationPermission(epoch,'join');
       if(permission===null||this.unloaded||!this.active||this.checkInEpoch!==epoch)return;
       const nickname=await this.prepare();
       if(this.unloaded||!this.active||this.checkInEpoch!==epoch)return;

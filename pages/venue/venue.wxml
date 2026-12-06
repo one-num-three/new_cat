@@ -20,6 +20,7 @@
         </view>
         <text wx:if="{{coordinateText}}" class="gpsCoordinates">{{coordinateText}}</text>
         <text wx:if="{{locationError}}" class="gpsMessage">{{locationError}}</text>
+        <button wx:if="{{locDenied}}" class="sdvBtn sdvBtnBlue sdvBtnSm venuePermBtn" hover-class="sdvPressed" bindtap="openPermSettings">开启定位设置</button>
       </view>
     </view>
   </view>
@@ -32,7 +33,7 @@
     <view class="guideTools">
       <button wx:if="{{locationOn}}" class="guideIcon guideStop" bindtap="stopGps" aria-label="停止本人定位">
         <map-icon kind="close" size="16" tone="danger" />
-        <text class="guideLabel">停定</text>
+        <text class="guideLabel">停止定位</text>
       </button>
       <button wx:if="{{modelMode}}" class="guideIcon" bindtap="modelReset" aria-label="查看整个3D校园">
         <map-icon kind="map" size="18" tone="ink" />

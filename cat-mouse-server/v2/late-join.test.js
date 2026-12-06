@@ -57,7 +57,7 @@ test('live reinforcements update the capture target, preserve identity and clock
  assert.equal((await call('POST',url+'/join',{nickname:'not-a-revival'},leaver.token)).data.status,'left');
  assert.equal((await call('GET',url,undefined,host.token)).data.match.phase,'CHASING');
  const returningRole=(await call('GET',url,undefined,people[8].token)).data.match.myRole;await ctx.close();ctx=null;await boot();
- const restored=(await call('GET',url,undefined,people[8].token)).data;assert.equal(restored.match.myRole,returningRole);assert.equal(restored.match.myStatus,'active');assert.equal(restored.match.phase,'PAUSED');assert.equal(restored.match.target,5);assert.equal(restored.match.targetMouseCount,8);assert.deepEqual(restored.visiblePositions,[]);
+ const restored=(await call('GET',url,undefined,people[8].token)).data;assert.equal(restored.match.myRole,returningRole);assert.equal(restored.match.myStatus,'active');assert.equal(restored.match.phase,'PAUSED');assert.equal(restored.match.target,5);assert.equal(restored.match.targetMouseCount,originalRoles[leaver.id]==='mouse'?7:8);assert.deepEqual(restored.visiblePositions,[]);
  for(const a of people.slice(0,11).filter(a=>a.id!==oldMouse.id&&a.id!==leaver.id))await locate(a);
  assert.equal((await call('POST',url+'/resume',{},host.token)).status,200);
  now=(await call('GET',url,undefined,host.token)).data.match.endsAt;

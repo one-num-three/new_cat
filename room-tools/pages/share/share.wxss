@@ -144,5 +144,6 @@
   pointer-events:none;
 }
 
+.mapLayerPrivacyCard{padding:5px 10px;display:flex;align-items:center;justify-content:center;gap:6px}
 .mapLayerPrivacy{display:block;text-align:center;font-size:calc(11px * var(--font-scale,1));line-height:1.45;color:#5e4c3c}
 .sdvNight .mapLayerPrivacy{color:#e7dfcb}

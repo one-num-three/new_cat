@@ -57,7 +57,7 @@
         </button>
         <button class="sdvBtn sdvBtnGreen sdvBtnSm" hover-class="sdvPressed" bindtap="openExportSheet" disabled="{{!loaded || !pointCount || exporting}}">
           <map-icon kind="download" size="15" tone="light" />
-          <text>导出文件</text><map-icon kind="chevronDown" size="14" tone="ink" />
+          <text>导出文件</text><map-icon kind="chevronDown" size="14" tone="light" />
         </button>
       </view>
       <button wx:if="{{fileName}}" class="sdvBtn sdvBtnWood" hover-class="sdvPressed" bindtap="sendFile" disabled="{{exporting}}">

@@ -16,11 +16,29 @@
 .venueFrame{position:relative;flex:1;min-height:0;margin:0 12px;border:3px solid #3b1c0a;border-radius:0;background:#a8d481;box-shadow:0 3px 0 #79a857;overflow:hidden;}
 .venueFrame venue-art,.venueFrame campus-model,.guideNativeMap{display:block;width:100%;height:100%;min-height:0;}
 .guideTools{position:absolute;right:10px;bottom:14px;display:flex;flex-direction:column;gap:7px;z-index:5;}
-.guideIcon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;width:46px!important;min-width:46px;min-height:46px;height:46px;margin:0!important;padding:0!important;border:6px solid transparent;border-radius:0;background:transparent;box-shadow:none;border-image-source:var(--sdv-u3);border-image-slice:16 fill;border-image-width:6px;border-image-repeat:round;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(27,16,8,.36));color:#3b1d0b;}
+.guideIcon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;width:48px!important;min-width:48px;min-height:48px;height:48px;margin:0!important;padding:0!important;border:6px solid transparent;border-radius:0;background:transparent;box-shadow:none;border-image-source:var(--sdv-u3);border-image-slice:16 fill;border-image-width:6px;border-image-repeat:round;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(27,16,8,.36));color:#3b1d0b;}
 .guideIcon.active{border-image-source:var(--sdv-u1);color:#24451c;}
 .guideIcon.guideStop{border-image-source:var(--sdv-u5);color:#731d0f;}
 .guideIcon::after{border:0}
 .guideIcon[disabled]{opacity:.45}
-.guideLabel{display:block;font-size:10px;line-height:1.1;color:inherit;white-space:nowrap;}
+.guideLabel{display:block;font-size:9px;line-height:1.1;color:inherit;white-space:nowrap;}
+.venuePermBtn{margin-top:4px;align-self:flex-start;min-height:34px;}
+.sdvNight .venuePickerValue{background:#523a24;border-color:#b87a3d;box-shadow:inset 0 2px 0 #704f31;color:#faecd0;}
+.sdvNight .venuePickerArrow{color:#ffd269;}
+.sdvNight .venueReference{color:#9be889;}
+.sdvNight .gpsMain{color:#faecd0;}
+.sdvNight .gpsCoordinates{color:#d8c29e;}
+.sdvNight .gpsMessage{color:#ffd269;}
+.sdvNight .venueFrame{border-color:#1b1008;background:#24344e;box-shadow:0 3px 0 rgba(10,16,32,.48);}
+.sdvNight .guideIcon{border-image-source:var(--sdv-u7);color:#faecd0;filter:drop-shadow(0 3px 0 rgba(10,16,32,.48));}
+.sdvNight .guideIcon.active{border-image-source:var(--sdv-u10);color:#dff5d4;}
+.sdvNight .guideIcon.guideStop{border-image-source:var(--sdv-u11);color:#ffd8cf;}
+.sdvNight.sdvDeepNight .venuePickerValue{background:#1d1814;border-color:#544230;box-shadow:none;color:#cfc3af;}
+.sdvNight.sdvDeepNight .gpsMain{color:#cfc3af;}
+.sdvNight.sdvDeepNight .gpsCoordinates{color:#8f8474;}
+.sdvNight.sdvDeepNight .gpsMessage{color:#e6bc70;}
+.sdvNight.sdvDeepNight .guideIcon{border-image-source:var(--sdv-u14);color:#c2b59f;}
+.sdvNight.sdvDeepNight .guideIcon.active{border-image-source:var(--sdv-u21);color:#94bf8c;}
+.sdvNight.sdvDeepNight .guideIcon.guideStop{border-image-source:var(--sdv-u22);color:#d6a39a;}
 .narrowCanvas .venueHeaderWrap{padding-left:8px;padding-right:8px}
 .narrowCanvas .venueFrame{margin-left:8px;margin-right:8px}

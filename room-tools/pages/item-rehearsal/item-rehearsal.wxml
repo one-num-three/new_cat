@@ -1,15 +1,67 @@
-<view class="book {{themeMode==='night'?'night sdvNight sdvDeepNight':themeMode==='dusk'?'dusk sdvNight sdvDusk':''}}" style="--font-scale:{{fontScale}};--nav-height:{{navHeight}}px;--safe-bottom:{{safeBottom}}px;--vw:{{viewportWidth}}px">
+<view class="screen book {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}}" style="--font-scale:{{fontScale}};--nav-height:{{navHeight}}px;--safe-bottom:{{safeBottom}}px;--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px">
   <nav-bar pinned="{{true}}" title="道具图鉴" back="{{true}}" appearance="{{themeMode}}" />
   <view class="bookContent">
-  <view class="choices" aria-label="选择道具"><button wx:for="{{choices}}" wx:key="kind" class="choice {{item.kind===kind?'selected':''}}" data-kind="{{item.kind}}" bindtap="choose" aria-label="{{item.name}}" aria-pressed="{{item.kind===kind}}"><image src="{{item.icon}}" mode="aspectFit"/><text>{{item.name}}</text></button></view>
-  <view class="title"><text>{{name}}</text><text class="team">{{team}}队 · {{locked?'未开放':'对局道具'}}</text></view>
-  <view class="stage"><canvas type="2d" id="sampleField" class="field" aria-label="在九龙湖校园演示道具效果"/><view wx:if="{{loading||error}}" class="message">{{error||'加载地图…'}}<button wx:if="{{error}}" bindtap="loadCanvas">重试</button></view></view>
-  <view class="mapCredit">九龙湖 · 演示位置　© OpenStreetMap contributors</view>
-  <view class="detailCard">
-    <view class="detailHead"><text>效果演示</text><text class="measure">{{range?range+' 米 · ':''}}{{seconds}} 秒</text></view>
-    <view class="toolRow"><text class="levelLabel">等级</text><view class="levels"><button wx:for="{{levels}}" wx:key="*this" class="{{level===item?'active':''}}" data-level="{{item}}" bindtap="setLevel" aria-label="{{item}}级" aria-pressed="{{level===item}}">{{item}}级</button></view></view>
-    <text class="hint">{{hint}}</text>
-    <view class="toolRow actions"><button class="primary" bindtap="restart">重新演示</button><button wx:if="{{kind==='cloak'}}" bindtap="changeView">{{opponent?'切到本人视角':'切到猫方视角'}}</button><text class="timer">{{kind==='cloak'&&opponent?'猫方视角':status}}</text></view>
-  </view>
+    <view class="sdvPaperCard choicesCard">
+      <view class="choices" aria-label="选择道具">
+        <button wx:for="{{choices}}" wx:key="kind" class="choice {{item.kind===kind?'selected':''}}" hover-class="sdvPressed" data-kind="{{item.kind}}" bindtap="choose" aria-label="{{item.name}}" aria-pressed="{{item.kind===kind}}">
+          <image src="{{item.icon}}" mode="aspectFit" />
+          <text>{{item.name}}</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="sdvWoodCard stageCard">
+      <view class="titleRow">
+        <view class="sdvIconTitle titleCopy">
+          <map-icon kind="bag" size="16" tone="amber" />
+          <text class="itemName">{{name}}</text>
+        </view>
+        <text class="sdvBadge {{locked?'sdvBadgeGray':team==='猫'?'sdvBadgeAmber':'sdvBadgeGreen'}}">{{team}}队 · {{locked?'未开放':'对局道具'}}</text>
+      </view>
+      <view class="stage">
+        <canvas type="2d" id="sampleField" class="field" aria-label="在九龙湖校园演示道具效果" />
+        <view wx:if="{{loading||error}}" class="message">
+          <text>{{error||'加载地图…'}}</text>
+          <button wx:if="{{error}}" class="sdvBtn sdvBtnWood sdvBtnSm sdvBtnInline" hover-class="sdvPressed" bindtap="loadCanvas">重试</button>
+        </view>
+      </view>
+      <text class="mapCredit">九龙湖 · 演示位置 · © OpenStreetMap contributors</text>
+    </view>
+
+    <view class="sdvPaperCard detailCard">
+      <view class="detailHead">
+        <view class="sdvIconTitle">
+          <map-icon kind="eye" size="15" tone="leaf" />
+          <text>效果演示</text>
+        </view>
+        <text class="sdvBadge sdvBadgeBlue">{{range?range+' 米 · ':''}}{{seconds}} 秒</text>
+      </view>
+      <view class="toolRow levelRow">
+        <text class="levelLabel">等级</text>
+        <view class="levels">
+          <button wx:for="{{levels}}" wx:key="*this" class="sdvBtn sdvBtnSm sdvBtnInline levelBtn {{level===item?'sdvBtnAmber':'sdvBtnPaper'}}" hover-class="sdvPressed" data-level="{{item}}" bindtap="setLevel" aria-label="{{item}}级" aria-pressed="{{level===item}}">{{item}}级</button>
+        </view>
+        <text class="sdvBadge {{kind==='cloak'&&opponent?'sdvBadgeAmber':'sdvBadgeGreen'}} timerBadge">{{kind==='cloak'&&opponent?'猫方视角':status}}</text>
+      </view>
+      <view class="sdvGuideTip hintBox">
+        <view class="sdvGuideDot"></view>
+        <text class="hintText">{{hint}}</text>
+      </view>
+      <view class="actionsRow">
+        <button class="sdvBtn sdvBtnGreen sdvBtnSm actionBtn" hover-class="sdvPressed" bindtap="restart">
+          <map-icon kind="undo" size="14" tone="light" />
+          <text>重新演示</text>
+        </button>
+        <button wx:if="{{kind==='cloak'}}" class="sdvBtn sdvBtnWood sdvBtnSm actionBtn" hover-class="sdvPressed" bindtap="changeView">
+          <map-icon kind="eye" size="14" tone="ink" />
+          <text>{{opponent?'切到本人视角':'切到猫方视角'}}</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="meadowFooterStage meadowBleed14">
+      <image class="fenceMascot" src="/assets/sdv-v1/hud-mouse.svg" mode="aspectFit" aria-hidden="true" />
+      <image class="sdvMeadowFooter" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
+    </view>
   </view>
 </view>

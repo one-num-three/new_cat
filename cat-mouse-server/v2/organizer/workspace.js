@@ -29,7 +29,8 @@ async function roomSnapshot(store,service,room){
     const valid=fix&&(fix.venueRevision||0)===revision&&(!m||(!ended(m)&&fix.receivedAt>=m.startedAt-5000)||(ended(m)&&!part));
     const outside=service.outside.get(key);
     const shown=valid?fix:null;
-    return {id:p.id,name:p.nickname,simulated:p.simulated===true,team:!m||ended(m)?(s.lobbyRoles?.[p.id]||part?.role||null):(part?.role||null),status:part?.status||'lobby',ready:p.ready,
+    const lobbyFresh=!!(p.ready&&service.lobbyFresh(p.id,room.id,revision));
+    return {id:p.id,name:p.nickname,simulated:p.simulated===true,team:!m||ended(m)?(s.lobbyRoles?.[p.id]||part?.role||null):(part?.role||null),status:part?.status||'lobby',ready:p.ready,lobbyFresh,
       online:now-(service.lastSeen.get(p.id)||0)<=15000,outside:!!outside&&(outside.venueRevision||0)===revision,
       score:m?.playerScores?.[p.id]||0,sos:!ended(m)&&m?.helpRequests?.[p.id]||null,position:position(shown)};
   });
@@ -46,7 +47,10 @@ async function roomSnapshot(store,service,room){
     p.quality={level,accuracy,at,accepted:at===null?null:!useLow};
   }
   const supplyZone=supply.fieldZone(m,now);
-  return {id:room.id,code:room.code,version:s.version,name:s.activityName||null,venueName:venueName(s.venue.mapId),mapScope:'field',matchId:m?.id||null,resumePhase:m?.resumePhase||null,seq:m?.eventSeq||0,at:now,board:board(s,now),
+  const readyFresh=entries.filter(p=>p.lobbyFresh).length;
+  const hostEntry=entries.find(p=>p.id===room.owner_id);
+  const hostMustReady=!service.isReferee(s,room.owner_id)&&!hostEntry?.lobbyFresh;
+  return {id:room.id,code:room.code,version:s.version,name:s.activityName||null,venueName:venueName(s.venue.mapId),mapScope:'field',matchId:m?.id||null,resumePhase:m?.resumePhase||null,seq:m?.eventSeq||0,at:now,board:{...board(s,now),readyFresh,hostMustReady},
     supplyZone,
     venue:{id:s.venue.mapId,center:{lat:s.venue.lat,lng:s.venue.lng},boundary:outline(s.venue),revision,calibration:s.mapCalibration||null},members:entries};
 }

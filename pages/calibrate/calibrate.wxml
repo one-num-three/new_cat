@@ -32,6 +32,10 @@
         <map-icon kind="locate" size="16" tone="leaf" />
         <text>2. 真实坐标</text>
       </view>
+      <view class="calPickBar">
+        <text class="calStatusText">{{pending?'已选图点：'+pendingLabel:'请先在「1. 选图点」轻点图片地标'}}</text>
+        <button wx:if="{{!pending}}" class="sdvBtn sdvBtnPaper sdvBtnSm sdvBtnInline" hover-class="sdvPressed" data-step="pick" bindtap="chooseStep">去选图点</button>
+      </view>
       <view class="sdvPillGroup calKinds">
         <button class="sdvPill {{kind==='control'?'sdvPillActive':''}}" hover-class="sdvPressed" disabled="{{busy}}" data-kind="control" bindtap="chooseKind">控制点</button>
         <button class="sdvPill {{kind==='check'?'sdvPillActive':''}}" hover-class="sdvPressed" disabled="{{busy}}" data-kind="check" bindtap="chooseKind">核验点</button>
@@ -60,17 +64,21 @@
       <view class="sdvPlank calSummaryBar">
         <text class="calSummaryText">{{summary}}</text>
       </view>
-      <view wx:if="{{points.length}}" class="calPointList">
-        <view wx:for="{{points}}" wx:key="index" class="calRow">
+      <view wx:if="{{displayPoints.length}}" class="calPointList">
+        <view wx:for="{{displayPoints}}" wx:key="index" class="calRow">
           <text class="sdvBadge {{item.kind==='control'?'sdvBadgeGreen':'sdvBadgeBlue'}}">{{item.kind==='control'?'控制':'核验'}}</text>
-          <text class="calCoord">{{index+1}} · {{item.lat}}, {{item.lng}}</text>
-          <button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper calRemoveBtn" hover-class="sdvPressed" data-index="{{index}}" bindtap="remove" disabled="{{busy}}" aria-label="移除">
+          <text class="calCoord">{{item.index+1}} · {{item.latText}}, {{item.lngText}}</text>
+          <button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper calRemoveBtn" hover-class="sdvPressed" data-index="{{item.index}}" bindtap="remove" disabled="{{busy}}" aria-label="移除">
             <map-icon kind="trash" size="15" tone="danger" />
           </button>
         </view>
       </view>
       <text class="calHintNote">≥3控制点 · ≥2核验点 · 误差≤10m</text>
       <text wx:if="{{validationError}}" class="sdvNotice calMsg" role="status">{{validationError}}</text>
+    </view>
+    <view wx:if="{{notice}}" class="sdvGuideTip calMsg" role="status">
+      <view class="sdvGuideDot"></view>
+      <text>{{notice}}</text>
     </view>
     <text wx:if="{{error}}" class="sdvError calMsg" role="alert">{{error}}</text>
   </view>

@@ -35,12 +35,15 @@ onMounted(()=>void history());
  <main class="directory">
   <section class="directory-paper sdv-card">
    <header><div><small>猫鼠行动 · 中控台</small><h1>{{selected?'场次复盘':'选择房间'}}</h1></div>
-    <button v-if="selected" @click="back">返回房间列表</button>
-    <button v-else @click="emit('logout')">退出登录</button>
+    <div class="dir-head-actions">
+     <button v-if="!selected" :disabled="busy" @click="refresh">刷新列表</button>
+     <button v-if="selected" @click="back">返回房间列表</button>
+     <button v-else @click="emit('logout')">退出登录</button>
+    </div>
    </header>
    <p v-if="feedback" role="status">{{feedback}}</p>
    <template v-if="!selected">
-    <div class="section-title"><h2>当前房间 · {{rooms.length}}</h2><button :disabled="busy" @click="refresh">刷新列表</button></div>
+    <div class="section-title"><h2>当前房间 · {{rooms.length}}</h2></div>
     <input v-if="rooms.length" v-model="query" aria-label="搜索当前房间" placeholder="搜索活动名、场地或房间码">
     <button v-for="r in listed" :key="r.id" class="directory-row active-room" @click="emit('choose',r.id)">
      <span><b>{{r.name||r.venueName}}</b><small>{{r.code}} · {{r.joined}} 人 · {{phases[r.phase]}}</small></span><strong>进入 →</strong>
@@ -48,7 +51,7 @@ onMounted(()=>void history());
     <p v-if="!listed.length">{{rooms.length?'没有匹配的房间。':'暂无当前房间。小程序创建房间后，可在这里刷新查看。'}}</p>
     <h2>往期场次</h2>
     <button v-for="r in rounds" :key="r.matchId" class="directory-row archived-round" @click="open(r)">
-     <span><b>{{r.name||r.venueName}}</b><small>{{r.code||('房间 '+r.roomId.slice(0,8))}} · {{when(r.endedAt)}}</small></span><strong>{{outcome(r.outcome)}} ›</strong>
+     <span><b>{{r.name||r.venueName}}</b><small>{{r.code?('房间 '+r.code):'已归档场次'}} · {{when(r.endedAt)}}</small></span><strong>{{outcome(r.outcome)}} ›</strong>
     </button>
     <p v-if="error" role="alert">往期场次加载失败。{{error}} <button @click="history(retryAppend)">重试</button></p>
     <p v-if="busy" role="status">正在读取往期场次…</p>
@@ -72,10 +75,11 @@ onMounted(()=>void history());
 .directory{height:100%;overflow:auto;background:#d4e8b3;padding:clamp(10px,3vw,32px);box-sizing:border-box}
 .directory-paper{max-width:760px;margin:0 auto;padding:clamp(10px,3vw,25px);color:var(--wood-dark)}
 header,.section-title,.directory-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dir-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 h1{margin:3px 0;font-size:clamp(23px,4vw,32px)}h2{font-size:18px;margin:20px 0 10px}
-.directory button,.directory input{padding:8px 12px;border:2px solid #94643a;border-radius:3px;background:var(--paper);color:inherit}
-.directory input{width:100%;margin-bottom:8px}
-.directory-row{width:100%;margin:5px 0;padding:9px 5px;text-align:left;overflow-wrap:anywhere}
+.directory button,.directory input{padding:8px 12px;border:2px solid #94643a;border-radius:0;background:var(--paper);color:inherit}
+.directory input{width:100%;margin-bottom:10px}
+.directory-row{width:100%;margin:6px 0;padding:10px 14px;text-align:left;overflow-wrap:anywhere}
 .directory-row small{display:block;font-size:12px;line-height:1.5;margin-top:4px}
 .directory-row strong{white-space:nowrap;color:var(--green-dark);font-size:13px}
 .report-score{padding:12px;background:#e2edbf;font-weight:700}

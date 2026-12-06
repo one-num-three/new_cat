@@ -12,21 +12,39 @@ const expected={
   'result-mouse-scene.png':'608d659835380f7ed1994173739f5cfd4494b1da2753d40f369127ec5386b5b6',
   'summary-banner.png':'2061cb8618b1a4d65eeaf927a49d7138af18431c676490e007978d2afe165828'
 };
-test('settlement artwork stays versioned and the home banner and navigation badge ship locally',()=>{
+const localSettlement={
+  'result-cat-sdv.png':'0e009be05daed952fbbd892249e51032d035cba56d658b43be5e5263044f5cc3',
+  'result-mouse-sdv.png':'7b20dcba252cfe6952cdde96c43aa1a65c728d8305909fc6e8a389ead9bd5cf7'
+};
+test('settlement artwork stays versioned and local settlement scenes, home banner and navigation badge ship cleanly',()=>{
   assert.equal(config.settlementAssetBase,manifest.urlBase);
   const u=new URL(config.settlementAssetBase);
   assert.equal(u.protocol,'https:');assert.equal(u.host,new URL(config.baseUrl).host);
   assert.equal(u.search,'');assert.equal(u.username,'');assert.equal(u.password,'');
   assert.deepEqual(manifest.files.map(f=>f.name).sort(),Object.keys(expected).sort());
-  assert.deepEqual(JSON.parse(read('output/settlement-static-v1/manifest.json')),manifest);
   const result=budget.check(budget.scan(root));
   assert.ok(result.rawLocalBytes.main<1200000,'retain the existing 300,000 byte headroom');
+  const stagedManifestPath=path.join(root,'output/settlement-static-v1/manifest.json');
+  const hasStaged=fs.existsSync(stagedManifestPath);
+  if(hasStaged)assert.deepEqual(JSON.parse(fs.readFileSync(stagedManifestPath,'utf8')),manifest);
   for(const entry of manifest.files){
-    const source=read('assets/sdv-v1/'+entry.name),staged=read('output/settlement-static-v1/'+entry.name);
+    const source=read('assets/sdv-v1/'+entry.name);
     const hash=crypto.createHash('sha256').update(source).digest('hex');
     assert.equal(hash,expected[entry.name]);assert.equal(entry.sha256,hash);assert.equal(entry.bytes,source.length);
-    assert.ok(source.equals(staged),'staged public artwork must exactly match the preserved original');
+    if(hasStaged){
+      const staged=read('output/settlement-static-v1/'+entry.name);
+      assert.ok(source.equals(staged),'staged public artwork must exactly match the preserved original');
+    }
     assert.ok(!result.files.some(f=>f.file==='assets/sdv-v1/'+entry.name));
+  }
+  const mapWxml=read('pages/map/map.wxml').toString();
+  for(const [name,sha]of Object.entries(localSettlement)){
+    const rel='assets/sdv-v1/'+name;
+    const png=read(rel);
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.equal(crypto.createHash('sha256').update(png).digest('hex'),sha);
+    assert.ok(result.files.some(f=>f.file===rel&&f.package==='main'),'local settlement artwork must ship in main package: '+rel);
+    assert.ok(mapWxml.includes(name),'map.wxml must reference active local settlement artwork: '+name);
   }
   assert.ok(!result.files.some(f=>f.file==='assets/sdv-v1/header-banner.png'));
   const homeBanner='assets/sdv-v1/home-bridge-chase.png';

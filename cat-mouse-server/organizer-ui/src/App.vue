@@ -14,7 +14,7 @@ const sidebarOpen=ref(true),switcherOpen=ref(false),roomQuery=ref('');
 const query=ref(''),filter=ref('all'),code=ref(''),note=ref(''),message=ref(''),busy=ref(false),scoreDelta=ref(0);
 const password=ref(''),usePasswordMode=ref(false),loginError=ref('');
 const usingPassword=computed(()=>passwordEntry.value&&!directEntry.value&&usePasswordMode.value);
-const rows=ref<{seq:number;at:number;kind:string;action?:string;text?:string;minutes?:number;member?:string;cat?:string;mouse?:string;reason?:string;delta?:number;note?:string}[]>([]);
+const rows=ref<{seq:number;at:number;kind:string;action?:string;text?:string;minutes?:number;member?:string;cat?:string;mouse?:string;points?:number;reason?:string;delta?:number;note?:string;team?:string;status?:string;outcome?:string;beforeTarget?:number;target?:number;rule?:{target:number;capturePoints:number};before?:{target:number;capturePoints:number};after?:{target:number;capturePoints:number}}[]>([]);
 let command='',stamp=0,requestRun=0,submittedNote:string|null=null;
 
 const addingIn=reactive(new Set<string>());
@@ -119,6 +119,20 @@ const capturePct=computed(()=>{
   const b=room.value?.board;if(!b||!b.target)return 0;
   return Math.min(100,Math.round((b.captured/b.target)*100));
 });
+const readyFreshCount=computed(()=>{
+  const s=room.value;if(!s)return 0;
+  if(Number.isInteger(s.board.readyFresh))return s.board.readyFresh!;
+  return s.members.filter(m=>m.ready&&!m.outside&&!!m.position&&m.quality.at!==null&&serverClock.value-m.quality.at<=30000).length;
+});
+const hostMustReady=computed(()=>!!room.value?.board.hostMustReady);
+const canStartMatch=computed(()=>readyFreshCount.value>=2&&!hostMustReady.value);
+const startBtnLabel=computed(()=>{
+  const b=room.value?.board;if(!b)return '开始活动';
+  if(hostMustReady.value)return '请参战房主先在小程序定位准备';
+  if(readyFreshCount.value<2)return '至少 2 人定位就绪可开（'+readyFreshCount.value+'/'+b.capacity+'）';
+  if(readyFreshCount.value<b.capacity)return '提前开始（已就绪 '+readyFreshCount.value+'/'+b.capacity+'）';
+  return '开始活动';
+});
 const canScore=computed(()=>active.value&&status.value!=='重连中'&&!!person.value?.team);
 const shown=computed(()=>(room.value?.members||[]).filter(p=>p.name.toLowerCase().includes(query.value.toLowerCase())&&(filter.value==='all'||filter.value==='issue'&&(p.quality.level!=='good'||!p.online||p.outside)||filter.value===p.team)));
 const filteredRooms=computed(()=>{
@@ -165,18 +179,44 @@ async function events(){
   try{const data=await api<typeof rows.value>('organizer/workspace/rooms/'+id+'/events');if(id===current.value&&seq===requestRun)rows.value=data;}
   catch(e){if(id===current.value)feedback.value=reason(e);}
 }
-const eventName=(e:typeof rows.value[number])=>({EXTEND:(e.minutes??0)<0?'追逐减时 '+Math.abs(e.minutes??0)+' 分钟':'追逐加时 '+e.minutes+' 分钟',BECOME_REFEREE:e.member+' 退赛担任裁判',BROADCAST:'广播 · '+e.text,SOS:e.member+' 发出求助',SOS_RESOLVED:e.member+' 的求助已处理',CAPTURE:e.cat+' 抓到 '+e.mouse,LEAVE:e.member+(e.reason==='timeout'?' 失联超时自动移出':' 离场'),ROLE_CHANGE:(e.action==='remove'?'裁判将 '+e.member+' 移出本场':'裁判调整 '+e.member+' 的身份')+(e.note?'（'+e.note+'）':''),RULING:(e.member||'阵营')+' 调整 '+(e.delta??0)+' 分',RULE_CHANGE:'主持人更新规则',START:'开始本轮活动',CHASING:'进入追逐阶段',PAUSE:'活动暂停',RESUME:'继续活动',RESULT:'本轮结算'} as Record<string,string>)[e.kind]||e.kind;
+const eventName=(e:typeof rows.value[number])=>{
+  const pauseReasons:Record<string,string>={host:'主持人暂停活动',referee:'裁判暂停活动',emergency:'成员触发紧急暂停',lost_position:'等待成员恢复定位',outside_venue:'成员离开场地',server_restart:'服务重启，已自动暂停',leave:'成员退出导致暂停'};
+  const outcomes:Record<string,string>={cat_win:'猫队获胜',mouse_win:'鼠队获胜',cancelled:'本轮已取消'};
+  const resultReasons:Record<string,string>={capture_target:'达到捕鼠目标',all_mice_eliminated:'鼠队全员核验',deadline:'追逐时间结束',host_finish:'提前结束结算',host_cancel:'主持人取消',pause_budget:'暂停超时',no_active_mice:'鼠队离场',no_active_cats:'猫队离场'};
+  const roleActs:Record<string,string>={to_cat:'调为猫队',to_mouse:'调为鼠队',revive:'复活回鼠队'};
+  const deltaText=(e.delta??0)>0?'+'+(e.delta??0):String(e.delta??0);
+  const teamText=e.team==='cat'?'猫队':e.team==='mouse'?'鼠队':'阵营';
+  return ({
+    EXTEND:(e.minutes??0)<0?'追逐减时 '+Math.abs(e.minutes??0)+' 分钟':'追逐加时 '+e.minutes+' 分钟',
+    BECOME_REFEREE:(e.member||'房主')+' 退赛担任裁判',
+    BROADCAST:'广播 · '+(e.text||''),
+    SOS:(e.member||'成员')+' 发出求助',
+    SOS_RESOLVED:(e.member||'成员')+' 的求助已处理',
+    CAPTURE:(e.cat||'猫队')+' 抓到 '+(e.mouse||'鼠队')+((e.points??1)>1?'（+'+e.points+' 分）':''),
+    JOIN:(e.member||'新成员')+' 补入'+teamText+(e.target!=null&&e.beforeTarget!=null&&e.target!==e.beforeTarget?'（目标 '+e.beforeTarget+' → '+e.target+'）':''),
+    JOIN_READY:(e.member||'成员')+' 完成入场定位',
+    JOIN_EXPIRED:(e.member||'成员')+' 入场超时',
+    LEAVE:(e.member||'成员')+(e.reason==='timeout'?' 失联超时自动移出':' 离场'),
+    ROLE_CHANGE:(e.action==='remove'?'裁判将 '+(e.member||'成员')+' 移出本场':'裁判将 '+(e.member||'成员')+' '+(roleActs[e.action||'']||'调整身份'))+(e.note?'（'+e.note+'）':''),
+    RULING:(e.member||teamText)+' '+deltaText+' 分'+(e.reason?'（'+e.reason+'）':''),
+    RULE_CHANGE:'主持人更新规则'+(e.after?'（目标 '+e.after.target+' · '+e.after.capturePoints+'分/次）':''),
+    START:'开始本轮活动'+(e.rule?'（目标 '+e.rule.target+' · '+e.rule.capturePoints+'分/次）':''),
+    CHASING:'进入追逐阶段',
+    PAUSE:pauseReasons[e.reason||'']||'活动暂停',
+    RESUME:'恢复活动',
+    RESULT:(outcomes[e.outcome||'']||'本轮结算')+(e.reason?' · '+(resultReasons[e.reason]||e.reason):'')
+  } as Record<string,string>)[e.kind]||e.kind;
+};
 
-const showTrack=ref(false),confirmFinish=ref(false),confirmCancel=ref(false),dismissedSummaryId=ref<string|null>(null);
+const showTrack=ref(false),confirmFinish=ref(false),confirmCancel=ref(false),confirmPauseHold=ref(false),confirmLogout=ref(false),dismissedSummaryId=ref<string|null>(null);
 const pendingJudge=ref<{action:'to_cat'|'to_mouse'|'revive'|'remove';label:string}|null>(null),judgeNote=ref('');
 const PRESET_BROADCAST_TEXTS={
   gather:'裁判通知：请全体成员立即返回集合点',
-  pause_hold:'裁判通知：游戏已暂停，请原地等待',
   last_2min:'裁判通知：最后 2 分钟提醒，请注意时间',
   safety_boundary:'裁判通知：请注意安全与活动边界，切勿越界'
 } as const;
 watch(selected,()=>{showTrack.value=false;pendingJudge.value=null;judgeNote.value='';});
-watch([current,tab,()=>room.value?.matchId],()=>{confirmFinish.value=false;confirmCancel.value=false;pendingJudge.value=null;judgeNote.value='';});
+watch([current,tab,()=>room.value?.matchId],()=>{confirmFinish.value=false;confirmCancel.value=false;confirmPauseHold.value=false;confirmLogout.value=false;pendingJudge.value=null;judgeNote.value='';});
 const showSummaryModal=computed(()=>!!room.value?.matchId&&room.value.board.phase==='FINISHED'&&dismissedSummaryId.value!==room.value.matchId);
 const summaryOutcome=computed(()=>{
   const b=room.value?.board;if(!b)return '';
@@ -262,6 +302,11 @@ function fillPresetBroadcast(preset:keyof typeof PRESET_BROADCAST_TEXTS){
   message.value=PRESET_BROADCAST_TEXTS[preset];
   document.getElementById('broadcast')?.focus();
 }
+function sendPauseHoldBroadcast(){
+  const s=room.value;if(!s?.matchId||busy.value||s.board.phase==='PAUSED')return;
+  confirmPauseHold.value=false;
+  void controlAction('preset-broadcast',{matchId:s.matchId,preset:'pause_hold',commandId:crypto.randomUUID()},'活动已暂停并广播原地等待');
+}
 function askJudge(act:'to_cat'|'to_mouse'|'revive'|'remove',label:string){
   pendingJudge.value={action:act,label};
   judgeNote.value='';
@@ -315,7 +360,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
    <div class="header-left">
     <div class="brand-compact"><span class="brand-symbol"><i/><i/></span><b>猫鼠行动</b></div>
     <button v-if="room" class="code-pill" title="点击复制房间码" @click="copyCode">
-     <span>房 {{room.code}}</span>
+     <span><span class="hide-narrow">房 </span>{{room.code}}</span>
      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
     </button>
     <span v-if="room" class="venue-label">{{venueShort}}</span>
@@ -323,7 +368,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
      <span>切换 ({{rooms.length}})</span>
      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button v-if="!demo" type="button" class="header-btn" title="退出当前会话，使用新配对码登录" @click="logout">重新配对</button>
+    <button v-if="!demo" type="button" class="header-btn repair-btn" title="退出当前会话，使用新配对码登录" @click="confirmLogout=true">重新配对</button>
    </div>
 
    <div v-if="room" class="header-board">
@@ -343,9 +388,9 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 2.5v11" stroke="currentColor" stroke-width="1.5"/></svg>
      <span>{{sidebarOpen?'收起':'中控'}}</span>
     </button>
-    <button class="header-btn" @click="roomList">
+    <button class="header-btn list-btn" @click="roomList">
      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5H3.5A1.5 1.5 0 0 0 2 4v8a1.5 1.5 0 0 0 1.5 1.5H6M10.5 11.5L14 8l-3.5-3.5M14 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-     <span>房间列表</span>
+     <span><span class="hide-narrow">房间</span>列表</span>
     </button>
    </div>
   </header>
@@ -360,7 +405,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
      </div>
     </div>
 
-    <div v-if="room?.board.phase==='LOBBY'&&!selected&&!sidebarOpen" class="lobby-actions sdv-card">
+    <div v-if="demo&&room?.board.phase==='LOBBY'&&!selected&&!sidebarOpen" class="lobby-actions sdv-card">
      <span>{{room.board.ready}} / {{room.board.capacity}} 人已准备</span>
      <button type="button" class="add-player" :disabled="addingIn.has(current)" @click="$event.detail < 2 && addPlayers(1)">{{addingIn.has(current)?'添加中…':retryAdd?'重试添加模拟玩家':'添加模拟玩家'}}</button>
     </div>
@@ -474,7 +519,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
       <section class="ctrl-section">
        <div class="section-head"><h3>赛程与时间控制</h3><span>{{phases[room.board.phase]}}</span></div>
        <div v-if="['LOBBY','FINISHED','CANCELLED'].includes(room.board.phase)" class="flow-btn-row">
-        <button type="button" class="sdv-btn sdv-btn-green full-btn" :disabled="busy||room.board.ready<2" @click="controlAction('start',{},'已开始本轮活动')">{{room.board.ready<2?'至少 2 人就绪可开始（'+room.board.ready+'/'+room.board.capacity+'）':(room.board.ready<room.board.capacity?'提前开始（已就绪 '+room.board.ready+'/'+room.board.capacity+'）':'开始活动')}}</button>
+        <button type="button" class="sdv-btn sdv-btn-green full-btn" :disabled="busy||!canStartMatch" @click="controlAction('start',{},'已开始本轮活动')">{{startBtnLabel}}</button>
        </div>
        <template v-else-if="['HIDING','CHASING'].includes(room.board.phase)">
         <div v-if="room.board.phase==='CHASING'" class="extend-grid">
@@ -517,7 +562,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
        </div>
       </section>
 
-      <section class="ctrl-section">
+      <section v-if="demo && room.board.phase==='LOBBY'" class="ctrl-section">
        <div class="section-head"><h3>测试模拟玩家</h3><span>自动就绪并在场内走动</span></div>
        <div class="sim-btn-row">
         <button type="button" class="add-player" :disabled="addingIn.has(current)" @click="$event.detail < 2 && addPlayers(1)">{{addingIn.has(current)?'添加中…':retryAdd?'重试添加':'+1 模拟玩家'}}</button>
@@ -527,12 +572,19 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
       </section>
 
       <section class="ctrl-section">
-       <div class="section-head"><h3>全房广播</h3><span>点预设填入下方，确认后发送</span></div>
+       <div class="section-head"><h3>全房广播</h3><span>预设暂停直发，其余填入确认</span></div>
        <div class="preset-chips">
         <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="!active||busy" @click="fillPresetBroadcast('gather')">回集合点</button>
-        <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="!active||busy" @click="fillPresetBroadcast('pause_hold')">暂停等待</button>
+        <button type="button" class="sdv-btn sdv-btn-red sdv-btn-sm" :disabled="!active||busy||room.board.phase==='PAUSED'" @click="confirmPauseHold=!confirmPauseHold">暂停等待</button>
         <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="!active||busy" @click="fillPresetBroadcast('last_2min')">最后2分钟</button>
         <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="!active||busy" @click="fillPresetBroadcast('safety_boundary')">安全边界</button>
+       </div>
+       <div v-if="confirmPauseHold" class="finish-confirm-box">
+        <span>确认立即暂停活动并广播「暂停原地等待」？</span>
+        <div class="confirm-pair">
+         <button type="button" class="sdv-btn sdv-btn-plain sdv-btn-sm" :disabled="busy" @click="confirmPauseHold=false">取消</button>
+         <button type="button" class="sdv-btn sdv-btn-red sdv-btn-sm" :disabled="busy" @click="sendPauseHoldBroadcast">确认暂停</button>
+        </div>
        </div>
        <form class="broadcast-form" @submit.prevent="action('broadcast')">
         <textarea id="broadcast" v-model="message" maxlength="120" required placeholder="输入集合地点或全员提醒"/>
@@ -552,6 +604,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
       <section class="ctrl-section room-ops">
        <a v-if="role==='host'" class="primary block" :href="deskLink">主持投屏与战报复盘</a>
        <button class="secondary-block" @click="roomList">返回房间列表</button>
+       <button v-if="!demo" type="button" class="link-button compact-link mobile-repair-link" @click="confirmLogout=true">退出并重新配对</button>
        <div v-if="canDelete" class="remove-room">
         <template v-if="deleteTarget">
          <h4>删除「{{deleteTarget.name}}」？</h4>
@@ -608,13 +661,24 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
      <div v-for="m in summaryMembers" :key="m.id" class="summary-member-row">
       <span class="summary-team-badge" :class="m.team||'lobby'">{{team(m)}}</span>
       <b>{{m.name}}</b>
-      <small>{{m.status==='captured'?'已被抓':m.team==='cat'?'猫队完赛':'成功脱险'}}</small>
+      <small>{{m.status==='left'?'已离场':m.status==='captured'?'已被抓':m.team==='cat'?(summaryOutcome==='cat_win'?'猫队获胜':'猫队完赛'):(summaryOutcome==='cat_win'?'未被抓（猫队达标）':'成功脱险')}}</small>
       <strong>{{m.score}} 分</strong>
      </div>
     </div>
     <div class="summary-modal-actions">
      <a v-if="role==='host'" class="sdv-btn sdv-btn-plain" :href="deskLink">查看详细复盘</a>
      <button type="button" class="sdv-btn sdv-btn-green" @click="dismissSummary(true)">准备下一轮</button>
+    </div>
+   </div>
+  </div>
+
+  <div v-if="confirmLogout" class="summary-modal-mask" role="dialog" aria-modal="true" aria-label="确认重新配对">
+   <div class="confirm-modal sdv-card">
+    <h2>退出当前会话并重新配对？</h2>
+    <p>退出后将清除本机登录状态，需重新输入配对码或运营密码才能返回中控台。</p>
+    <div class="summary-modal-actions">
+     <button type="button" class="sdv-btn sdv-btn-plain" @click="confirmLogout=false">取消</button>
+     <button type="button" class="sdv-btn sdv-btn-red" @click="confirmLogout=false;logout()">确认退出</button>
     </div>
    </div>
   </div>

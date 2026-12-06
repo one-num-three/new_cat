@@ -82,7 +82,15 @@ async function createServer(options = {}) {
   }));
   app.post('/api/v2/rooms/:id/sos',route(async req=>{
     const actor=await auth(req);rateLimit('sos:'+actor,4,60000);
-    return require('./organizer/communications').message(service,req.params.id,actor,'SOS',req.body);
+    const res=await require('./organizer/communications').message(service,req.params.id,actor,'SOS',req.body);
+    broadcastRoom(req.params.id);
+    return res;
+  }));
+  app.post('/api/v2/rooms/:id/sos/resolve',route(async req=>{
+    const actor=await auth(req);rateLimit('sos-resolve:'+actor,30,60000);
+    const res=await require('./organizer/communications').message(service,req.params.id,actor,'SOS_RESOLVED',req.body);
+    broadcastRoom(req.params.id);
+    return res;
   }));
   if(localTest&&options.rehearsal)app.post('/api/v2/rooms/:id/steps/test',route(async req=>{
     const actor=await auth(req),count=req.body?.count,at=service.now();
@@ -131,7 +139,7 @@ async function createServer(options = {}) {
   app.get('/api/v2/matches/:id/tracks',route(async req=>{const actor=await auth(req);rateLimit('tracks:'+actor,30,60000);return service.exportTracks(req.params.id,actor,req.query.scope||'self');}));
   require('./poster-map').register({app,route,auth,rateLimit,service,env,fetcher:options.posterMapFetch});
   app.post('/api/v2/rooms/:id/location', route(async req => { const actor = await auth(req); rateLimit('loc:' + actor, 180, 60000); return service.location(req.params.id, actor, req.body); }));
-  app.post('/api/v2/rooms/:id/ready', route(async req => { const actor = await auth(req); rateLimit('ready:' + actor, 60, 60000); return service.ready(req.params.id, actor, req.body?.ready); }));
+  app.post('/api/v2/rooms/:id/ready', route(async req => { const actor = await auth(req); rateLimit('ready:' + actor, 60, 60000); const res = await service.ready(req.params.id, actor, req.body?.ready); broadcastRoom(req.params.id); return res; }));
   app.post('/api/v2/rooms/:id/start', route(async req => { const actor = await auth(req); rateLimit('start:' + actor, 20, 60000); const res = await service.start(req.params.id, actor); broadcastRoom(req.params.id); return res; }));
   app.post('/api/v2/rooms/:id/lobby-swap', route(async req => { const actor = await auth(req); rateLimit('swap:' + actor, 60, 60000); const res = await service.lobbySwap(req.params.id, actor, req.body); broadcastRoom(req.params.id); return res; }));
   app.post('/api/v2/rooms/:id/become-referee', route(async req => { const actor = await auth(req); rateLimit('ref:' + actor, 15, 60000); const res = await service.becomeReferee(req.params.id, actor); broadcastRoom(req.params.id); return res; }));
@@ -145,12 +153,12 @@ async function createServer(options = {}) {
     const png = await require('qrcode').toBuffer(JSON.stringify(qr.capture(data)), { type: 'png', margin: 3, width: 360 });
     return { ...data,serverTime:service.now(),qrPngBase64: png.toString('base64') };
   }));
-  app.post('/api/v2/rooms/:id/capture', route(async req => { const actor = await auth(req); rateLimit('capture:' + actor, 60, 60000); return service.capture(req.params.id, actor, req.body); }));
-  app.post('/api/v2/rooms/:id/pause', route(async req => { const actor = await auth(req); rateLimit('ctrl:' + actor, 30, 60000); return service.pause(req.params.id, actor, req.body?.reason); }));
-  app.post('/api/v2/rooms/:id/resume', route(async req => { const actor = await auth(req); rateLimit('ctrl:' + actor, 30, 60000); return service.resume(req.params.id, actor); }));
-  app.post('/api/v2/rooms/:id/cancel', route(async req => { const actor = await auth(req); rateLimit('ctrl:' + actor, 30, 60000); return service.cancel(req.params.id, actor); }));
-  app.post('/api/v2/rooms/:id/kick', route(async req => { const actor = await auth(req); rateLimit('kick:' + actor, 30, 60000); return service.kick(req.params.id, actor, req.body?.playerId); }));
-  app.post('/api/v2/rooms/:id/leave', route(async req => { const actor = await auth(req); rateLimit('leave:' + actor, 30, 60000); return service.leave(req.params.id, actor); }));
+  app.post('/api/v2/rooms/:id/capture', route(async req => { const actor = await auth(req); rateLimit('capture:' + actor, 60, 60000); const res = await service.capture(req.params.id, actor, req.body); broadcastRoom(req.params.id); return res; }));
+  app.post('/api/v2/rooms/:id/pause', route(async req => { const actor = await auth(req); rateLimit('ctrl:' + actor, 30, 60000); const res = await service.pause(req.params.id, actor, req.body?.reason); broadcastRoom(req.params.id); return res; }));
+  app.post('/api/v2/rooms/:id/resume', route(async req => { const actor = await auth(req); rateLimit('ctrl:' + actor, 30, 60000); const res = await service.resume(req.params.id, actor); broadcastRoom(req.params.id); return res; }));
+  app.post('/api/v2/rooms/:id/cancel', route(async req => { const actor = await auth(req); rateLimit('ctrl:' + actor, 30, 60000); const res = await service.cancel(req.params.id, actor); broadcastRoom(req.params.id); return res; }));
+  app.post('/api/v2/rooms/:id/kick', route(async req => { const actor = await auth(req); rateLimit('kick:' + actor, 30, 60000); const res = await service.kick(req.params.id, actor, req.body?.playerId); broadcastRoom(req.params.id); return res; }));
+  app.post('/api/v2/rooms/:id/leave', route(async req => { const actor = await auth(req); rateLimit('leave:' + actor, 30, 60000); const res = await service.leave(req.params.id, actor); broadcastRoom(req.params.id); return res; }));
   app.delete('/api/v2/rooms/:id', route(async req => {
     const actor = await auth(req);
     rateLimit('delete:' + actor, 20, 60000);
