@@ -405,7 +405,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
      </div>
     </div>
 
-    <div v-if="demo&&room?.board.phase==='LOBBY'&&!selected&&!sidebarOpen" class="lobby-actions sdv-card">
+    <div v-if="room?.board.phase==='LOBBY'&&!selected&&!sidebarOpen" class="lobby-actions sdv-card">
      <span>{{room.board.ready}} / {{room.board.capacity}} 人已准备</span>
      <button type="button" class="add-player" :disabled="addingIn.has(current)" @click="$event.detail < 2 && addPlayers(1)">{{addingIn.has(current)?'添加中…':retryAdd?'重试添加模拟玩家':'添加模拟玩家'}}</button>
     </div>
@@ -562,7 +562,7 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
        </div>
       </section>
 
-      <section v-if="demo && room.board.phase==='LOBBY'" class="ctrl-section">
+      <section class="ctrl-section">
        <div class="section-head"><h3>测试模拟玩家</h3><span>自动就绪并在场内走动</span></div>
        <div class="sim-btn-row">
         <button type="button" class="add-player" :disabled="addingIn.has(current)" @click="$event.detail < 2 && addPlayers(1)">{{addingIn.has(current)?'添加中…':retryAdd?'重试添加':'+1 模拟玩家'}}</button>
