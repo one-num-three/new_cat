@@ -50,3 +50,23 @@ test('AMap sits under the original portrait frame, with its own bottom-left cred
  assert.equal(dw/w,dh/h);
 });
 test('clipped track never labels a visible middle segment as the start or end',()=>{const points=[{...sample.players[0].points[0],lng:layer.center.lng-.02},...sample.players[0].points.slice(1,10),{...sample.players[0].points[10],lng:layer.center.lng+.02}],raw={...sample,players:[{role:'mouse',points}]};const data=poster.prepare(raw,catalog.get('native-gcj02-v1'),layer);assert.equal(data.flags.length,0);});
+
+test('both poster layouts replace both printed names, including the shifted footer', () => {
+  for (const provider of ['amap', 'tencent']) {
+    const labels = [], patches = [];
+    const ctx = new Proxy({
+      fillText: (value, x, y) => labels.push({value, x, y}),
+      fillRect: (x, y, w, h) => patches.push({x, y, w, h}),
+      measureText: () => ({width: 64})
+    }, {get: (obj, key) => obj[key] || (() => {})});
+    const data = poster.prepare(sample, {}, {...layer, provider});
+    const frame = {width:941, height:1672};
+    poster.paint(ctx, {width:800, height:800}, frame, data, {}, {});
+    const names = labels.filter(label => label.value === '猫鼠行迹');
+    const footerOffset = provider === 'amap' ? 0 : poster.HEIGHT - frame.height;
+    assert.deepEqual(names.map(({x,y}) => [x,y]), [[302,68.5], [473.5,1614.5+footerOffset]]);
+    for (const {x,y} of names) {
+      assert.ok(patches.some(p => p.w < 200 && p.x < x && x < p.x+p.w && p.y < y && y < p.y+p.h));
+    }
+  }
+});

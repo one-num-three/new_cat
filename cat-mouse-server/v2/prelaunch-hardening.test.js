@@ -586,7 +586,7 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
       const idx = clients[i].loadPage('pages/index/index.js');
       pages.push(idx);
       idx.onLoad({ roomCode });
-      idx.confirmConsent();
+      idx.openConsent();idx.confirmConsent();
       idx.nameInput({ detail: { value: `队员${i}` } });
       await idx.join();
       const rp = clients[i].loadPage('pages/room/room.js');
@@ -599,7 +599,7 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
     const zombieIdx = clients[6].loadPage('pages/index/index.js');
     pages.push(zombieIdx);
     zombieIdx.onLoad({ roomCode });
-    zombieIdx.confirmConsent();
+    zombieIdx.openConsent();zombieIdx.confirmConsent();
     zombieIdx.nameInput({ detail: { value: '掉线僵尸' } });
     await zombieIdx.join();
     await sleep(100);
@@ -617,7 +617,7 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
     const p5Idx = clients[5].loadPage('pages/index/index.js');
     pages.push(p5Idx);
     p5Idx.onLoad({ roomCode });
-    p5Idx.confirmConsent();
+    p5Idx.openConsent();p5Idx.confirmConsent();
     p5Idx.nameInput({ detail: { value: '队员5' } });
     await p5Idx.join();
     const p5Room = clients[5].loadPage('pages/room/room.js');
@@ -669,7 +669,7 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
     const lateIdx = clients[7].loadPage('pages/index/index.js');
     pages.push(lateIdx);
     lateIdx.onLoad({ roomCode });
-    lateIdx.confirmConsent();
+    lateIdx.openConsent();lateIdx.confirmConsent();
     lateIdx.nameInput({ detail: { value: '迟到队友' } });
     await lateIdx.join();
     const lateMap = clients[7].loadPage('pages/map/map.js');
@@ -735,14 +735,40 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
 
     for (let m = 0; m < target; m++) {
       const targetMouse = mice[m];
+      targetMouse.map.showCode();
+      await waitUntil(() => targetMouse.map.data.image && targetMouse.map.data.seconds > 0);
       const tok = await targetMouse.client.api().token(roomId);
       cats[0].client.setScanResult(JSON.stringify(qr.capture(tok)));
       cats[0].map.scan();
       await waitUntil(() => (cats[0].map.data.match?.captured || 0) >= m + 1 && !cats[0].map.data.loading);
+      await waitUntil(async () => {
+        await targetMouse.map.poll();
+        return targetMouse.map.data.match?.myStatus === 'captured';
+      });
+      const hunter = cats[0].map.data.captureMoments?.[0];
+      const runner = targetMouse.map.data.captureMoments?.[0];
+      if (m + 1 === target) {
+        for(const participant of [cats[0],targetMouse]){
+          assert.equal(participant.map.data.terminal,true);
+          assert.equal(participant.map.data.captureMoments.length,0);
+          assert.match(participant.map.data.lastCaptureText,/最后核验.*你/);
+        }
+      } else {
+        assert.equal(hunter?.cat, true, 'confirmed scan plays for the scanning cat');
+        assert.equal(runner?.cat, false, 'confirmed scan plays for the mouse that showed the code');
+        assert.equal(hunter.key, runner.key);
+        assert.equal(hunter.captured, m + 1);
+        assert.equal(runner.finished, false);
+      }
+      assert.equal(targetMouse.map.data.codeOpen, false);
+      assert.equal(targetMouse.map.data.image, '');
+      assert.ok(!cats[1].map.data.captureMoments?.length, 'other cats never celebrate this scan');
     }
 
     await Promise.all(activePlayers.map(p => p.map.poll()));
     await waitUntil(() => activePlayers.every(p => p.map.data.match?.phase === 'FINISHED' && p.map.data.match?.outcome === 'cat_win'));
+    assert.ok(!cats[1].map.data.captureMoments?.length);
+    assert.ok(!mice[target].map.data.captureMoments?.length);
     // Match history persisted in wx storage
     const hostHistory = hostClient.storage.get('v2MatchHistory');
     assert.ok(Array.isArray(hostHistory) && hostHistory[0].matchId === matchId);
@@ -774,12 +800,12 @@ test('4. Full E2E Frontend + Backend real scenario: 8 players, kick offline zomb
     pages.push(mouseHistory);mouseHistory.onShow();
     const saved=mouseHistory.data.records.find(record=>record.matchId===matchId);
     assert.ok(saved.trackValid&&saved.canPoster);
-    const tap={currentTarget:{dataset:{id:matchId}}};
+    const tap={currentTarget:{dataset:{id:matchId,scope:'self'}}};
     mouseHistory.openPoster(tap);
     assert.equal(mice[0].client.navigations.at(-1).url,'/room-tools/pages/share/share?matchId='+matchId);
     mouseHistory.openTracks(tap);
     const mouseTrackRoute=new URL(mice[0].client.navigations.at(-1).url,'https://test.invalid');
-    assert.equal(mouseTrackRoute.searchParams.get('scope'),saved.owner?'all':'self');
+    assert.equal(mouseTrackRoute.searchParams.get('scope'),'self');
     // A playing host may also be randomly assigned mouse; use the authenticated self entry.
     mice[0].map.openTracks({currentTarget:{dataset:{scope:'self'}}});
     const selfRoute=new URL(mice[0].client.navigations.at(-1).url,'https://test.invalid');

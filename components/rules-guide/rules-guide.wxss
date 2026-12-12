@@ -1,0 +1,23 @@
+.guide{--ink:#34281d;--soft:#544334;--line:#c9ac7c;--timing:#365939;--cat-wash:#ffebc5;--cat-edge:#b37332;--cat-ink:#793d16;--mouse-wash:#e9efcb;--mouse-edge:#748747;--mouse-ink:#35542d;color:var(--ink);font-family:CatMouseFusionUI,ParkReplicaUI,"PingFang SC",sans-serif;font-size:calc(14px * var(--guide-scale,1));line-height:1.5}
+.guide.night{--ink:#fff0d3;--soft:#eedbb9;--line:#806b53;--timing:#d4eab1;--cat-wash:#483629;--cat-edge:#b98a5b;--cat-ink:#ffcf94;--mouse-wash:#313c30;--mouse-edge:#8b9c71;--mouse-ink:#dbedb1}
+.timing,.role,.capture,.toggle{display:flex;align-items:center;gap:10px}
+.timing{font-weight:bold;color:var(--timing);line-height:1.4}
+.opening,.title,.body,.details text{display:block}
+.opening{margin:6px 0 12px;color:var(--soft)}
+.role{align-items:flex-start;box-sizing:border-box;border:1px solid var(--edge);border-left-width:4px;background:var(--wash);padding:9px 10px}
+.role+.role{margin-top:7px}
+.cat{--edge:var(--cat-edge);--wash:var(--cat-wash);--title:var(--cat-ink)}
+.mouse{--edge:var(--mouse-edge);--wash:var(--mouse-wash);--title:var(--mouse-ink)}
+.portrait{flex:none;width:38px;height:38px;display:flex;align-items:center;justify-content:center}
+.portrait image{display:block;width:100%;height:100%;image-rendering:pixelated}
+.words,.toggle text{flex:1;min-width:0}
+.title{color:var(--title,var(--ink));font-weight:bold;font-size:calc(16px * var(--guide-scale,1));line-height:1.35}
+.body{margin-top:3px}
+.capture{align-items:flex-start;padding:14px 2px}
+.extras{border-top:1px solid var(--line)}
+.toggle{box-sizing:border-box;width:100%!important;min-height:44px;margin:0;padding:8px 1px;background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink);font:inherit}
+.toggle::after{border:0}
+.toggle:active{opacity:.75}
+.details{padding:6px 4px 10px;color:var(--soft);border-bottom:1px solid var(--line)}
+.details>text+text{margin-top:8px}
+@media(max-width:350px){.role{padding:8px 7px;gap:7px}.portrait{width:31px;height:31px}}

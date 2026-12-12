@@ -1,7 +1,7 @@
 const {metrics,resize}=require('../../utils/presentation');
 Component({
  options:{styleIsolation:'apply-shared'},
- properties:{pinned:{type:Boolean,value:false},title:{type:String,value:'猫鼠行动'},back:{type:Boolean,value:false},preview:{type:Boolean,value:false},custom:{type:Boolean,value:false},appearance:{type:String,value:'day'}},
+ properties:{pinned:{type:Boolean,value:false},title:{type:String,value:'猫鼠行迹'},back:{type:Boolean,value:false},preview:{type:Boolean,value:false},custom:{type:Boolean,value:false},appearance:{type:String,value:'day'}},
  data:{statusHeight:20,barHeight:44},
  observers:{appearance(){if(this.navVisible)this.syncStatusInk();}},
  lifetimes:{attached(){this.navVisible=true;this.syncMetrics();this.syncStatusInk();},detached(){this.navVisible=false;}},

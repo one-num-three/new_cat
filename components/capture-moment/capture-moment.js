@@ -1,0 +1,11 @@
+Component({
+  properties:{scene:Object,night:Boolean,fontScale:{type:Number,value:1}},
+  data:{visible:true},
+  lifetimes:{
+    attached(){this.timeout=setTimeout(()=>this.dismiss(),2100);},
+    detached(){clearTimeout(this.timeout);}
+  },
+  methods:{
+    dismiss(){clearTimeout(this.timeout);this.setData({visible:false});}
+  }
+});

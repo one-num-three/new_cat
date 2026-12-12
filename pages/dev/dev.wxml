@@ -1,5 +1,5 @@
 <view wx:if="{{available}}" class="screen devScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-  <nav-bar pinned="{{true}}" title="猫鼠行动" back="{{true}}" appearance="{{themeMode}}" />
+  <nav-bar pinned="{{true}}" title="猫鼠行迹" back="{{true}}" appearance="{{themeMode}}" />
 
   <view class="devWrap">
     <view class="sdvWoodCard devIntro">
@@ -9,6 +9,7 @@
       </view>
       <text class="devDescription">晴日公园 · 16-bit 像素</text>
       <text class="devNote">不连接真实对局</text>
+      <button class="sdvBtn sdvBtnAmber venuePreviewEntry" bindtap="openSupplyPreview">补给点位模拟</button>
       <button class="sdvBtn sdvBtnGreen venuePreviewEntry" bindtap="openVenue">三处场地地图 · 完整导览</button>
     </view>
 

@@ -15,10 +15,10 @@ function requestError(res) {
   return Object.assign(new Error(status>=500?details:messages[code]||code),{code,status,requestId,details});
 }
 // Explicit actions only. Polls and location updates must not repeatedly interrupt the player.
-function reportFailure(action,e) {
+function reportFailure(action,e,complete) {
   if(!e?.details||typeof wx.showModal!=='function')return;
   const title=action+'未完成';
-  wx.showModal({title,content:e.details,confirmText:'复制详情',cancelText:'关闭',
+  wx.showModal({title,content:e.details,confirmText:'复制详情',cancelText:'关闭',...(complete?{complete}:{}),
     success:r=>{if(r.confirm)wx.setClipboardData({data:title+'\n'+e.details});}});
 }
 function request(method, path, data, timeout=10000) {
@@ -66,7 +66,8 @@ messages.INVALID_NAME='请输入有效的成员称呼（1–20字）';messages.I
 Object.assign(messages,{
   VISION_POLICY_FIXED:'视野规则已由活动版本统一锁定，不可切换旧版共享',
   OFFICIAL_SEAT:'你已登记为本场场外裁判，不可再以玩家身份占座',
-  SUPPLY_NO_WALKABLE_ROAD:'当前范围内没有能放下补给圈的步行道路。请调整活动范围后再开启道具。',
+  SUPPLY_DROP_CHANGED:'补给已换点或本轮已结束，请查看最新地图。',
+  SUPPLY_NO_WALKABLE_ROAD:'范围内未找到可确认的公共主路人行道。请调整活动范围，包含一段大路边的人行道后再开启。',
   SUPPLY_ROADS_UNAVAILABLE:'场地道路数据暂时无法读取，请稍后再开启道具。',
   SUPPLY_SITE_REQUIRED:'当前服务版本尚未支持沿路自动补给，请更新服务后重试。',
   SUPPLY_UNAVAILABLE:'当前阶段不能使用道具',SUPPLY_EMPTY:'请先到青色补给圈停留10秒',SUPPLY_POINTS:'本局剩余点数不足',
@@ -80,4 +81,4 @@ module.exports = {
   organizerPair:id=>request('POST',p(id)+'/organizer/pair',{}),
   resolveSos:(id,d)=>request('POST',p(id)+'/sos/resolve',d),
   addSimulatedPlayer:(id,commandId)=>request('POST',p(id)+'/simulated-players',{commandId}),
- config, session, request, supplySettings, supply:supplySettings, useSupply:(id,d)=>request('POST',p(id)+'/items/use',d), settings:(id,d)=>request('PUT',p(id)+'/settings',d),teams:(id,d)=>request('PUT',p(id)+'/teams',d),tracks:(id,scope='self')=>request('GET',`/api/v2/matches/${encodeURIComponent(id)}/tracks?scope=${encodeURIComponent(scope)}`), posterMap:id=>request('POST',`/api/v2/matches/${encodeURIComponent(id)}/poster-map`,{},25000), maps:()=>request('GET','/api/v2/maps'),invite:id=>request('GET',p(id)+'/invite'),venue:(id,d)=>request('PUT',p(id)+'/venue',d), calibration:(id,d)=>request('PUT',p(id)+'/calibration',d), room: id => request('GET', p(id)), create: d => request('POST','/api/v2/rooms',d), join: (id,nickname) => request('POST',p(id)+'/join',{nickname}), kick: (id,playerId) => request('POST',p(id)+'/kick',{playerId}), location: (id,d) => request('POST',p(id)+'/location',d), ready: (id,ready) => request('POST',p(id)+'/ready',{ready}), start: id => request('POST',p(id)+'/start',{}), lobbySwap: (id,d) => request('POST',p(id)+'/lobby-swap',d), becomeReferee: id => request('POST',p(id)+'/become-referee',{}), ruling: (id,d) => request('POST',p(id)+'/ruling',d), broadcast: (id,d) => request('POST',p(id)+'/broadcast',d), extendTime: (id,d) => request('POST',p(id)+'/extend',d), finishNow: (id,d) => request('POST',p(id)+'/finish',d), token: id => request('POST',p(id)+'/token',{}), capture: (id,d) => request('POST',p(id)+'/capture',d), pause: (id,reason) => request('POST',p(id)+'/pause',{reason}), resume: id => request('POST',p(id)+'/resume',{}), cancel: id => request('POST',p(id)+'/cancel',{}), leave: id => request('POST',p(id)+'/leave',{}), deleteRoom: id => request('DELETE',p(id)) };
+ config, session, request, supplySettings, supply:supplySettings, relocateSupply:(id,d)=>request('POST',p(id)+'/supply/relocate',d), useSupply:(id,d)=>request('POST',p(id)+'/items/use',d), settings:(id,d)=>request('PUT',p(id)+'/settings',d),teams:(id,d)=>request('PUT',p(id)+'/teams',d),tracks:(id,scope='self')=>request('GET',`/api/v2/matches/${encodeURIComponent(id)}/tracks?scope=${encodeURIComponent(scope)}`), posterMap:id=>request('POST',`/api/v2/matches/${encodeURIComponent(id)}/poster-map`,{},25000), maps:()=>request('GET','/api/v2/maps'),invite:id=>request('GET',p(id)+'/invite'),venue:(id,d)=>request('PUT',p(id)+'/venue',d), calibration:(id,d)=>request('PUT',p(id)+'/calibration',d), room: id => request('GET', p(id)), create: d => request('POST','/api/v2/rooms',d), join: (id,nickname) => request('POST',p(id)+'/join',{nickname}), kick: (id,playerId) => request('POST',p(id)+'/kick',{playerId}), location: (id,d) => request('POST',p(id)+'/location',d), ready: (id,ready) => request('POST',p(id)+'/ready',{ready}), start: id => request('POST',p(id)+'/start',{}), lobbySwap: (id,d) => request('POST',p(id)+'/lobby-swap',d), becomeReferee: id => request('POST',p(id)+'/become-referee',{}), ruling: (id,d) => request('POST',p(id)+'/ruling',d), broadcast: (id,d) => request('POST',p(id)+'/broadcast',d), extendTime: (id,d) => request('POST',p(id)+'/extend',d), finishNow: (id,d) => request('POST',p(id)+'/finish',d), token: id => request('POST',p(id)+'/token',{}), capture: (id,d) => request('POST',p(id)+'/capture',d), pause: (id,reason) => request('POST',p(id)+'/pause',{reason}), resume: id => request('POST',p(id)+'/resume',{}), cancel: id => request('POST',p(id)+'/cancel',{}), leave: id => request('POST',p(id)+'/leave',{}), deleteRoom: id => request('DELETE',p(id)) };

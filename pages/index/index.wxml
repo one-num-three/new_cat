@@ -1,5 +1,5 @@
 <view class="sdvScreen homeScreen {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vw:{{viewportWidth}}px;--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px">
-<nav-bar pinned="{{true}}" title="猫鼠行动" preview="{{devPreview}}" appearance="{{themeMode}}" />
+<nav-bar pinned="{{true}}" title="猫鼠行迹" preview="{{devPreview}}" appearance="{{themeMode}}" />
 <scroll-view class="homeScroll" scroll-y="{{true}}">
 <view class="homeMain">
 <view class="homeContent">
@@ -22,25 +22,25 @@
 </view>
 <view class="boardBody">
 <view class="entryRow">
-<button wx:if="{{nickname && !editingName}}" class="entryValue savedName" hover-class="sdvPressed" bindtap="startEditName" aria-label="修改称呼 {{nickname}}">
+<button wx:if="{{nickname && !editingName}}" class="entryValue savedName" hover-class="sdvPressed" bindtap="startEditName" disabled="{{loading}}" aria-label="修改称呼 {{nickname}}">
 <map-icon kind="user" size="24" />
 <text class="identityCompactName">{{nickname}}</text>
 <map-icon kind="edit" size="18" tone="muted" />
 </button>
 <view wx:else class="entryValue">
 <map-icon kind="user" size="24" />
-<input class="entryInput identityInput" value="{{nickname}}" maxlength="20" placeholder="输入你的称呼" placeholder-class="fieldPlaceholder" focus="{{editingName}}" bindinput="nameInput" bindblur="finishEditName" bindconfirm="finishEditName" aria-label="我的称呼" />
+<input class="entryInput identityInput" value="{{nickname}}" disabled="{{loading}}" maxlength="20" placeholder="输入你的称呼" placeholder-class="fieldPlaceholder" focus="{{editingName}}" bindinput="nameInput" bindblur="finishEditName" bindconfirm="finishEditName" aria-label="我的称呼" />
 </view>
-<button class="entryTool randNameBtn" hover-class="sdvPressed" bindtap="randomNickname" aria-label="随机称呼">
+<button class="entryTool randNameBtn" hover-class="sdvPressed" bindtap="randomNickname" disabled="{{loading}}" aria-label="随机称呼">
 <map-icon kind="dice" size="28" />
 </button>
 </view>
-<view class="joinSection">
+<view class="joinSection {{codePulse?'codeFilled':''}}">
 <view class="entryRow">
 <view class="entryValue">
 <map-icon kind="code" size="24" />
-<input class="entryInput codeInput" value="{{code}}" maxlength="10" placeholder="输入10位房间码" placeholder-class="fieldPlaceholder" bindinput="codeInput" aria-label="10 位房间码" />
-<button wx:if="{{code}}" class="clearCodeBtn" hover-class="sdvPressed" bindtap="clearCode" aria-label="清空房间码"><map-icon kind="close" size="19" /></button>
+<input class="entryInput codeInput" value="{{code}}" focus="{{codeFocus}}" bindblur="codeBlur" disabled="{{loading}}" maxlength="10" placeholder="输入10位房间码" placeholder-class="fieldPlaceholder" bindinput="codeInput" aria-label="10 位房间码" />
+<button wx:if="{{code}}" class="clearCodeBtn" hover-class="sdvPressed" bindtap="clearCode" disabled="{{loading}}" aria-label="清空房间码"><map-icon kind="close" size="19" /></button>
 </view>
 <button class="entryTool pasteIconBtn" hover-class="sdvPressed" bindtap="readClipboardCode" disabled="{{loading}}" aria-label="从剪贴板粘贴房间码">
 <map-icon kind="paste" size="28" />
@@ -48,7 +48,7 @@
 </view>
 <text wx:if="{{inviteHint}}" class="inviteLandingHint">{{inviteHint}}</text>
 <view class="cardAction">
-<pixel-action class="pixelControl" skin="/assets/pixel-v1/button-home-join.png" label="{{code?'加入房间':'扫码加入'}}" tone="orange" dynamic="{{!code}}" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="joinOrScan" />
+<pixel-action class="pixelControl" skin="/assets/pixel-v1/button-home-join.png" label="{{joinLabel}}" tone="orange" dynamic="{{!code}}" loading="{{loading}}" disabled="{{loading}}" font-scale="{{fontScale}}" bindaction="joinOrScan" />
 </view>
 </view>
 </view>
@@ -67,7 +67,7 @@
 <image class="signpostArt" src="/assets/home-tools/history.svg" mode="aspectFit" aria-hidden="true" />
 <text>战绩</text>
 </button>
-<button class="signpostLink" hover-class="sdvPressed" bindtap="openGuide">
+<button id="homeRules" class="signpostLink" hover-class="sdvPressed" bindtap="openGuide">
 <image class="signpostArt" src="/assets/home-tools/rules.svg" mode="aspectFit" aria-hidden="true" />
 <text>规则</text>
 </button>
@@ -80,55 +80,19 @@
 <button wx:if="{{!devPreview}}" class="devLink" hover-class="sdvPressed" bindtap="officialCheckIn" disabled="{{loading}}">场外裁判报到</button>
 <button wx:if="{{devAvailable}}" class="devLink" bindtap="openDev">界面调试台</button>
 </view>
+<navigator id="homeSafety" class="homeSafetyLink" url="/room-tools/pages/safety/safety">户外安全与用户隐私须知</navigator>
+<text class="guideSourceCredit" style="margin:0 auto">v2.2.2</text>
 <view class="homeFenceDock meadowBleed22" aria-hidden="true">
 <image class="sdvMeadowFooter" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
 <view class="homeFenceApron"></view>
 </view>
 </view>
 </scroll-view>
-<sdv-modal
-visible="{{guideOpen}}"
-mode="dialog"
-title="玩法规则"
-content=""
-showCancel="{{false}}"
-confirmText="知道了"
-confirmTone="green"
-fontScale="{{fontScale}}"
-bindconfirm="closeGuide"
-bindclose="closeGuide"
->
-<scroll-view scroll-y class="guideScroll">
-<view class="guideStepList">
-<view class="guideStepCard">
-<view class="guideStepIconBox" aria-hidden="true"><map-icon kind="clock" size="26" tone="amber" /></view>
-<view class="guideStepText"><text class="guideStepTitle">开局与躲藏</text><text class="guideStepDesc">倒计时内鼠队分散躲藏，猫队原地等待；结束后进入追逐阶段。</text></view>
-</view>
-<view class="guideStepCard">
-<image class="guideStepArt" src="/assets/sdv-v1/guide-cat.svg" mode="aspectFit" aria-hidden="true" />
-<view class="guideStepText"><text class="guideStepTitle">猫队 · 追捕核验</text><text class="guideStepDesc">亮区显示视野内目标（是否同队共享以房间规则为准）。追上后双方停步，猫扫鼠的动态核验码登记抓捕。</text></view>
-</view>
-<view class="guideStepCard">
-<image class="guideStepArt" src="/assets/sdv-v1/guide-mouse.svg" mode="aspectFit" aria-hidden="true" />
-<view class="guideStepText"><text class="guideStepTitle">鼠队 · 隐蔽与胜负</text><text class="guideStepDesc">猫靠近 100 米会触发红光震动预警。猫抓满目标人数即猫胜；时间结束仍未抓满即鼠胜。被抓后默认不可看全局防报点。</text></view>
-</view>
-<view class="guideStepCard">
-<view class="guideStepIconBox" aria-hidden="true"><map-icon kind="bag" size="26" tone="teal" /></view>
-<view class="guideStepText"><text class="guideStepTitle">道具与后台定位</text><text class="guideStepDesc">开道具后沿路刷新青色补给圈，停稳 10 秒可领隐身/静步。建议在微信设置开启「使用时和离开后」定位，切后台不易失联。</text></view>
-</view>
-<view class="guideStepCard">
-<image class="guideStepArt" src="/assets/sdv-v1/guide-stop.svg" mode="aspectFit" aria-hidden="true" />
-<view class="guideStepText"><text class="guideStepTitle">安全第一</text><text class="guideStepDesc">远离车流与深水，扫码前务必停步；遇危险点地图右侧红色「暂停」键，全场立即原地等待。</text></view>
-</view>
-<text class="guideSourceCredit">地图与路网数据：© OpenStreetMap contributors</text>
-<button class="consentLinkBtn" hover-class="sdvPressed" bindtap="openConsent">查看《户外安全与隐私须知》</button>
-</view>
-</scroll-view>
-</sdv-modal>
+<rules-guide id="rulesGuide" wx:if="{{guideOpen}}" night="{{nightMode}}" font-scale="{{fontScale}}" bindclose="closeGuide" />
 <sdv-modal
 visible="{{consentOpen}}"
 mode="dialog"
-title="户外安全与隐私须知"
+title="户外安全与用户隐私须知"
 content=""
 showCancel="{{true}}"
 cancelText="暂不"
@@ -141,25 +105,15 @@ bindconfirm="confirmConsent"
 bindcancel="closeConsent"
 bindclose="closeConsent"
 >
-<view class="consentList">
-<view class="consentCard">
-<text class="consentTitle">户外安全承诺</text>
-<text class="consentCopy">1. 请选择开阔平坦且远离车流、深水与台阶的公园/广场区域。\n2. 奔跑时随时留意环境与行人，扫码核验前双方务必完全停步。\n3. 如遇身体不适或现场风险，任意成员均可点击「紧急暂停」。</text>
-</view>
-<view class="consentCard">
-<text class="consentTitle">位置与隐私说明</text>
-<text class="consentCopy">本活动仅在对局选点、准备与进行期间按房间授权收集位置；轨迹仅保留 7 天，可随时在微信设置中管理位置授权。</text>
-<button class="consentLinkBtn" hover-class="sdvPressed" bindtap="openWxPrivacy"><text>查看 {{privacyContractName}}</text><map-icon kind="chevronRight" size="14" tone="ink" /></button>
-</view>
-</view>
+<safety-copy night="{{nightMode}}" contract-name="{{privacyContractName}}" />
 </sdv-modal>
 <sdv-modal
 visible="{{locPermModalOpen}}"
 mode="dialog"
 title="尚未开启定位"
-content="允许位置权限后即可选点与参与；锁屏/切后台时建议开启后台定位或保持亮屏。也可以先进入，稍后在页面顶部开启。"
+content="{{locHelp}}"
 showCancel="{{true}}"
-cancelText="先进入"
+cancelText="{{locSkipText}}"
 confirmText="去设置"
 confirmTone="green"
 fontScale="{{fontScale}}"

@@ -1,0 +1,5 @@
+@import "../../../utils/pixel-theme.wxss";
+.safetyPage{min-height:100vh;box-sizing:border-box;padding:calc(var(--nav-height) + 10px) 12px calc(var(--safe-bottom) + 16px)}
+.safetyPaper{max-width:620px;box-sizing:border-box;margin:auto;padding:12px}
+.noticeTitle{display:block;margin-bottom:14px;font-size:calc(20px * var(--font-scale));line-height:1.4;color:#3b2917}
+.sdvNight .noticeTitle{color:#f6e4c6}

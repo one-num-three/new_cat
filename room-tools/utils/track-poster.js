@@ -105,6 +105,13 @@ function paint(ctx,map,frame,data,image,sprites){
  ctx.translate(0,rect.y-RECT.y);
  decorate(ctx,data.decor,sprites);
  ctx.restore();
+ // The illustrated frame has two printed wordmarks at fixed design coordinates.
+ // Redraw them on paper labels before adding statistics and the map attribution.
+ for(const [x,y,w,h,size] of [[218,44,168,49,37],[425,1599+footerOffset,97,31,22]]){
+   ctx.fillStyle='#fff6d8';
+   ctx.fillRect(x,y,w,h);
+   text(ctx,'猫鼠行迹',x+w/2,y+h/2,size,'#103c23',w-4);
+ }
  text(ctx,data.venueLabel,239,378,24,'#123b24',285);
  text(ctx,'记录起终点',470,1253+footerOffset,23,'#fffbed',155);
  for(const [key,x] of [['distance',193],['duration',480],['calories',766]])text(ctx,data.metrics[key],x,1373+footerOffset,52,'#f47716',240);

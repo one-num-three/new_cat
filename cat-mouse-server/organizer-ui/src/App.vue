@@ -208,15 +208,14 @@ const eventName=(e:typeof rows.value[number])=>{
   } as Record<string,string>)[e.kind]||e.kind;
 };
 
-const showTrack=ref(false),confirmFinish=ref(false),confirmCancel=ref(false),confirmPauseHold=ref(false),confirmLogout=ref(false),dismissedSummaryId=ref<string|null>(null);
+const showTrack=ref(false),confirmFinish=ref(false),confirmCancel=ref(false),confirmFinalTwo=ref(false),confirmPauseHold=ref(false),confirmLogout=ref(false),dismissedSummaryId=ref<string|null>(null);
 const pendingJudge=ref<{action:'to_cat'|'to_mouse'|'revive'|'remove';label:string}|null>(null),judgeNote=ref('');
 const PRESET_BROADCAST_TEXTS={
   gather:'裁判通知：请全体成员立即返回集合点',
-  last_2min:'裁判通知：最后 2 分钟提醒，请注意时间',
   safety_boundary:'裁判通知：请注意安全与活动边界，切勿越界'
 } as const;
 watch(selected,()=>{showTrack.value=false;pendingJudge.value=null;judgeNote.value='';});
-watch([current,tab,()=>room.value?.matchId],()=>{confirmFinish.value=false;confirmCancel.value=false;confirmPauseHold.value=false;confirmLogout.value=false;pendingJudge.value=null;judgeNote.value='';});
+watch([current,tab,()=>room.value?.matchId],()=>{confirmFinalTwo.value=false;confirmFinish.value=false;confirmCancel.value=false;confirmPauseHold.value=false;confirmLogout.value=false;pendingJudge.value=null;judgeNote.value='';});
 const showSummaryModal=computed(()=>!!room.value?.matchId&&room.value.board.phase==='FINISHED'&&dismissedSummaryId.value!==room.value.matchId);
 const summaryOutcome=computed(()=>{
   const b=room.value?.board;if(!b)return '';
@@ -301,6 +300,17 @@ function finishNow(){
 function fillPresetBroadcast(preset:keyof typeof PRESET_BROADCAST_TEXTS){
   message.value=PRESET_BROADCAST_TEXTS[preset];
   document.getElementById('broadcast')?.focus();
+}
+function relocateSupply(){
+  const s=room.value,dropId=s?.supplyZone?.dropId;
+  if(role.value!=='host'||!s?.matchId||!dropId||busy.value)return;
+  if(!window.confirm('将此点标为本局无法到达并重新投放？没有其他合格点时，本场停止投放，已领道具保留。'))return;
+  void controlAction('supply/relocate',{matchId:s.matchId,dropId,commandId:crypto.randomUUID()},'旧点已撤下，已同步全员地图');
+}
+function sendFinalTwo(){
+  const s=room.value;if(!s?.matchId||busy.value)return;
+  confirmFinalTwo.value=false;
+  void controlAction('preset-broadcast',{matchId:s.matchId,preset:'last_2min',commandId:crypto.randomUUID()},'已同步剩余时间和全员公告');
 }
 function sendPauseHoldBroadcast(){
   const s=room.value;if(!s?.matchId||busy.value||s.board.phase==='PAUSED')return;
@@ -576,8 +586,14 @@ watch(feedback,v=>{clearTimeout(feedbackTimer);if(v)feedbackTimer=setTimeout(()=
        <div class="preset-chips">
         <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="!active||busy" @click="fillPresetBroadcast('gather')">回集合点</button>
         <button type="button" class="sdv-btn sdv-btn-red sdv-btn-sm" :disabled="!active||busy||room.board.phase==='PAUSED'" @click="confirmPauseHold=!confirmPauseHold">暂停等待</button>
-        <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="!active||busy" @click="fillPresetBroadcast('last_2min')">最后2分钟</button>
+        <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="busy || !(room.board.phase==='CHASING' || (room.board.phase==='PAUSED' && room.resumePhase==='CHASING'))" @click="confirmFinalTwo=!confirmFinalTwo">进入最后2分钟</button>
         <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="!active||busy" @click="fillPresetBroadcast('safety_boundary')">安全边界</button>
+       </div>
+       <button v-if="role==='host' && room.supplyZone?.dropId" type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="busy" @click="relocateSupply">补给点无法到达 · 重新投放</button>
+       <div v-if="confirmFinalTwo" class="finish-confirm-box">
+         <p>全员倒计时将缩短到 2 分钟。剩余不足 2 分钟时，沿用当前剩余时间。</p>
+         <button type="button" class="sdv-btn sdv-btn-amber sdv-btn-sm" :disabled="busy" @click="sendFinalTwo">确认并广播</button>
+         <button type="button" class="sdv-btn sdv-btn-plain sdv-btn-sm" @click="confirmFinalTwo=false">取消</button>
        </div>
        <div v-if="confirmPauseHold" class="finish-confirm-box">
         <span>确认立即暂停活动并广播「暂停原地等待」？</span>

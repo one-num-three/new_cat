@@ -42,7 +42,7 @@
       <text wx:if="{{error}}" class="sdvError inviteError" role="alert">{{error}}</text>
     </view>
     <view class="meadowFooterStage meadowBleed14">
-      <image class="fenceMascot" src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" aria-hidden="true" />
+      <image class="fenceMascot" src="/assets/sdv-v1/team-cat.png" mode="aspectFit" aria-hidden="true" />
       <image class="sdvMeadowFooter" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
     </view>
   </view>

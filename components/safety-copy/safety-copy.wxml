@@ -1,0 +1,9 @@
+<view class="notice {{night?'night':''}}">
+  <text class="heading">在场地里怎样保证安全？</text>
+  <text class="copy">留在活动边界内，避开车道、水边、台阶和封闭区域。先停稳再看手机或扫码。遇险先到安全处，通过「战况 → 设置 → 紧急暂停」通知全场。</text>
+  <text class="heading">哪些人能看见我的位置？</text>
+  <text class="copy">选场地、准备和追逐时会用到定位。对手按本场视野规则看到你。获授权的运营人员可查看各场活动的位置，房主和场外裁判可在获得相应权限后查看本场全员的位置。开启出局观战的场次，被抓成员也可查看全场。</text>
+  <text class="heading">轨迹和权限如何管理？</text>
+  <text class="copy">场内轨迹保留 7 天。你可以导出自己的轨迹，房主或场外裁判可导出全员轨迹。后台定位需要单独授权，可在微信设置管理。粘贴房间码、同步微信步数、保存海报由你主动操作。</text>
+  <button class="contract" bindtap="openContract">查看{{contractName}} ›</button>
+</view>

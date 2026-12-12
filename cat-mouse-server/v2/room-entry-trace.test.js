@@ -15,8 +15,37 @@ function home(authorize,opts={}) {
   page.setData=patch=>Object.assign(page.data,patch);
   page.setData({consentAccepted:true,code:'123456789A',nickname:'演示',...opts});
   page.active=true;page.checkInEpoch=1;
-  return {page,calls};
+  return {page,calls,wx,api};
 }
+test('referee check-in displays and copies only an approved room-scoped code',async()=>{
+  const {page,wx,api}=home();
+  const code='1234ABCD5678', copied=[];
+  let modal, approved=false, role='referee', requests=0;
+  wx.getStorageSync=()=>'viewer';
+  wx.showModal=options=>{modal=options;};
+  wx.setClipboardData=options=>copied.push(options.data);
+  api.officialCheckIn=async()=>({approved});
+  api.organizerPair=async()=>{requests++;return {role,code};};
+  await page.officialCheckIn();
+  assert.equal(requests,0);
+  assert.equal(modal,undefined);
+  approved=true;
+  for (role of ['host','operator']) {
+    await page.officialCheckIn();
+    assert.equal(modal,undefined);
+  }
+  role='referee';
+  await page.officialCheckIn();
+  assert.match(modal.content,/1234 ABCD 5678/);
+  assert.doesNotMatch(modal.content,/https?:|organizer|工作台|中控台/);
+  modal.success({confirm:true});
+  page.onHide();
+  modal.success({confirm:true});
+  assert.deepEqual(copied,[code]);
+  for(const name of ['room','map']){
+    assert.doesNotMatch(source(`pages/${name}/${name}.wxml`),/pairDesk|工作台配对码|\/organizer\//);
+  }
+});
 test('consent and valid room code precede the foreground authorization; no tracking on entry',async()=>{
   const {page,calls}=home(q=>q.success(),{consentAccepted:false});
   await page.create();assert.equal(calls.length,0);assert.equal(page.data.consentOpen,true);

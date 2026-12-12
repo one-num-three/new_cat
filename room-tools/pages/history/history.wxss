@@ -177,12 +177,13 @@
 
 .historyActions{
   display:flex;
+  flex-wrap:wrap;
   align-items:center;
   gap:8px;
 }
 
 .historyActions>button{
-  flex:1 1 0;
+  flex:1 1 108px;
   min-width:0;
 }
 
@@ -193,6 +194,8 @@
 
 .fontLarge .historyStatGrid{grid-template-columns:1fr}
 .fontLarge .historyActions{flex-direction:column}
+.fontLarge .historyActions>button{flex:auto}
+.sdvNight .historyExpiredTip{color:#faecd0}
 
 /* 统计数字属于同一张概览卡，使用柔和分隔而非再次套框。 */
 .historyStatGrid{gap:0;background:#fff2d4}

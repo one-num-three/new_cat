@@ -53,7 +53,7 @@ test('settlement artwork stays versioned and local settlement scenes, home banne
   assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   assert.equal(png.readUInt32BE(16)*4,png.readUInt32BE(20)*9);
   assert.ok(read('pages/index/index.wxml').toString().includes('src="/'+homeBanner+'" mode="widthFix"'));
-  const kitten='assets/sdv-v1/nav-kitten.svg';
+  const kitten='assets/sdv-v1/team-cat.png';
   assert.ok(result.files.some(f=>f.file===kitten));
   assert.ok(read('components/nav-bar/nav-bar.wxml').toString().includes('src="/'+kitten+'"'));
 });
@@ -70,4 +70,25 @@ test('an image failure affects only artwork, ignores stale callbacks, and can be
   assert.equal(instance.data.resultArtFailed,true);assert.equal(instance.data.match.outcome,'cat_win');
   page.retryResultArt.call(instance);assert.equal(instance.data.resultArtFailed,false);assert.equal(instance.data.match.outcome,'cat_win');
   assert.match(wxml,/binderror="onResultArtError"/);assert.match(wxml,/bindtap="retryResultArt"/);assert.match(wxml,/本场结果已保存/);
+});
+
+test('simple team portraits and the four paired capture poses ship with the mini program',()=>{
+  const packed=new Set(budget.scan(root).files.map(f=>f.file));
+  for(const [file,width,height] of [['team-cat.png',96,96],['team-mouse.png',96,96],['capture-pair.png',1024,128]]){
+    const name='assets/sdv-v1/'+file;
+    assert.ok(packed.has(name),name);
+    const data=read(name);
+    assert.equal(data.readUInt32BE(16),width);
+    assert.equal(data.readUInt32BE(20),height);
+    assert.ok(data.includes(Buffer.from('tRNS')),file+' must preserve the transparent background');
+  }
+  for(const page of ['pages/map/map','pages/room/room','components/rules-guide/rules-guide']){
+    const file=read(page+'.wxml').toString('utf8');
+    for(const role of ['cat','mouse'])assert.ok(file.includes('/assets/sdv-v1/team-'+role+'.png'),page);
+  }
+  const base='components/capture-moment/capture-moment.';
+  assert.match(read(base+'wxml').toString(),/capture-pair\.png/);
+  const style=read(base+'wxss').toString();
+  assert.match(style,/width:\s*400%/);
+  assert.match(style,/prefers-reduced-motion[\s\S]*translateX\(-75%\)/);
 });

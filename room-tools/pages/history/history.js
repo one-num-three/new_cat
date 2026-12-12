@@ -14,12 +14,9 @@ function enrich(list,viewerId){
   return (Array.isArray(list)?list:[]).filter(item=>viewerId&&item?.viewerId===viewerId).map(item=>{
     const outcome=item.outcome==='cat_win'?'猫队胜':item.outcome==='mouse_win'?'鼠队胜':'已取消';
     const outcomeTone=item.outcome==='cat_win'?'sdvBadgeAmber':item.outcome==='mouse_win'?'sdvBadgeGreen':'sdvBadgeGray';
-    const validEnd=Number.isFinite(item.endedAt);
-    const fresh=validEnd&&now>=item.endedAt&&now-item.endedAt<=TTL_MS;
     const participant=['cat','mouse'].includes(item.myRole);
-    const isReferee=item.myRole==='referee'||!!item.isReferee;
-    const trackValid=fresh&&item.trackVersion==='tracks-v1'&&(participant||item.owner||isReferee);
-    const canPoster=trackValid&&participant;
+    const isReferee=item.myRole==='referee'||item.isReferee===true;
+    const access=presentation.trackAccess(item,now);
     return {
       ...item,
       dateText:formatDate(item.endedAt),
@@ -27,8 +24,8 @@ function enrich(list,viewerId){
       outcomeLabel:outcome,
       outcomeTone,
       isReferee,
-      trackValid,
-      canPoster
+      ...access,
+      canPoster:access.canTrackSelf
     };
   });
 }
@@ -100,13 +97,14 @@ Page({
     tapHaptic();
     const id=e.currentTarget.dataset.id,record=this.data.records.find(r=>r.matchId===id);
     if(!record?.trackValid||!this.viewer||this.viewer!==wx.getStorageSync('v2UserId'))return;
-    const allScope=!!(record.owner||record.myRole==='referee'||record.isReferee);
-    wx.navigateTo({url:'/room-tools/pages/tracks/tracks?matchId='+encodeURIComponent(id)+'&scope='+(allScope?'all':'self')});
+    const scope=e.currentTarget.dataset.scope||'self',access=presentation.trackAccess(record);
+    if(!(scope==='all'&&access.canTrackAll||scope==='self'&&access.canTrackSelf))return;
+    wx.navigateTo({url:'/room-tools/pages/tracks/tracks?matchId='+encodeURIComponent(id)+'&scope='+scope});
   },
   openPoster(e){
     tapHaptic();
     const id=e.currentTarget.dataset.id;
-    if(!this.viewer||this.viewer!==wx.getStorageSync('v2UserId')||!this.data.records.some(r=>r.matchId===id&&r.canPoster))return;
+    if(!this.viewer||this.viewer!==wx.getStorageSync('v2UserId')||!this.data.records.some(r=>r.matchId===id&&r.canPoster&&presentation.trackAccess(r).canTrackSelf))return;
     wx.navigateTo({url:'/room-tools/pages/share/share?matchId='+encodeURIComponent(id)});
   },
   promptClear(){tapHaptic();this.setData({clearModalOpen:true});},

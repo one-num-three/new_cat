@@ -2,9 +2,10 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {locationSignal}=require('../../utils/presentation'),root=path.resolve(__dirname,'../..'),flush=()=>new Promise(r=>setImmediate(r));
 test('location signal quantifies platform accuracy at every boundary without inventing a percent or accepting poor fixes',()=>{
  for(const [accuracy,level,text]of [[4.9,4,'±5m'],[5,4,'±5m'],[5.01,3,'±6m'],[10,3,'±10m'],[10.01,2,'±11m'],[25,2,'±25m'],[25.01,1,'±26m'],[50,1,'±50m'],[50.01,1,'±51m'],[80,1,'±80m'],[150,1,'±150m'],[150.01,1,'±151m'],[1000,1,'>999m']]){
-  const s=locationSignal({accuracy,at:100000},{now:100000});assert.equal(s.level,level);assert.equal(s.text,text);if(accuracy>150)assert.match(s.detail,/本次位置暂不采用/);else assert.match(s.detail,/在允许范围内/);assert.doesNotMatch(s.text,/%/);
+  const s=locationSignal({accuracy,at:100000},{now:100000});assert.equal(s.level,level);assert.equal(s.text,(accuracy>150?'未采用 ':accuracy>25?'弱信号 ':'')+text);if(accuracy>150)assert.match(s.detail,/本次位置暂不采用/);else assert.match(s.detail,/在允许范围内/);assert.doesNotMatch(s.text,/%/);
  }
- for(const accuracy of [0,-1,NaN,Infinity,null,undefined])assert.equal(locationSignal({accuracy,at:100000},{now:100000}).level,0);
+ assert.equal(locationSignal({accuracy:0,at:100000,accepted:true},{now:100000}).text,'精度未明');
+ for(const accuracy of [-1,NaN,Infinity,null,undefined])assert.equal(locationSignal({accuracy,at:100000},{now:100000}).level,0);
 });
 test('stale, denied, network, outside, invalid and stopped states never keep a falsely strong location indicator',()=>{
  const p={accuracy:4,at:100000};assert.equal(locationSignal(p,{now:105000}).level,4);assert.equal(locationSignal(p,{now:105001}).text,'已过期');assert.equal(locationSignal({...p,at:110000},{now:100000}).level,0);
@@ -25,6 +26,17 @@ test('rejected native fixes still expose their accuracy locally, fresh fixes rec
  assert.equal(h.loc.status().quality.accuracy,151);assert.equal(h.loc.status().quality.accepted,false);assert.equal(locationSignal(h.loc.status().quality,{now:100000}).level,1);assert.equal(h.sent[0].data.accuracy,151,'server validation is preserved, not silently relaxed');
  assert.doesNotMatch(JSON.stringify(h.states),/latitude|longitude|"lat"|"lng"|session/);h.advance(2000);h.emit(h.p);await flush();assert.equal(h.loc.status().quality.issue,'');assert.equal(h.loc.status().quality.accepted,true);assert.equal(locationSignal(h.loc.status().quality,{now:102000}).level,4);
  h.loc.stop();assert.equal(h.loc.status().quality,null);
+});
+test('one-shot and streaming accept horizontal precision through 150m and report accepted weak fixes',async()=>{
+ const h=harness();h.loc.start('room',()=>{},h.options);
+ h.emit({...h.p,accuracy:230,horizontalAccuracy:150});await flush();
+ const sample=h.loc.status().quality;
+ assert.equal(h.sent[0].data.accuracy,150);assert.equal(sample.accepted,true);
+ assert.match(locationSignal(sample,{now:100000}).text,/弱.*150m/);
+ const once=h.loc.once('room');h.gps().success({latitude:32,longitude:118,horizontalAccuracy:149.9});await once;
+ assert.equal(h.sent[1].data.accuracy,149.9);
+ const missing=h.loc.once('room');h.gps().success({latitude:32,longitude:118,horizontalAccuracy:-1});await assert.rejects(missing);assert.equal(h.sent.length,2);
+ h.loc.stop();
 });
 test('old match, identity and stopped collectors cannot publish a late quality sample or start an extra GPS upload',async()=>{
  let resolve;const h=harness(()=>new Promise(r=>resolve=r));h.loc.start('room',()=>{},h.options);h.emit(h.p);await flush();const old=h.callback();h.loc.start('room',()=>{},{...h.options,matchId:'next'});resolve({accepted:true});await flush();assert.equal(h.loc.status().quality,null);old({...h.p,accuracy:90});assert.equal(h.loc.status().quality,null);assert.equal(h.sent.length,1);

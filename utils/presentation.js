@@ -93,8 +93,8 @@ function resize(e={}) {
 // A UI scale derived from the platform's accuracy estimate, not satellite RSSI.
 // It never grants preparation/capture rights; the server still validates them.
 function locationSignal(sample,options={}){
-  const now=options.now??Date.now(),accuracy=sample?.accuracy,valid=Number.isFinite(accuracy)&&accuracy>0,age=Number.isFinite(sample?.at)?Math.max(0,now-sample.at):Infinity;
-  const precision=valid?(accuracy>999?'>999m':'±'+Math.ceil(accuracy)+'m'):'',base={level:0,tone:'muted',text:'定位中',detail:'正在等待定位，请保持微信前台。',precision,ageSeconds:Number.isFinite(age)?Math.floor(age/1000):null};
+  const now=options.now??Date.now(),accuracy=sample?.accuracy,valid=Number.isFinite(accuracy)&&accuracy>=0,age=Number.isFinite(sample?.at)?Math.max(0,now-sample.at):Infinity;
+  const precision=valid&&accuracy>0?(accuracy>999?'>999m':'±'+Math.ceil(accuracy)+'m'):'',base={level:0,tone:'muted',text:'定位中',detail:'正在等待定位，请保持微信前台。',precision,ageSeconds:Number.isFinite(age)?Math.floor(age/1000):null};
   const state=(text,detail)=>({...base,text,detail});
   if(options.stopped)return state('已停止','本轮定位已停止；出局、退出或结算后不会继续采集。');
   if(options.offline)return state('未同步','位置信息无法更新。恢复连接后会重新同步。');
@@ -107,8 +107,21 @@ function locationSignal(sample,options={}){
   if(issue==='STALE_LOCATION')return state('待更新','服务器已有更新的位置，本次旧样本不重复采用，请等待下一次定位。');
   if(issue==='INVALID_LOCATION'&&accuracy<=MAX_ACCURACY_M)return state('待校验','定位精度估计为'+precision+'，但样本未通过服务端校验，请等待下一次定位。');
   if(issue&&issue!=='INVALID_LOCATION')return state('未同步','定位精度估计为'+precision+'，上报未确认，请检查网络并等待同步。');
+  if(accuracy===0)return state('精度未明',sample.accepted===true?'本次位置已接收，设备返回的精度为 0 米。':'设备返回的精度为 0 米，等待下一次读数。');
   const level=accuracy<=5?4:accuracy<=10?3:accuracy<=25?2:1,tone=level>=3?'good':level===2?'fair':'weak';
-  return {...base,level,tone,text:precision,detail:level+' / 4格，定位精度估计为'+precision+'，'+base.ageSeconds+'秒前更新。'+(accuracy>MAX_ACCURACY_M?'超过'+MAX_ACCURACY_M+'米，本次位置暂不采用，保留参赛资格。':(sample.accepted===null?'本次正在同步。':'')+'精度在允许范围内，准备和抓捕仍由服务端校验。')};
+  const text=accuracy>MAX_ACCURACY_M?'未采用 '+precision:tone==='weak'?'弱信号 '+precision:precision;
+  return {...base,level,tone,text,detail:level+' / 4格，定位精度估计为'+precision+'，'+base.ageSeconds+'秒前更新。'+(accuracy>MAX_ACCURACY_M?'超过'+MAX_ACCURACY_M+'米，本次位置暂不采用，保留参赛资格。':(sample.accepted===true?'本次位置已接收。':sample.accepted===null?'本次正在同步。':'')+'精度在允许范围内，准备和抓捕仍由服务端校验。')};
 }
-module.exports={metrics,project,eventTime,resize,locationSignal,boostBrightness,restoreBrightness,readThemeMode};
+// Archived permissions supersede today's room owner. Older records carry
+// only the viewer role and owner flags. The server authenticates every read.
+function trackAccess(item,now=Date.now()){
+  const self=typeof item.canExportSelf==='boolean'?item.canExportSelf:['cat','mouse'].includes(item.myRole);
+  const all=typeof item.canExportAll==='boolean'?item.canExportAll:item.owner===true||item.myRole==='referee'||item.isReferee===true;
+  const recorded=item.trackVersion==='tracks-v1',ended=Number.isFinite(item.endedAt);
+  const expired=ended&&now-item.endedAt>7*86400000;
+  const trackNotice=!self&&!all?'无轨迹查看权限':item.trackVersion===null||item.trackVersion===''?'本场未记录轨迹':
+    !recorded?'轨迹信息暂不可用':expired?'轨迹已过期 · 仅保留 7 天':!ended||now<item.endedAt?'轨迹时间待核实':'';
+  return {trackNotice,trackValid:!trackNotice,canTrackSelf:!trackNotice&&self,canTrackAll:!trackNotice&&all};
+}
+module.exports={trackAccess,metrics,project,eventTime,resize,locationSignal,boostBrightness,restoreBrightness,readThemeMode};
 

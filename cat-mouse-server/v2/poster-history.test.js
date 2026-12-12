@@ -17,7 +17,7 @@ function history(records, tracks) {
  const wx={getStorageSync:k=>k==='v2UserId'?current:storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),navigateTo:o=>urls.push(o.url)};
  const api={session:async()=>{},tracks:async(id,scope)=>{calls.push([id,scope]);return tracks(id,scope);}};
  vm.runInNewContext(fs.readFileSync(path.join(root,'room-tools/pages/history/history.js'),'utf8'),{
-  Page:p=>def=p,wx,require:id=>id.endsWith('/v2')?api:id.includes('venue-catalog')?{get:()=>native}:{metrics:()=>({})}
+  Page:p=>def=p,wx,require:id=>id.endsWith('/v2')?api:id.includes('venue-catalog')?{get:()=>native}:require('../../utils/presentation')
  });
  const p={...def,data:{...def.data},setData(d){Object.assign(this.data,d);}};p.onShow();
  return {p,calls,urls,storage,switchTo:v=>{current=v;}};

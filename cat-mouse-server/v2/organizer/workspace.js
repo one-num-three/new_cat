@@ -184,6 +184,11 @@ function registerWorkspace({app,store,service,route,identify,rateLimit}){
     const actor=access.platform?room.owner_id:access.actor;
     return service.ruling(room.id,actor,req.body);
   }));
+  app.post(prefix+'/rooms/:id/supply/relocate',route(async req=>{
+    const access=await identity(req),room=await permitted(access,req.params.id);
+    rateLimit('supply-relocate:'+access.actor,20,60000);
+    return service.relocateSupply(room.id,access.actor,req.body);
+  }));
   app.post(prefix+'/rooms/:id/preset-broadcast',route(async req=>{
     const access=await identity(req),room=await permitted(access,req.params.id);
     rateLimit('map-notice:'+access.actor,60,60000);

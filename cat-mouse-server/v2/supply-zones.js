@@ -4,6 +4,7 @@ const {distance, visionFor, TEAM_RANGE_VISION, acceptsAccuracy} = require('./rul
 const {insideClearance} = require('../shared/venue-boundary');
 
 const VERSION = 'supply-v1';
+const PLACEMENT = 'public-roadside-v1';
 const RADIUS = 50, DWELL = 10000, MAX_GAP = 5000, WINDOW = 120000, COOLDOWN = 45000;
 const ITEMS = {
   cat: {kind:'quiet', seconds:[12,20,26]},
@@ -32,7 +33,7 @@ function edit(config, input, venue, fix, now) {
   }
 }
 function begin(config,chaseMs) {
-  return {version:VERSION,chaseMs,sites:structuredClone(config.sites),zone:null,wallets:{}};
+  return {version:VERSION,placement:PLACEMENT,chaseMs,sites:structuredClone(config.sites),zone:null,wallets:{}};
 }
 function masked(m,id,now) {
   return !!m.supply && m.phase==='CHASING' && (m.supply.wallets[id]?.effectUntil||0)>clock(m,now);
@@ -51,35 +52,43 @@ function publicObservers(m,positions,now) {
   return Array.from(shared,p=>({role:p.role,lat:positions.get(p.id).lat,lng:positions.get(p.id).lng}));
 }
 function chooseSite(sites, observations, window, previous, pick=randomInt) {
-  const last=sites.find(s=>s.id===previous);
-  const others=sites.length>1 ? sites.filter(s=>s.id!==previous) : sites;
-  const separate=last?others.filter(s=>distance(s,last)>=2*RADIUS):[];
-  const choices=separate.length?separate:others;
-  let best=-Infinity, tied=[];
-  for(const site of choices) {
+  const last=typeof previous==='string'?sites.find(s=>s.id===previous):previous;
+  const previousId=last?.siteId||last?.id;
+  const others=sites.length>1 ? sites.filter(s=>s.id!==previousId) : sites;
+  // Prefer a short walk to the circle. A fallback still stays on the road bank.
+  // Bands keep the choice from encoding fine-grained player coordinates.
+  const ranked=others.map(site=>{
     let cat=Infinity, mouse=Infinity;
-    for(const p of observations) {
-      const band=Math.min(40,Math.floor(distance(site,p)/25));
-      if(p.role==='cat') cat=Math.min(cat,band); else mouse=Math.min(mouse,band);
+    for(const p of observations){
+      const band=Math.floor(distance(site,p)/25);
+      if(p.role==='cat')cat=Math.min(cat,band);
+      if(p.role==='mouse')mouse=Math.min(mouse,band);
     }
-    let score=0;
-    if(Number.isFinite(cat)&&Number.isFinite(mouse)) {
-      score=window%3===0 ? Math.min(cat,mouse) : window%3===1 ? mouse-cat : cat-mouse;
-    }
-    if(score>best){best=score;tied=[site];} else if(score===best)tied.push(site);
-  }
-  return tied[pick(tied.length)];
+    const nearest=Math.min(cat,mouse);
+    const penalty=!Number.isFinite(nearest)?0:Math.max(0,5-nearest,nearest-11);
+    const separate=!last || distance(site,last)>=2*RADIUS;
+    const bias=Number.isFinite(cat)&&Number.isFinite(mouse)
+      ? (window%3===0?nearest:window%3===1?mouse-cat:cat-mouse) : 0;
+    return {site,penalty,separate,bias};
+  });
+  const minPenalty=Math.min(...ranked.map(r=>r.penalty));
+  const inRange=ranked.filter(r=>r.penalty===minPenalty);
+  const separated=inRange.filter(r=>r.separate);
+  const pool=separated.length?separated:inRange;
+  const best=Math.max(...pool.map(r=>r.bias));
+  const tied=pool.filter(r=>r.bias===best);
+  return tied[pick(tied.length)].site;
 }
 function windowDue(m,now) {
-  return !!m.supply && m.phase==='CHASING' && now<m.endsAt &&
+  return m.supply?.placement===PLACEMENT && m.supply.sites.length>0 && m.phase==='CHASING' && now<m.endsAt &&
     m.supply.zone?.window!==Math.floor(clock(m,now)/WINDOW);
 }
-function rotate(m,positions,now,pick=randomInt) {
+function rotate(m,positions,now,pick=randomInt,previous=m.supply.zone) {
   const window=Math.floor(clock(m,now)/WINDOW);
-  const site=chooseSite(m.supply.sites,publicObservers(m,positions,now),window,m.supply.zone?.siteId,pick);
-  m.supply.zone={window,siteId:site.id,lat:site.lat,lng:site.lng,openedAt:now};
+  const site=chooseSite(m.supply.sites,publicObservers(m,positions,now),window,previous,pick);
+  m.supply.zone={window,dropId:randomUUID(),siteId:site.id,lat:site.lat,lng:site.lng,openedAt:now};
 }
-function key(m) { return [m.id,m.trackSegment||0,m.supply.zone.window].join('/'); }
+function key(m) { return [m.id,m.trackSegment||0,m.supply.zone.window,m.supply.zone.dropId].join('/'); }
 function canEarn(wallet,window) { return !wallet.held && wallet.points>=2 && wallet.lastWindow!==window; }
 function discoverable(zone,point,now) {
   return !!zone && !!point && !point.supplyInvalidAt && point.sampledAt>=zone.openedAt && now-point.sampledAt<=MAX_GAP &&
@@ -88,7 +97,7 @@ function discoverable(zone,point,now) {
 // Evidence never leaves the current process. Only the award and wallet commit to storage.
 function observe(m,actor,point,previous) {
   const zone=m.supply.zone;
-  if(!zone || !canEarn(walletOf(m,actor),zone.window))return null;
+  if(m.supply.placement!==PLACEMENT || !zone || !canEarn(walletOf(m,actor),zone.window))return null;
   const now=point.receivedAt;
   if(!discoverable(zone,point,now))return null;
   const stayKey=key(m);
@@ -130,9 +139,9 @@ function use(m,p,level,now,chargeWindow) {
 }
 function fieldZone(m,now) {
   const z=m?.supply?.zone;
-  if(!z||m.phase!=='CHASING'||now>=m.endsAt||z.openedAt>now||z.window!==Math.floor(clock(m,now)/WINDOW))return null;
+  if(!z||m.supply.placement!==PLACEMENT||m.phase!=='CHASING'||now>=m.endsAt||z.openedAt>now||z.window!==Math.floor(clock(m,now)/WINDOW))return null;
   const remaining=Math.min(m.endsAt-now,(z.window+1)*WINDOW-clock(m,now));
-  return remaining>0?{lat:z.lat,lng:z.lng,radiusM:RADIUS,openedAt:z.openedAt,closesAt:now+remaining}:null;
+  return remaining>0?{dropId:z.dropId,lat:z.lat,lng:z.lng,radiusM:RADIUS,openedAt:z.openedAt,closesAt:now+remaining}:null;
 }
 function privateView(m,me,fix,now) {
   if(!m?.supply || me?.status!=='active' || !['HIDING','CHASING'].includes(m.phase))return null;
@@ -147,5 +156,5 @@ function privateView(m,me,fix,now) {
     claimedThisWindow:!!z&&w.lastWindow===z.window,seconds:ITEMS[me.role].seconds,
     zone:visible?{window:z.window,lat:z.lat,lng:z.lng,radiusM:RADIUS,remainingMs:zone.closesAt-now}:null};
 }
-module.exports={VERSION,RADIUS,DWELL,WINDOW,MAX_GAP,edit,begin,masked,publicObservers,
+module.exports={VERSION,PLACEMENT,RADIUS,DWELL,WINDOW,MAX_GAP,edit,begin,masked,publicObservers,
   chooseSite,windowDue,rotate,observe,grant,award,use,privateView,fieldZone};

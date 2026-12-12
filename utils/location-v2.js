@@ -10,7 +10,7 @@ function setDevtoolsAnchor(venue,roomId){
 }
 function devtoolsPoint(point,roomId){
  if(!devtoolsAnchor||devtoolsAnchor.roomId!==roomId||!localSimulator()||!sameIdentity(devtoolsAnchor.user))return point;
- return {...point,latitude:devtoolsAnchor.venue.lat,longitude:devtoolsAnchor.venue.lng,accuracy:12};
+ return {...point,latitude:devtoolsAnchor.venue.lat,longitude:devtoolsAnchor.venue.lng,accuracy:12,horizontalAccuracy:12};
 }
 let activeRoom=null,handler=null,timer=null,watchdog=null,owner=null;
 let generation=0,fallbackToken=0,lastSentAt=0,streamBusy=false,foreground=true,modalOpen=false;
@@ -23,7 +23,15 @@ const eligible=m=>m&&['HIDING','CHASING','PAUSED'].includes(m.phase)&&['active',
 const status=()=>({running:!!activeRoom,mode,backgroundReady,notice,roomId:activeRoom,matchId:owner?.matchId||null,quality:sameIdentity(owner?.identity)&&quality?{...quality}:null});
 function publish(){owner?.options.onStatus?.(status());}
 const issueOf=e=>e?.code||e?.errMsg||e?.message||'LOCATION_UNAVAILABLE';
-const observation=(p,at=Date.now())=>({accuracy:Number.isFinite(p?.accuracy)?p.accuracy:null,at,heading:Number.isFinite(p?.direction)&&p.direction>=0&&p.direction<360?p.direction:null,sequence:++qualitySequence,issue:'',accepted:null});
+// Some WeChat devices provide only the horizontal estimate or use -1 for unavailable.
+function horizontalMetres(p){
+ const horizontal=p?.horizontalAccuracy;
+ if(Number.isFinite(horizontal)&&horizontal>0)return horizontal;
+ const accuracy=p?.accuracy;
+ if(Number.isFinite(accuracy)&&accuracy>=0)return accuracy;
+ return horizontal===0?0:null;
+}
+const observation=(p,at=Date.now())=>({accuracy:horizontalMetres(p),at,heading:Number.isFinite(p?.direction)&&p.direction>=0&&p.direction<360?p.direction:null,sequence:++qualitySequence,issue:'',accepted:null});
 function observed(sample){if(quality&&sample.sequence<quality.sequence)return sample;quality=sample;publish();return sample;}
 function settled(sample,issue='',accepted=false){if(quality!==sample)return;sample.issue=issue;sample.accepted=accepted;publish();}
 function halt(reason){const callback=owner?.options.onStatus;if(owner&&['TRACKING_STOPPED','MATCH_CHANGED','CAPTURED','LEFT_MATCH'].includes(reason)){blockedKey=owner.key;blockedVersion=controlVersion;}stop();callback?.({...status(),reason});}
@@ -47,11 +55,12 @@ function syncMatch(s){
  syncTracking({matchId:sm?.id||null,phase:sm?.phase,status:sm?.myStatus,version:s.version,endsAt:sm?.endsAt});
 }
 function submit(roomId,p,matchId,receivedAt=Date.now()){
- if(!p||![p.latitude,p.longitude,p.accuracy].every(Number.isFinite))return Promise.reject(new Error('LOCATION_UNAVAILABLE'));
+ const accuracy=horizontalMetres(p);
+ if(!p||![p.latitude,p.longitude,accuracy].every(Number.isFinite))return Promise.reject(new Error('LOCATION_UNAVAILABLE'));
  seq++;
  if('setStorage' in wx && typeof wx.setStorage==='function')wx.setStorage({key:'v2SampleSeq',data:seq,fail:()=>{}});
  else if('setStorageSync' in wx)wx.setStorageSync('v2SampleSeq',seq);
- return api.location(roomId,{lat:p.latitude,lng:p.longitude,accuracy:p.accuracy,sampledAt:receivedAt,sampleSeq:seq,coordinateSystem:'gcj02',...(matchId?{matchId}:{})});
+ return api.location(roomId,{lat:p.latitude,lng:p.longitude,accuracy,sampledAt:receivedAt,sampleSeq:seq,coordinateSystem:'gcj02',...(matchId?{matchId}:{})});
 }
 function once(roomId,isCurrent,onQuality){
  const actor=identity(),run=generation,matchId=activeRoom===roomId?owner?.matchId:null;

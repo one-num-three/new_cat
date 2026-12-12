@@ -16,7 +16,7 @@ const terminal = m => m && ['FINISHED', 'CANCELLED'].includes(m.phase);
 const BROADCAST_PRESETS = Object.freeze({
   gather: '裁判通知：请全体成员立即返回集合点',
   pause_hold: '裁判通知：游戏已暂停，请原地等待',
-  last_2min: '裁判通知：最后 2 分钟提醒，请注意时间',
+  last_2min: '距离本场结束还有 2 分钟',
   safety_boundary: '裁判通知：请注意安全与活动边界，切勿越界'
 });
 class Service {
@@ -165,6 +165,8 @@ class Service {
     };
     await db.query('INSERT INTO match_results VALUES ($1,$2,$3) ON CONFLICT (match_id) DO NOTHING', [m.id, room.id, JSON.stringify(result)]);
     if (justFinished) {
+      // Ownership can change after settlement. Never transfer historical export privileges.
+      m.trackManagers = {ownerId:result.ownerId,refereeId:result.refereeId};
       const s = room.state;
       const leftIds = new Set(m.participants.filter(p => (p.status === 'left' || p.leftRoom) && p.role !== 'referee').map(p => p.id));
       if (leftIds.size) {
@@ -464,11 +466,13 @@ class Service {
     // authorized enable command may initiate them. Recheck version and receipt
     // in the transaction so a concurrent venue change cannot adopt these sites.
     let generated, roadError;
-    if(input?.action==='enable' && validUuid(input.commandId) && Number.isSafeInteger(input.expectedVersion) &&
-       Object.keys(input).every(k=>['action','expectedVersion','commandId'].includes(k))){
+    const survey=input?.action==='addHere' && input.walkableConfirmed===true;
+    if((input?.action==='enable'||survey) && validUuid(input.commandId) && Number.isSafeInteger(input.expectedVersion) &&
+       Object.keys(input).every(k=>['action','expectedVersion','commandId',...(survey?['walkableConfirmed']:[])].includes(k))){
       const current=await this.store.room(id), s=current?.state;
-      if(current && current.owner_id===actor && s.version===input.expectedVersion && (!s.match||terminal(s.match)) && !s.supplyConfig?.sites?.length){
-        try{generated=await roadSites(s.venue,this.getMapTile);}
+      if(current && current.owner_id===actor && s.version===input.expectedVersion && (!s.match||terminal(s.match)) && (survey || s.supplyConfig?.placement!==supply.PLACEMENT || !s.supplyConfig?.sites?.length)){
+        const near=survey?this.fresh(actor,current.id,s.venueRevision||0):null;
+        try{if(!survey||near)generated=await roadSites(s.venue,this.getMapTile,undefined,near);}
         catch(e){roadError=e;}
       }
     }
@@ -487,16 +491,50 @@ class Service {
       const s=room.state;
       if(s.match&&!terminal(s.match))fail('IN_PROGRESS');
       if(s.version!==input.expectedVersion)fail('VERSION_CONFLICT');
-      const config=s.supplyConfig||{enabled:false,sites:[]};
+      const config=s.supplyConfig?.placement===supply.PLACEMENT?s.supplyConfig:{enabled:false,sites:[],placement:supply.PLACEMENT};
+      let fix=this.fresh(actor,room.id,s.venueRevision||0);
+      if(survey && fix){
+        if(roadError)throw roadError;
+        // A legacy survey request may only snap to a verified roadside point near the current fix.
+        const verified=generated?.find(p=>distance(p,fix)<=12);
+        if(!verified)fail('SUPPLY_NO_WALKABLE_ROAD');
+        fix={...fix,lat:verified.lat,lng:verified.lng};
+      }
       if(input.action==='enable'&&!config.sites.length){
         if(roadError)throw roadError;
         if(!generated?.length)fail('SUPPLY_NO_WALKABLE_ROAD');
         config.sites=generated;
       }
-      supply.edit(config,input,s.venue,this.fresh(actor,room.id,s.venueRevision||0),this.now());
+      supply.edit(config,input,s.venue,fix,this.now());
       s.supplyConfig=config;s.version++;s.members.forEach(p=>{p.ready=false;});
       const result={version:s.version};
       await this.saveReceipt(db,scope,actor,input.commandId,digest,result);return result;
+    });
+  }
+  async relocateSupply(id,actor,input) {
+    return this.mutate(id,actor,async(room,db)=>{
+      if(room.owner_id!==actor)fail('FORBIDDEN');
+      if(!input || Object.keys(input).some(k=>!['commandId','matchId','dropId'].includes(k)) ||
+         ![input.commandId,input.matchId,input.dropId].every(validUuid))fail('INVALID_COMMAND');
+      const m=room.state.match;
+      if(!m||m.id!==input.matchId)fail('MATCH_CHANGED');
+      const scope='relocate-supply:'+m.id,digest=hash(input.dropId);
+      const prior=await this.receipt(db,scope,actor,input.commandId,digest);
+      if(prior)return prior;
+      const zone=supply.fieldZone(m,this.now());
+      if(!zone || zone.dropId!==input.dropId)fail('SUPPLY_DROP_CHANGED');
+      const previous=m.supply.zone;
+      m.supply.sites=m.supply.sites.filter(s=>s.id!==previous.siteId);
+      m.supply.zone=null;
+      if(m.supply.sites.length)this.supplyWindow(room,previous);
+      else room.state.version++;
+      const available=!!m.supply.zone;
+      const text=available?'原补给点无法到达，已重新投放，请查看新位置。':'原补给点无法到达，本场没有其他合格点，后续停止投放。';
+      this.pushNotice(room.state,text,'supply_relocated');
+      await this.event(db,m,'BROADCAST',{preset:'supply_relocated',text});
+      const result={matchId:m.id,available,version:room.state.version};
+      await this.saveReceipt(db,scope,actor,input.commandId,digest,result);
+      return result;
     });
   }
   async useSupply(id,actor,input) {
@@ -514,7 +552,7 @@ class Service {
       room.state.version++;await this.saveReceipt(db,scope,actor,input.commandId,digest,result);return result;
     });
   }
-  supplyWindow(room) {
+  supplyWindow(room,previous) {
     const m=room.state.match,now=this.now();
     if(!supply.windowDue(m,now))return;
     const positions=new Map();
@@ -522,7 +560,7 @@ class Service {
       const fix=this.fresh(p.id,room.id,room.state.venueRevision||0);
       if(p.status==='active'&&fix)positions.set(p.id,fix);
     }
-    supply.rotate(m,positions,now);room.state.version++;
+    supply.rotate(m,positions,now,undefined,previous);room.state.version++;
   }
   view(room, actor) {
     const s = room.state, m = s.match, me = m?.participants.find(p => p.id === actor);
@@ -547,7 +585,7 @@ class Service {
     const vision = m?.vision || visionFor(m?.rulesVersion);
     if (!m || terminal(m)) base.rules = nextRoundRules(s.rules);
     base.settings = !m || terminal(m) || vision ? { mouseTeamVision: false } : s.settings || { mouseTeamVision: false };
-    const supplyCfg = s.supplyConfig;
+    const supplyCfg = s.supplyConfig?.placement===supply.PLACEMENT ? s.supplyConfig : null;
     // Published location is common to every authorized room viewer. Inventory
     // and dwell evidence are attached later only for the individual player.
     base.supplyZone = supply.fieldZone(m,now);
@@ -568,7 +606,10 @@ class Service {
       base.lobbyRoles = fallback;
     }
     if (!m) return base;
-    if (terminal(m) && Number.isFinite(m.endedAt)) base.match.endedAt=m.endedAt;
+    if (terminal(m)) {
+      if (Number.isFinite(m.endedAt)) base.match.endedAt=m.endedAt;
+      Object.assign(base.match, tracks.access({...m.trackManagers,participants:m.participants},actor));
+    }
     base.match.score = activity.score(m);
     base.match.myScore = m.playerScores ? (m.playerScores[actor] || 0) : null;
     base.match.scoringRule = activity.rule(m);
@@ -737,7 +778,7 @@ class Service {
       const anchor = prev?.anchor && (this.now() - prev.anchor.at < 10000) ? prev.anchor : { lat, lng, accuracy, at: this.now() };
       const point={lat,lng,accuracy,sampledAt,sampleSeq,receivedAt:this.now(),venueRevision:revision,anchor};
       if(prev?.supplyInvalidAt>=sampledAt)point.supplyInvalidAt=prev.supplyInvalidAt;
-      if(m?.supply && m.phase==='CHASING' && this.now()<m.endsAt && input.matchId===m.id && m.supply.zone &&
+      if(m?.supply?.placement===supply.PLACEMENT && m.phase==='CHASING' && this.now()<m.endsAt && input.matchId===m.id && m.supply.zone &&
          !this.isReferee(room.state,actor) && m.participants.some(p=>p.id===actor&&p.status==='active'&&p.role!=='referee')) {
         const stay=supply.observe(m,actor,point,lastOutside?null:prev?.supplyStay);
         if(stay && stay.confirmedMs>=supply.DWELL) {
@@ -812,7 +853,7 @@ class Service {
     const targetRatio = Number.isInteger(s.rules.target) && s.rules.target !== targetFor(s.rules.mice) ? initialTarget / s.rules.mice : 0.6;
     const m = { id: crypto.randomUUID(), phase: 'HIDING', endsAt: now + s.rules.hidingMs, lastTickAt: now, participants: assignedParticipants, target: initialTarget, targetRatio, captured: 0, eventSeq: 0, publicEvents: [], tokens: {}, usedTokens: {}, pauseUsedMs: 0, vision: s.rules.vision };
     m.playerScores = {};
-    if (s.supplyConfig?.enabled) m.supply = supply.begin(s.supplyConfig, s.rules.chasingMs);
+    if (s.supplyConfig?.enabled && s.supplyConfig.placement===supply.PLACEMENT) m.supply = supply.begin(s.supplyConfig, s.rules.chasingMs);
     m.startedAt=now;m.rulesVersion=s.rules.version;m.hidingMs=s.rules.hidingMs;m.capturedSpectate=!!s.rules.capturedSpectate;m.trackVersion='tracks-v1';m.trackSegment=0;m.settings={mouseTeamVision:false,...(m.supply?{supplyRules:supply.VERSION}:{})};m.venue=structuredClone(s.venue);m.mapCalibration=structuredClone(s.mapCalibration||null);m.initialTeams={cats:s.rules.cats,mice:s.rules.mice};m.joinPolicy='reinforce-v2';m.targetMouseCount=s.rules.mice;s.match = m; s.history.push(m.id); if (s.history.length > 50) s.history = s.history.slice(-50); s.version++; await this.event(db, m, 'START', { phase: m.phase, rule:activity.rule(m) }); return this.view(room, actor);
   }); }
   async lobbySwap(id, actor, input) {
@@ -995,7 +1036,20 @@ class Service {
         m.resumePhase = m.phase; m.remainingMs = Math.max(0, m.endsAt - this.now()); m.phase = 'PAUSED'; m.pausedAt = this.now(); m.pauseReason = 'referee'; m.tokens = {};
         await this.event(db, m, 'PAUSE', { reason: 'referee' });
       }
-      const text = BROADCAST_PRESETS[input.preset];
+      let text = BROADCAST_PRESETS[input.preset];
+      if (input.preset === 'last_2min') {
+        const paused = m.phase === 'PAUSED';
+        if ((paused ? m.resumePhase : m.phase) !== 'CHASING') fail('NOT_CHASING');
+        const now = this.now();
+        const remaining = paused ? m.remainingMs : Math.max(0, m.endsAt - now);
+        const next = Math.min(remaining, 120000);
+        // Supply windows and active effects use elapsed chase time, which is unchanged by this command.
+        m.extendedMs = (m.extendedMs || 0) + next - remaining;
+        if (paused) m.remainingMs = next;
+        else m.endsAt = now + next;
+        if (next < 120000) text = '距离本场结束还有 ' + Math.ceil(next / 1000) + ' 秒';
+        if (paused) text += '（暂停中，恢复后继续倒计时）';
+      }
       this.pushNotice(s, text, input.preset);
       m.announcement = { text, seq:m.eventSeq+1, at:this.now() };
       s.version++;

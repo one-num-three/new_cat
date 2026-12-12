@@ -23,13 +23,15 @@ function page(name,preview,events){
 test('developer gallery lists every shipped core state and denies non-developer entry',()=>{
   const dev=fixture(),release=fixture('release');
   assert.equal(dev.enabled(),true);assert.equal(release.enabled(),false);
-  assert.equal(dev.cases.length,16);
+  assert.equal(dev.cases.length,17);
+  assert.equal(dev.cases.find(i=>i.id==='invite').path,'/pages/room/room?devPreview=invite');
+  assert.equal(dev.cases.find(i=>i.id==='code').path,'/pages/map/map?devPreview=code');
   for(const item of dev.cases){assert.equal(dev.accepts(item.id),true);assert.equal(release.accepts(item.id),false);assert.match(item.path,/^\/pages\/(index|room|map|qrcode)\//);}
   const compile=JSON.parse(source('project.config.json')).condition.miniprogram;
   assert.equal(compile.list.length,dev.cases.length+2);assert.ok(compile.list.some(mode=>mode.pathName==='pages/venue/venue'));
   assert.equal(compile.list[compile.current].pathName,'pages/dev/dev');
   for(const item of dev.cases){const [pathName,query]=item.path.slice(1).split('?');assert.ok(compile.list.some(mode=>mode.pathName===pathName&&mode.query===query),item.id);}
-  const events=[];let gallery=page('dev',dev,events);gallery.onLoad();assert.equal(gallery.data.cases.length,16);
+  const events=[];let gallery=page('dev',dev,events);gallery.onLoad();assert.equal(gallery.data.cases.length,17);
   for(const item of dev.cases)gallery.open({currentTarget:{dataset:{id:item.id}}});
   assert.deepEqual(events,Array.from(dev.cases,item=>item.path));
   gallery=page('dev',release,events);gallery.onLoad();assert.equal(gallery.data.available,false);assert.equal(events.pop(),'/pages/index/index');
@@ -48,7 +50,16 @@ test('preview cases render without API, positioning, socket, camera, storage or 
       if(item.id==='offline')assert.equal(p.data.markers.length,0);
       if(item.id==='alert')assert.equal(p.data.nearbyCat,true);
     }
-    if(name==='qrcode')assert.equal(p.data.image,'');
+    if(item.id==='invite'){
+      assert.equal(p.data.inviteModalOpen,true);
+      assert.match(p.data.inviteJoinHint,/邀请示例.*不可扫码或转发/);
+      p.closeInviteModal();assert.equal(p.data.inviteModalOpen,false);
+    }
+    if(item.id==='code'){
+      assert.equal(p.data.codeOpen,true);
+      assert.equal(p.data.image,'');
+      p.closeCode();assert.equal(p.data.codeOpen,false);
+    }
     p.onHide?.();
   }
   assert.deepEqual(events,[]);
@@ -64,6 +75,22 @@ test('preview actions stay local and blocked preview URLs redirect',async()=>{
   const code=page('qrcode',preview,events);code.onLoad({devPreview:'code'});code.back();assert.deepEqual(events.splice(0),['/pages/map/map?devPreview=mouse']);
   for(const p of [home,room,map,code])p.backToDev();assert.deepEqual(events.splice(0),Array(4).fill('/pages/dev/dev'));
   const denied=page('map',fixture('release'),events);denied.onLoad({devPreview:'cat'});denied.onShow();assert.deepEqual(events,['/pages/index/index']);
+});
+test('both capture previews run locally without changing the match or calling the camera',()=>{
+  const preview=fixture(), events=[];
+  for(const role of ['cat','mouse']){
+    const p=page('map',preview,events);
+    p.onLoad({devPreview:role});p.onShow();
+    const before=JSON.stringify(p.data.match);
+    if(role==='cat')p.scan();
+    else {p.showCode();assert.equal(p.data.codeOpen,true);p.previewCapture();assert.equal(p.data.codeOpen,false);}
+    assert.equal(p.data.captureMoments[0].preview,true);
+    assert.equal(p.data.captureMoments[0].cat,role==='cat');
+    assert.equal(JSON.stringify(p.data.match),before);
+    p.onHide();
+    assert.equal(p.data.captureMoments.length,0);
+  }
+  assert.deepEqual(events,[]);
 });
 test('pilot preview roster, captures, frozen clock and event sequence stay consistent',()=>{
   const dev=fixture();

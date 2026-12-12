@@ -50,7 +50,7 @@ test('a host can enable roadside supply from a new lobby with only the switch an
   assert.ok(button);
   assert.match(button,/disabled="{{!canManageSupply \|\| saving \|\| loading}}"/);
   assert.doesNotMatch(markup,/addHere|siteCount|changeSupply|siteConfirmOpen/);
-  assert.match(markup,/步行道路.*自动生成/);
+  assert.match(markup,/公共主路.*人行道自动生成/);
   await page.load();
   assert.equal(page.data.canManageSupply,true);
   await page.toggleSupplyBtn();

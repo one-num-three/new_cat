@@ -10,7 +10,7 @@
             <map-icon kind="code" size="18" tone="muted" />
             <text class="codePlankTitle">动态核验</text>
           </view>
-          <text class="sdvBadge sdvBadgeAmber">{{devPreview?'15s 示例':seconds>0?seconds+'s':'同步中'}}</text>
+          <text class="sdvBadge sdvBadgeAmber">{{confirmed?'已核验':devPreview?'15s 示例':seconds>0?seconds+'s':'同步中'}}</text>
         </view>
 
         <view class="qrCard {{devPreview?'demoCard':''}}">
@@ -22,6 +22,7 @@
             <text class="demoCaption">不可扫描</text>
           </view>
           <image wx:elif="{{image}}" src="{{image}}" mode="aspectFit" class="qr" aria-label="本场现场动态核验码" />
+          <view wx:elif="{{confirmed}}" class="qrState"><text class="qrLoading">已完成核验，请返回地图</text></view>
           <view wx:elif="{{error}}" class="qrState">
             <view class="qrStateMark"><map-icon kind="warning" size="22" tone="ink" /></view>
             <text class="qrLoading">无法展示核验码</text>
@@ -32,10 +33,11 @@
           </view>
         </view>
 
-        <text wx:if="{{error}}" class="sdvError codeError">{{error}}</text>
+        <text wx:if="{{error && !confirmed}}" class="sdvError codeError">{{error}}</text>
 
-        <view class="safetyNote">
-          <view class="safetyMark" aria-hidden="true"><view><map-icon kind="warning" size="22" tone="ink" /></view></view>
+        <view wx:if="{{!confirmed}}" class="safetyNote">
+          <image wx:if="{{image && seconds>0}}" class="codeBuddy" src="/assets/sdv-v1/team-mouse.png" mode="aspectFit" aria-hidden="true"/>
+          <view wx:else class="safetyMark" aria-hidden="true"><view><map-icon kind="warning" size="22" tone="ink" /></view></view>
           <text class="safetyCopy">停下当面扫码 · GPS辅助</text>
         </view>
 
@@ -47,4 +49,5 @@
 
     <image class="sdvMeadowFooter meadowBleed14" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
   </view>
+  <capture-moment wx:for="{{captureMoments}}" wx:key="key" scene="{{item}}" night="{{nightMode}}" font-scale="{{fontScale}}" />
 </view>

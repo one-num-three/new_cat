@@ -9,14 +9,20 @@ async function record(db,room,actor,point,now){
  await db.query('INSERT INTO match_track_points (match_id,player_id,bucket,sampled_at,recorded_at,lat,lng,accuracy,segment,phase) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING',
   [m.id,actor,Math.floor(now/SAMPLE_MS),point.sampledAt,now,point.lat,point.lng,point.accuracy,m.trackSegment||0,m.phase]);
 }
+// Both the terminal snapshot and the export endpoint use the archived roles.
+function access({ownerId,refereeId,participants},actor){
+ return {
+  canExportSelf:!!actor&&!!participants?.some(p=>p.id===actor),
+  canExportAll:!!actor&&(ownerId===actor||refereeId===actor)
+ };
+}
 async function read(store,matchId,actor,scope,now){
  if(!['self','all'].includes(scope))throw Error('INVALID_TRACK_SCOPE');
  if(!isUuid(matchId))throw Error('MATCH_NOT_FINISHED');
  const row=(await store.query('SELECT result FROM match_results WHERE match_id=$1',[matchId])).rows[0];
  if(!row)throw Error('MATCH_NOT_FINISHED');const result=row.result;
- const isOwner=result.ownerId===actor;
- const isManager=isOwner||(!!result.refereeId&&result.refereeId===actor);
- if(scope==='self'?!result.participants?.some(p=>p.id===actor):!isManager)throw Error('FORBIDDEN');
+ const {canExportSelf,canExportAll:isManager}=access(result,actor);
+ if(!(scope==='self'?canExportSelf:isManager))throw Error('FORBIDDEN');
  if(result.trackVersion!=='tracks-v1')throw Error('TRACK_NOT_AVAILABLE');
  if(now-result.endedAt>RETENTION_MS)throw Error('TRACK_EXPIRED');
  const points=(await store.query('SELECT player_id,sampled_at,recorded_at,lat,lng,accuracy,segment,phase FROM match_track_points WHERE match_id=$1'+(scope==='self'?' AND player_id=$2':'')+' ORDER BY recorded_at,player_id',[matchId,...(scope==='self'?[actor]:[])])).rows;
@@ -34,4 +40,4 @@ async function purge(store,now){
  await store.query('DELETE FROM match_capture_sites WHERE at<$1',[cutoff]);
  await store.query('DELETE FROM match_steps WHERE observed_at<$1',[cutoff]);
 }
-module.exports={record,read,purge,SAMPLE_MS,RETENTION_MS};
+module.exports={record,read,purge,access,SAMPLE_MS,RETENTION_MS};

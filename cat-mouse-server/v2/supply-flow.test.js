@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),{randomUU
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),WebSocket=require('ws');
 const {createServer}=require('./server');
 
-async function roomFixture(t,{disk=false,register=true,venue={lat:32,lng:118,radiusM:400,confirmed:true}}={}){
+async function roomFixture(t,{disk=false,register=true,venue={mapId:'seu-sipailou-v1',lat:32.0583889,lng:118.7960004,radiusM:270,confirmed:true}}={}){
   let now=Date.now(),sequence=0,ctx,base;
   const tmpRoot=fs.realpathSync(os.tmpdir());
   const databaseUrl=process.env.SUPPLY_TEST_DATABASE_URL;
@@ -41,12 +41,12 @@ async function roomFixture(t,{disk=false,register=true,venue={lat:32,lng:118,rad
     const r=await req(host,'POST','/start',{});mid=r.match.id;return r;
   }
   async function chase(byPlayer){for(let i=0;i<3;i++){now+=20000;await live(byPlayer);}assert.equal((await read(host)).match.phase,'CHASING');}
-  function wire(p){
+  function wire(p,accept=()=>true){
     return new Promise((resolve,reject)=>{
       const ws=new WebSocket(base.replace('http:','ws:')+'/api/v2/live?room='+roomId,{headers:{Authorization:'Bearer '+p.token}});
       const timer=setTimeout(()=>{ws.terminate();reject(Error('snapshot timeout'));},5000);
       ws.on('error',e=>{clearTimeout(timer);reject(e);});
-      ws.on('message',bytes=>{const s=JSON.parse(bytes);if(s.type==='SNAPSHOT'){clearTimeout(timer);ws.close();resolve(s.payload);}});
+      ws.on('message',bytes=>{const s=JSON.parse(bytes);if(s.type==='SNAPSHOT'&&accept(s.payload)){clearTimeout(timer);ws.close();resolve(s.payload);}});
     });
   }
   return {host,outsider,members,roomId,req,read,loc,payload,live,start,chase,setup,wire,
@@ -73,7 +73,6 @@ test('room credentials, roster, site consent, scoped receipts and venue revision
   const command={action:'enable',expectedVersion:(await f.read(host)).version,commandId:randomUUID()};
   for(const [p,status,reason] of [[null,401,'UNAUTHENTICATED'],[outsider,403,'NOT_MEMBER'],[members[1],403,'FORBIDDEN']])
     assert.equal((await f.req(p,'PUT','/supply',command,status)).error,reason);
-  assert.equal((await f.req(host,'PUT','/supply',command,400)).error,'SUPPLY_NO_WALKABLE_ROAD');
   const unchanged=await f.read(host);
   assert.equal(unchanged.version,command.expectedVersion);
   assert.equal(unchanged.supplySetup.enabled,false);
@@ -93,9 +92,53 @@ test('room credentials, roster, site consent, scoped receipts and venue revision
   const disabled=await f.start();assert.equal(disabled.supply,undefined);
 });
 
-test('Jiulonghu auto supply needs no host fix, survives duplicate enables, resets on venue change, and awards a real road circle after ten seconds',async t=>{
-  // A pedestrian junction in the bundled GCJ-02 campus road geometry.
-  const venue={mapId:'seu-jiulonghu-v1',lat:31.883731,lng:118.826225,radiusM:140,confirmed:true};
+test('old and manually confirmed courtyard sites cannot enable a new round or be publicly displayed',async t=>{
+  const venue={mapId:'seu-jiulonghu-v1',lat:31.883731,lng:118.826225,radiusM:270,confirmed:true};
+  const f=await roomFixture(t,{register:false,venue}),host=f.host;
+  await f.ctx.store.tx(async db=>{
+    const room=await f.ctx.store.room(f.roomId,db,true);
+    room.state.supplyConfig={enabled:true,sites:[{id:randomUUID(),lat:venue.lat,lng:venue.lng}]};
+    await f.ctx.store.save(db,room);
+  });
+  await f.loc(host);
+  const stale=await f.read(host);assert.equal(stale.supplySetup.enabled,false);assert.equal(stale.supplySetup.siteCount,0);
+  for(const action of ['enable','addHere']){
+    const data={action,expectedVersion:stale.version,commandId:randomUUID(),...(action==='addHere'?{walkableConfirmed:true}:{})};
+    assert.equal((await f.req(host,'PUT','/supply',data,400)).error,'SUPPLY_NO_WALKABLE_ROAD');
+  }
+  const started=await f.start();assert.equal(started.supply,undefined);assert.equal(started.supplyZone,null);
+});
+test('only owner can mark a published drop inaccessible; retries, two viewers, replacement and exhaustion agree',async t=>{
+  const venue={mapId:'xuanwu-v4',lat:32.070383,lng:118.785959,radiusM:270,confirmed:true};
+  const f=await roomFixture(t,{register:false,venue});
+  await f.setup('enable');await f.start();await f.chase();
+  const start=await f.read(f.host),drop=start.supplyZone;
+  const post=(actor,body,status=200)=>f.req(actor,'POST','/supply/relocate',body,status);
+  const command={matchId:f.id,dropId:drop.dropId,commandId:randomUUID()};
+  assert.equal((await post(f.members[1],command,403)).error,'FORBIDDEN');
+  assert.equal((await post(f.host,{...command,matchId:randomUUID()},400)).error,'MATCH_CHANGED');
+  assert.equal((await post(f.host,{...command,lat:0},400)).error,'INVALID_COMMAND');
+  const updated=f.wire(f.members[2],s=>s.supplyZone && s.supplyZone.dropId!==drop.dropId);
+  const results=await Promise.all([post(f.host,command),post(f.host,command)]);
+  assert.deepEqual(results[0],results[1]);assert.equal(results[0].available,true);
+  const peer=await updated,host=await f.read(f.host);
+  assert.deepEqual(peer.supplyZone,host.supplyZone);
+  assert.match(peer.notices.at(-1).text,/重新投放/);
+  assert.equal((await post(f.host,{...command,commandId:randomUUID()},400)).error,'SUPPLY_DROP_CHANGED');
+  const withdrawn=new Set([drop.lat+'/'+drop.lng]);
+  let zone=host.supplyZone;
+  while(zone){
+    const location=zone.lat+'/'+zone.lng;assert.ok(!withdrawn.has(location));withdrawn.add(location);
+    assert.ok(withdrawn.size<=8);
+    await post(f.host,{matchId:f.id,dropId:zone.dropId,commandId:randomUUID()});
+    zone=(await f.read(f.members[1])).supplyZone;
+  }
+  assert.match((await f.read(f.host)).notices.at(-1).text,/停止投放/);
+  f.step(120000);assert.equal((await f.read(f.host)).supplyZone,null);
+});
+test('Sipailou roadside auto supply needs no host fix, survives duplicate enables, resets on venue change, and awards a real road circle after ten seconds',async t=>{
+  // Mapped public sidewalk beside Beijing East Road, in GCJ-02.
+  const venue={mapId:'seu-sipailou-v1',lat:32.0583889,lng:118.7960004,radiusM:140,confirmed:true};
   const f=await roomFixture(t,{register:false,venue}),{host,members}=f;
   const fresh=await f.read(host);
   assert.equal(f.ctx.service.positions.size,0);
@@ -190,10 +233,10 @@ test('native map drops a pending road selection if the host changes the venue', 
   assert.equal(latest.supplySetup.enabled,false);
   assert.equal(latest.supplySetup.siteCount,0);
 
-  // Re-open the original field to check that the delayed bytes did contain usable roads.
+  // Re-open the original field. An isolated footway without public-road evidence cannot supply it.
   await change(latest,original);
-  await f.setup('enable');
-  assert.ok((await f.read(host)).supplySetup.siteCount>0);
+  const back=await f.read(host);
+  assert.equal((await f.req(host,'PUT','/supply',{action:'enable',commandId:randomUUID(),expectedVersion:back.version},400)).error,'SUPPLY_NO_WALKABLE_ROAD');
 });
 
 test('room switch persists surveyed sites, synchronizes both sides, and disables items for the entire next round',async t=>{
@@ -228,7 +271,7 @@ test('four authenticated clients earn independently, privately consume tiers and
   assert.equal((await f.read(mouse)).supply.zone.radiusM,50);assert.equal((await f.read(otherCat)).supply.zone,null);
   const publicZone=(await f.read(mouse)).supplyZone;
   assert.equal(publicZone.radiusM,50);
-  assert.deepEqual(Object.keys(publicZone).sort(),['closesAt','lat','lng','openedAt','radiusM']);
+  assert.deepEqual(Object.keys(publicZone).sort(),['closesAt','dropId','lat','lng','openedAt','radiusM']);
   assert.deepEqual((await f.read(otherCat)).supplyZone,publicZone);
   await f.req(outsider,'GET','',undefined,403);
   assert.equal((await f.read(host)).supplySetup.sites,undefined);

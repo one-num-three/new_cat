@@ -83,7 +83,7 @@
       </button>
       <button class="sdvBtn sdvBtnAmber fieldSave" hover-class="sdvPressed" bindtap="save" disabled="{{!canSave || busy}}" loading="{{busy}}">
         <map-icon kind="check" size="16" tone="light" />
-        <text>{{roomId?'保存范围':'确认范围'}}</text>
+        <text>保存并返回</text>
       </button>
     </view>
   </view>

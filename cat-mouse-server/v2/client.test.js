@@ -118,10 +118,10 @@ test('home resume routes waiting room and finished match to the correct page',as
 test('catch code page ignores late token, detects capture and cleans temporary files',async()=>{
   let page,resolveFirst,nextToken,tick,statusTick,stops=0;
   const files=new Set(),unlinked=[];
-  let snapshot={match:{phase:'CHASING',myStatus:'active',myRole:'mouse'}};
+  let snapshot={viewerId:'me',match:{id:'round',eventSeq:4,phase:'CHASING',myStatus:'active',myRole:'mouse'}};
   const api={token:()=>nextToken(),room:async()=>snapshot};
   const loc={start:()=>{},stop:()=>{stops++;}};
-  const wx={env:{USER_DATA_PATH:'/tmp'},getFileSystemManager:()=>({writeFileSync:path=>files.add(path),unlinkSync:path=>{files.delete(path);unlinked.push(path);}})};
+  const wx={getStorageSync:()=> 'me',env:{USER_DATA_PATH:'/tmp'},getFileSystemManager:()=>({writeFileSync:path=>files.add(path),unlinkSync:path=>{files.delete(path);unlinked.push(path);}})};
   const code=fs.readFileSync(path.join(__dirname,'../../pages/qrcode/qrcode.js'),'utf8');
   vm.runInNewContext(code,{Page:object=>page=object,require:p=>['../../utils/play-camera-fit','../../utils/play-boundary'].includes(p)?require(p):p.includes('room-live')?require('../../utils/room-live'):p.includes('venue-boundary')?require('../../utils/venue-boundary'):p.includes('venue-catalog')?require('../../utils/venue-catalog'):p.includes('venue-resources')?require('../../utils/venue-resources'):p.includes('map-markers')?require('../../utils/map-markers'):p.includes('capture-flow')?require('../../utils/capture-flow'):p.includes('qr-protocol')?require('../../utils/qr-protocol'):p.includes('capture-proof')?require('../../utils/capture-proof'):p.includes('presentation')?require('../../utils/presentation'):p.includes('location-v2')?loc:api,wx,setInterval:(callback,ms)=>{if(ms===1000)tick=callback;else statusTick=callback;return ms;},clearInterval:()=>{},Date,Number,Math,Error});
   page.setData=function(patch){Object.assign(this.data,patch);};page.data.roomId='room';
@@ -137,7 +137,20 @@ test('catch code page ignores late token, detects capture and cleans temporary f
   const first=page.data.image;assert.ok(first);assert.ok(files.has(first));
   await page.refresh();const second=page.data.image;
   assert.notEqual(second,first);assert.ok(files.has(second));assert.ok(!files.has(first));assert.ok(unlinked.includes(first));
-  snapshot={match:{phase:'CHASING',myStatus:'captured',myRole:'mouse'}};
+  snapshot={viewerId:'me',serverTime:1500,events:[{kind:'CAPTURE',seq:5,at:1400,payload:{mouseId:'me',catId:'cat'}}],
+    match:{...snapshot.match,eventSeq:5,myStatus:'captured',captured:1,target:4}};
   await statusTick();
+  assert.equal(page.data.confirmed,true);assert.equal(page.data.captureMoments[0].key,'round-5');
   assert.equal(files.size,0);assert.equal(page.data.image,'');assert.match(page.data.error,/已完成核验/);assert.ok(stops>=2);
+
+  // The code refresh can receive TOKEN_UNAVAILABLE just before the status timer fires.
+  const completed=snapshot;
+  snapshot={viewerId:'me',match:{id:'round',eventSeq:4,phase:'CHASING',myStatus:'active',myRole:'mouse'}};
+  page.onShow();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(page.data.captureMoments.length,0);assert.ok(page.data.image);
+  snapshot=completed;
+  nextToken=async()=>{throw Object.assign(Error('invalid'),{code:'TOKEN_UNAVAILABLE'});};
+  await page.refresh();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(page.data.captureMoments[0].key,'round-5');
+  assert.equal(page.active,false);assert.equal(files.size,0);
 });

@@ -12,6 +12,169 @@ function fixture(){
 function snap(version=1,phase='CHASING') {return {version,serverTime:Date.now()+version,owner:false,venue:{lat:32,lng:118,radiusM:200},roster:[{id:'me',role:'mouse'},{id:'hidden',role:'cat',lat:99,lng:99}],visiblePositions:phase==='CHASING'?[{id:'me',lat:32.001,lng:118.001,accuracy:7}]:[],intel:[],match:{id:'match',phase,myRole:'mouse',myStatus:'active',captured:1,target:4,remainingMs:50000}};}
 const settle=()=>new Promise(r=>setImmediate(r));
 
+test('the short personal animation can be dismissed and removes its timer on detach',()=>{
+  let component;const callbacks=new Map();
+  vm.runInNewContext(fs.readFileSync(path.join(root,'components/capture-moment/capture-moment.js'),'utf8'),{
+    Component:c=>component=c,setTimeout:(f,ms)=>{callbacks.set(ms,f);return ms;},clearTimeout:t=>callbacks.delete(t)
+  });
+  for(const action of ['tap','expire','detach']){
+    const ctx={...component.methods,...component.lifetimes,...component.data,setData(x){Object.assign(this,x);}};
+    ctx.attached();assert.equal(callbacks.size,1);
+    if(action==='tap')ctx.dismiss();
+    if(action==='expire')callbacks.get(2100)();
+    if(action!=='detach')assert.equal(ctx.visible,false);
+    ctx.detached();assert.equal(callbacks.size,0);
+  }
+});
+
+test('native camera returning after the success callback keeps the in-flight capture alive',()=>{
+  const {p}=fixture();
+  p.captureEpoch=2;
+  p.submittingCapture=true;
+  p.setData({loading:true,checkingCode:true});
+  p.onShow();
+  assert.equal(p.captureEpoch,2);assert.equal(p.data.checkingCode,true);assert.equal(p.data.loading,true);
+});
+
+test('capture motion is personal, follows live events once and skips old snapshots, rulings and other rounds',async()=>{
+  const initial={...snap(),roomId:'r',viewerId:'me'};
+  initial.match.eventSeq=4;
+  const at=initial.serverTime+100;
+  const event={seq:5,kind:'CAPTURE',at,payload:{catId:'hunter',mouseId:'me'}};
+  const captured={...initial,version:2,serverTime:at,events:[event],
+    match:{...initial.match,myStatus:'captured',eventSeq:5,captured:2,capturedSpectate:true}};
+  const {p,files}=fixture();
+  p.apply(initial);p.showCode();await settle();assert.equal(files.size,1);
+  p.apply(captured);
+  assert.equal(files.size,0);assert.equal(p.data.codeOpen,false);
+  assert.equal(p.data.captureMoments[0].key,'match-5');
+  assert.equal(p.data.captureMoments[0].spectate,true);
+  p.clearCaptureMotion();
+  p.apply({...captured,serverTime:at+1});p.apply(initial);
+  assert.equal(p.data.captureMoments.length,0);
+  for(const patch of [
+    {events:[]},{events:[{...event,kind:'RULING'}]},
+    {events:[{...event,payload:{mouseId:'another'}}]},
+    {serverTime:at+9000},{match:{...captured.match,id:'next'}},
+    {match:{...captured.match,phase:'CANCELLED'}},
+    {match:{...captured.match,myStatus:'active'}}
+  ]){
+    const {p}=fixture();p.apply(initial);p.apply({...captured,...patch});
+    assert.ok(!p.data.captureMoments?.length);
+  }
+  const resumed=fixture().p;
+  resumed.apply(initial);resumed.cleanup(false,true);resumed.active=true;
+  resumed.apply(captured);assert.ok(!resumed.data.captureMoments?.length);
+  for(const reconnect of [false,true]){
+    const {p}=fixture();
+    if(reconnect){p.apply(initial);p.setOffline('断线');}
+    p.apply(captured);assert.ok(!p.data.captureMoments?.length);
+  }
+});
+
+function lastScan(role){
+  const cat=role==='cat',at=Date.now(),payload={catId:cat?'me':'hidden',mouseId:cat?'hidden':'me',captured:4};
+  const start={...snap(),roomId:'r',viewerId:'me',serverTime:at};
+  Object.assign(start.match,{eventSeq:10,captured:3,myRole:role});
+  start.roster=[{id:'me',role,nickname:'小茶'},{id:'hidden',role:cat?'mouse':'cat',nickname:'花生'}];
+  const result={outcome:'cat_win',reason:'capture_target'};
+  const finish={...start,version:2,serverTime:at+1,visiblePositions:[],
+    events:[{seq:11,kind:'CAPTURE',at,payload},{seq:12,kind:'RESULT',at,payload:result}],
+    match:{...start.match,...result,phase:'FINISHED',endedAt:at,eventSeq:12,myStatus:cat?'active':'captured',captured:4}};
+  return {start,finish};
+}
+
+test('final scan is a single terminal report for both players; review survives duplicates and stale play',async()=>{
+  for(const role of ['cat','mouse']){
+    const {p,files}=fixture(),{start,finish}=lastScan(role);
+    p.apply(start);
+    if(role==='mouse'){p.showCode();await settle();assert.equal(files.size,1);}
+    p.apply(finish);
+    assert.equal(p.data.terminal,true);
+    assert.match(p.data.lastCaptureText,/花生/);
+    assert.match(p.data.lastCaptureText,/4\/4/);
+    assert.equal(p.data.captureMoments.length,0);
+    assert.equal(files.size,0);
+    p.openDrawer();
+    assert.equal(p.data.drawerTab,'events');
+    p.selectDrawerTab({currentTarget:{dataset:{tab:'team'}}});
+    p.apply(finish);p.apply({...finish,serverTime:finish.serverTime+2});
+    p.apply({...start,version:3,serverTime:finish.serverTime+4});
+    assert.equal(p.data.match.phase,'FINISHED');
+    assert.equal(p.data.drawer,true);
+    assert.equal(p.data.drawerTab,'team');
+    p.closeDrawer();p.drawerAnimationEnd({detail:{animationName:'sheetExit'}});
+    assert.equal(p.data.drawer,false);
+    assert.equal(p.data.match.id,'match');
+    assert.equal(p.data.terminal,true);
+  }
+});
+
+test('a live non-final scan arriving before HTTP plays for the cat once and retires the pending command',async()=>{
+  const {p,api}=fixture(),{start,finish}=lastScan('cat');
+  start.match.target=5;
+  p.apply(start);
+  let resolve;
+  api.capture=()=>new Promise(ok=>{resolve=ok;});
+  p.pendingCapture={matchId:'match',roomId:'r',eventSeq:10,commandId:'early',viewerId:'me'};
+  const job=p.submitCapture();await settle();
+  const live={...finish,events:finish.events.slice(0,1),match:{...start.match,captured:4,eventSeq:11}};
+  p.apply(live);
+  assert.equal(p.data.captureMoments[0].cat,true);
+  assert.equal(p.pendingCapture,null);
+  resolve({accepted:true,matchId:'match'});await job;
+  p.clearCaptureMotion();p.apply({...live,serverTime:live.serverTime+1});
+  assert.equal(p.data.captureMoments.length,0);
+  assert.equal(p.data.captureRetry,false);
+});
+
+test('a ruling, missing result or cancellation never credits a final scan',()=>{
+  const proof=require('../../utils/capture-proof').create();
+  const {finish}=lastScan('cat');
+  const [capture,result]=finish.events;
+  for(const patch of [
+    {events:[{...capture,kind:'RULING'},result]},
+    {events:[{...capture,seq:12}]},
+    {match:{...finish.match,reason:'host_finish'}},
+    {match:{...finish.match,phase:'CANCELLED',outcome:'cancelled'}},
+    {events:[{...capture,seq:8},result]}
+  ])assert.equal(proof.finalCapture({...finish,...patch}),'');
+});
+
+test('lost response retries the same scan once; confirmed command retries reads only; result beats late HTTP',async()=>{
+  const {p,api}=fixture(),{start,finish}=lastScan('cat');
+  p.apply(start);
+  const sent=[];
+  api.capture=async(_,body)=>{
+    sent.push(body.commandId);
+    if(sent.length===1)throw Error('network timeout');
+    return {accepted:true,matchId:'match',outcome:'cat_win'};
+  };
+  p.pendingCapture={matchId:'match',roomId:'r',token:'opaque',commandId:'same',eventSeq:10,viewerId:'me'};
+  await Promise.all([p.submitCapture(),p.submitCapture()]);
+  assert.equal(p.data.captureRetry,true);
+  assert.deepEqual(sent,['same']);
+  await p.retryCapture();
+  assert.equal(p.data.captureRetry,true);
+  p.poll=async()=>{p.apply(finish);};
+  await p.retryCapture();
+  assert.deepEqual(sent,['same','same']);
+  assert.equal(p.data.captureRetry,false);
+  assert.equal(p.data.terminal,true);
+  assert.equal(p.pendingCapture,null);
+  const other=fixture();
+  other.p.apply(start);
+  let reject;
+  other.api.capture=()=>new Promise((_,no)=>{reject=no;});
+  other.p.pendingCapture={matchId:'match',roomId:'r',commandId:'late',eventSeq:10,viewerId:'me'};
+  const submit=other.p.submitCapture();await settle();
+  other.p.apply(finish);reject(Error('response timeout'));await submit;
+  assert.equal(other.p.data.terminal,true);
+  assert.equal(other.p.data.checkingCode,false);
+  assert.equal(other.p.data.error,'');
+  assert.equal(other.p.data.captureRetry,false);
+});
+
 test('loss freezes only last authorized pins; alerts, camera, fog and card distances never use the held fixes',()=>{
  const {p}=fixture(),s=mouseSnapshot(1,49);
  s.roomId='r';s.roster=[{id:'me',role:'mouse',status:'active'},{id:'friend',role:'mouse',status:'active'},{id:'cat',role:'cat',status:'active'}];

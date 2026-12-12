@@ -7,7 +7,7 @@ const {distance}=require('../rules');
 const {markRehearsalMembers}=require('./simulated-motion');
 
 const sites=[
-  {mapId:'xuanwu-v4',lat:32.0715232,lng:118.793971,radiusM:145},
+  {mapId:'xuanwu-v4',lat:32.070383,lng:118.785959,radiusM:145},
   {mapId:'seu-jiulonghu-v1',lat:31.8877743,lng:118.8192074,radiusM:240}
 ];
 const names=['阿岚','小北','南瓜','栗子','小禾','阿卓','薄荷','团子','柚子','小满','山竹','青竹','木木','松子','阿青','小川','小秋','白桃','橘子','小池'];
@@ -173,8 +173,8 @@ async function createExercise({port=4178,minutes=60,counts=[20,10],autoCapture=t
       await markRehearsalMembers(ctx.service,r.id,host.id,r.bots.map(b=>b.user.id));
       await upload(r,{...r.bots[0],user:host},false,Date.now());
       let state=await send(r,'','GET');
-      const added=await send(r,'/supply','PUT',{action:'addHere',walkableConfirmed:true,expectedVersion:state.version,commandId:randomUUID()});
-      await send(r,'/supply','PUT',{action:'enable',expectedVersion:added.version,commandId:randomUUID()});
+      // The campus interior has no mapped public roadside for supply.
+      if(venue.mapId==='xuanwu-v4')await send(r,'/supply','PUT',{action:'enable',expectedVersion:state.version,commandId:randomUUID()});
       await send(r,'/organizer/check-in','POST',{nickname:'场边裁判'},official);
       const ticket=await pair(r,host),login=await call('/api/v2/organizer/login','POST',{code:ticket.code});
       state=(await call('/api/v2/organizer/state','GET',undefined,null,login.cookie)).data;

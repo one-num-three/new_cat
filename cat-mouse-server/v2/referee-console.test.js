@@ -172,6 +172,8 @@ test('referee mode: slots, hidden lobbyRoles, lobby-swap, start honoring roles, 
     const started = await env.call('POST', url + '/start', {}, ref.token);
     assert.equal(started.status, 200);
     assert.equal(started.data.match.phase, 'HIDING');
+    const finalTwo=()=>env.call('POST',url+'/broadcast',{matchId:started.data.match.id,commandId:crypto.randomUUID(),preset:'last_2min'},ref.token);
+    assert.equal((await finalTwo()).data.error,'NOT_CHASING');
     assert.equal(started.data.godView, true);
     assert.equal(started.data.totalParticipants, 4);
     assert.equal(started.data.allPositions.length, 4);
@@ -204,7 +206,7 @@ test('referee mode: slots, hidden lobbyRoles, lobby-swap, start honoring roles, 
     // Broadcast presets: gather, last_2min, safety_boundary, pause_hold
     const presets = [
       ['gather', '裁判通知：请全体成员立即返回集合点'],
-      ['last_2min', '裁判通知：最后 2 分钟提醒，请注意时间'],
+      ['last_2min', '距离本场结束还有 2 分钟'],
       ['safety_boundary', '裁判通知：请注意安全与活动边界，切勿越界'],
       ['pause_hold', '裁判通知：游戏已暂停，请原地等待']
     ];
@@ -219,9 +221,11 @@ test('referee mode: slots, hidden lobbyRoles, lobby-swap, start honoring roles, 
       const lastNotice = bRes.data.notices[bRes.data.notices.length - 1];
       assert.equal(lastNotice.text, expectedText);
       assert.equal(lastNotice.kind, preset);
+      if (preset==='last_2min') assert.equal(bRes.data.match.remainingMs,120000);
       // Immediate WS push received by player
       const pushed = await env.waitForSnapshot(wsP1, s => s.notices?.some(n => n.seq === lastNotice.seq));
       assert.ok(pushed.notices.some(n => n.text === expectedText));
+      if (preset==='last_2min') assert.equal(pushed.match.endsAt,bRes.data.match.endsAt);
       // Idempotency
       const dup = await env.call('POST', url + '/broadcast', { commandId: cmdId, preset }, ref.token);
       assert.equal(dup.status, 200);
@@ -238,6 +242,15 @@ test('referee mode: slots, hidden lobbyRoles, lobby-swap, start honoring roles, 
     const stillPaused = (await env.call('GET', url, undefined, ref.token)).data;
     assert.equal(stillPaused.match.phase, 'PAUSED');
 
+    const adjust=minutes=>env.call('POST',url+'/extend',{matchId:started.data.match.id,minutes,commandId:crypto.randomUUID()},ref.token);
+    assert.equal((await adjust(-2)).data.match.remainingMs,10000);
+    const tenSeconds=(await finalTwo()).data;
+    assert.equal(tenSeconds.match.remainingMs,10000);
+    assert.match(tenSeconds.notices.at(-1).text,/还有 10 秒.*暂停/);
+    assert.equal((await adjust(2)).data.match.remainingMs,130000);
+    const capped=(await finalTwo()).data;
+    assert.equal(capped.match.phase,'PAUSED');
+    assert.equal(capped.match.remainingMs,120000);
     // Refresh locations and resume
     for (const u of [p1, p2, p3, p4]) await locate(u);
     const resumed = await env.call('POST', url + '/resume', {}, ref.token);
@@ -374,13 +387,13 @@ test('god-view always shows masked supply players with masked/maskKind flags whi
     const users = [];
     for (let i = 0; i < 3; i++) users.push((await env.call('POST', '/api/v2/session/test', {})).data);
     const [ref, p1, p2] = users;
-    const venue = { lat: 32, lng: 118, radiusM: 250, confirmed: true };
+    const venue = { mapId:'seu-sipailou-v1',lat:32.0583889,lng:118.7960004,radiusM:250, confirmed: true };
     const created = await env.call('POST', '/api/v2/rooms', { total: 2, cats: 1, mice: 1, hostMode: 'referee', nickname: '裁判', venue }, ref.token);
     const roomId = created.data.roomId, url = `/api/v2/rooms/${roomId}`;
 
     // Referee registers a walkable supply site and enables supply
     let seq = 0;
-    const locate = (u, lat = 32, lng = 118, matchId) => env.call('POST', url + '/location', {
+    const locate = (u, lat = venue.lat, lng = venue.lng, matchId) => env.call('POST', url + '/location', {
       lat, lng, accuracy: 5, sampledAt: env.getNow(), sampleSeq: ++seq, coordinateSystem: 'gcj02', ...(matchId ? { matchId } : {})
     }, u.token);
     assert.equal((await locate(ref)).status, 200);
@@ -401,17 +414,17 @@ test('god-view always shows masked supply players with masked/maskKind flags whi
 
     // Enter CHASING (60s in two 30s steps so lost_position does not trigger)
     env.advanceNow(30000);
-    assert.equal((await locate(catUser, 32.0005, 118, matchId)).status, 200);
-    assert.equal((await locate(mouseUser, 32, 118, matchId)).status, 200);
+    assert.equal((await locate(catUser, venue.lat+.0005, venue.lng, matchId)).status, 200);
+    assert.equal((await locate(mouseUser, venue.lat, venue.lng, matchId)).status, 200);
     env.advanceNow(30000);
-    assert.equal((await locate(catUser, 32.0005, 118, matchId)).status, 200);
-    assert.equal((await locate(mouseUser, 32, 118, matchId)).status, 200);
+    assert.equal((await locate(catUser, venue.lat+.0005, venue.lng, matchId)).status, 200);
+    assert.equal((await locate(mouseUser, venue.lat, venue.lng, matchId)).status, 200);
 
-    // Mouse dwells 10s in supply zone (at 32, 118) to earn cloak
+    // Mouse dwells 10s in supply zone (at venue.lat, venue.lng) to earn cloak
     for (let i = 0; i < 4; i++) {
       env.advanceNow(3500);
-      assert.equal((await locate(catUser, 32.0005, 118, matchId)).status, 200);
-      assert.equal((await locate(mouseUser, 32, 118, matchId)).status, 200);
+      assert.equal((await locate(catUser, venue.lat+.0005, venue.lng, matchId)).status, 200);
+      assert.equal((await locate(mouseUser, venue.lat, venue.lng, matchId)).status, 200);
     }
     const mouseSnap = (await env.call('GET', url, undefined, mouseUser.token)).data;
     assert.equal(mouseSnap.supply.held, true);

@@ -4,14 +4,22 @@ const shareLabel=(cat,mouse)=>cat&&mouse?'猫鼠都共享':cat?'仅猫共享':mo
 Page({
  data:{roomId:'',fontScale:1,navHeight:64,themeMode:'day',nightMode:false,mouseTeamVision:false,editable:false,canEditRules:false,hidingSeconds:60,chaseMinutes:6,catVisionM:300,mouseVisionM:200,clueBufferM:200,catTeamShare:true,mouseTeamShare:true,visionShareLabel:'猫鼠都共享',capturedSpectate:false,allowLateJoin:true,dirty:false,loading:false,saving:false,loaded:false,error:'',notice:'',
   supplySetup:null,supplyChecked:false,canManageSupply:false,supplyMessage:'',unsavedModalOpen:false},
- onLoad(o){this.setData({...presentation.metrics(),roomId:o.roomId||''});this.serial=0;},
- onShow(){this.active=true;this.serial++;this.body=null;try{if(typeof wx!=='undefined'&&'getStorageSync' in wx){const raw=wx.getStorageSync('sdvTheme'),mode=raw==='night'||raw==='dusk'?raw:'day',n=mode!=='day';if(mode!==this.data.themeMode||n!==!!this.data.nightMode)this.setData({themeMode:mode,nightMode:n});}}catch{}this.load();},
+ onLoad(o){this.channel=this.getOpenerEventChannel?.();this.setData({...presentation.metrics(),roomId:o.roomId||''});this.serial=0;},
+ onShow(){this.active=true;this.serial++;this.returning=false;this.syncUnloadAlert(this.data.dirty);try{if(typeof wx!=='undefined'&&'getStorageSync' in wx){const raw=wx.getStorageSync('sdvTheme'),mode=raw==='night'||raw==='dusk'?raw:'day',n=mode!=='day';if(mode!==this.data.themeMode||n!==!!this.data.nightMode)this.setData({themeMode:mode,nightMode:n});}}catch{}this.load();},
  onHide(){this.active=false;this.serial++;this.syncUnloadAlert(false);this.setData({loading:false,saving:false,unsavedModalOpen:false,supplySetup:null,supplyChecked:false,supplyMessage:'',canManageSupply:false});},onUnload(){this.onHide();},onResize(e){this.setData(presentation.resize(e));},
  syncUnloadAlert(dirty){if(typeof wx==='undefined')return;try{if(dirty&&typeof wx.enableAlertBeforeUnload==='function')wx.enableAlertBeforeUnload({message:'规则修改尚未保存，确认放弃并返回？'});else if(!dirty&&typeof wx.disableAlertBeforeUnload==='function')wx.disableAlertBeforeUnload();}catch{}},
- onTapBack(){if(this.data.dirty){this.setData({unsavedModalOpen:true});return;}this.navigateBackNow();},
+ onTapBack(){if(this.data.saving||this.returning)return;if(this.data.dirty){this.setData({unsavedModalOpen:true});return;}this.navigateBackNow();},
  closeUnsavedModal(){this.setData({unsavedModalOpen:false});},
  confirmDiscardBack(){this.setData({unsavedModalOpen:false,dirty:false});this.syncUnloadAlert(false);this.navigateBackNow();},
- navigateBackNow(){if(typeof getCurrentPages==='function'&&getCurrentPages().length<=1)wx.reLaunch({url:'/pages/index/index'});else wx.navigateBack({delta:1,fail:()=>wx.reLaunch({url:'/pages/index/index'})});},
+ navigateBackNow(){
+  if(this.returning)return;
+  this.returning=true;
+  const fail=()=>{this.returning=false;if(this.active)this.setData({error:'暂时无法返回房间，请重试'});};
+  try{
+   if(typeof getCurrentPages==='function'&&getCurrentPages().length<=1)wx.redirectTo({url:'/pages/room/room?roomId='+encodeURIComponent(this.data.roomId),fail});
+   else wx.navigateBack({delta:1,fail});
+  }catch{fail();}
+ },
  async load(supplyOnly=false){
   if(!this.active||this.data.loading)return;
   if(!this.data.roomId){this.setData({error:'缺少房间参数，请返回重进',editable:false,canEditRules:false});return;}
@@ -31,13 +39,15 @@ Page({
    this.version=s.version;
    const live=s.match&&!['FINISHED','CANCELLED'].includes(s.match.phase);
    const canEditRules=!!s.owner&&!live;
-   if(supplyOnly===true){
+   // Refresh permissions/version without replacing a draft after a conflict,
+   // retry, or round trip through the background.
+   if(supplyOnly===true||this.data.dirty){
     this.setData({
      supplySetup:s.supplySetup?{enabled:!!s.supplySetup.enabled}:null,
      supplyChecked:!!s.supplySetup?.enabled,
      canManageSupply:!!s.supplySetup&&canEditRules,
      supplyLocked:!!live,
-     canEditRules,
+     canEditRules,editable:canEditRules&&!s.rules?.vision&&typeof s.settings?.mouseTeamVision==='boolean',
      error:''
     });
     return s;
@@ -118,8 +128,10 @@ Page({
    }
    await api.supplySettings(room,this.supplyRetry.body);
    if(!current())return;
-   this.supplyRetry=null;await this.load(true);
-   if(current()&&!this.data.error)this.setData({supplyMessage:'已保存，请全员重新准备'});
+   this.supplyRetry=null;const fresh=await this.load(true);
+   if(!current()||this.data.error)return;
+   if(fresh?.supplySetup?.enabled!==wanted){this.setData({error:'道具状态已变化，请核对后重试'});return;}
+   this.supplyApplied(fresh);
   }catch(e){
    if(!current())return;
    if(e.code)this.supplyRetry=null;
@@ -127,12 +139,43 @@ Page({
     const fresh=await this.load(true);
     if(!current())return;
     if(!e.code && fresh?.supplySetup?.enabled===wanted){
-     this.supplyRetry=null;this.setData({supplyMessage:'已与房间同步'});return;
+     this.supplyRetry=null;this.supplyApplied(fresh);return;
     }
    }
    if(current())this.setData({error:e.message||e.errMsg||'网络中断，请重试同一操作'});
   }finally{if(current())this.setData({saving:false,supplyChecked:!!this.data.supplySetup?.enabled});}
  },
+ supplyApplied(fresh){
+  this.body=null;
+  const supplyEnabled=fresh.supplySetup.enabled;
+  this.setData({supplyMessage:'已保存并同步 · 道具已'+(supplyEnabled?'开启':'关闭')+'并生效，请全员重新准备'});
+  this.channel?.emit('settingsSaved',{version:fresh.version,supplyEnabled});
+ },
  toggle(e){if(!this.data.editable||this.data.saving)return;this.body=null;this.setData({mouseTeamVision:!!e.detail.value,dirty:true,error:''});},
- async save(){if(!this.active||!this.data.canEditRules||this.data.saving||!this.data.dirty)return;const run=this.serial;if(!this.body)this.body={commandId:uuid(),expectedVersion:this.version,hidingSeconds:this.data.hidingSeconds,chaseMinutes:this.data.chaseMinutes,catVisionM:this.data.catVisionM,mouseVisionM:this.data.mouseVisionM,catTeamShare:this.data.catTeamShare,mouseTeamShare:this.data.mouseTeamShare,capturedSpectate:!!this.data.capturedSpectate,allowLateJoin:!!this.data.allowLateJoin};this.setData({saving:true,error:''});try{const r=await api.settings(this.data.roomId,this.body);if(!this.active||run!==this.serial)return;this.version=r.version;this.body=null;this.setData({dirty:false,notice:'已保存，开局将按新设置执行'});this.syncUnloadAlert(false);}catch(e){if(!this.active||run!==this.serial)return;if(e.code==='VERSION_CONFLICT'){this.body=null;await this.load(false);if(this.active&&run===this.serial)this.setData({error:'房间状态已变化，已重新读取配置；请确认后再次保存'});}else this.setData({error:e.code==='HTTP_404'?'服务端需要更新到最新版本':e.message});}finally{if(this.active&&run===this.serial)this.setData({saving:false});}}
+ async save(){
+  if(!this.active||!this.data.canEditRules||this.data.saving||this.data.loading||this.returning)return;
+  if(!this.data.dirty){this.navigateBackNow();return;}
+  const run=this.serial,d=this.data;
+  if(!this.body)this.body={
+   commandId:uuid(),expectedVersion:this.version,hidingSeconds:d.hidingSeconds,chaseMinutes:d.chaseMinutes,
+   catVisionM:d.catVisionM,mouseVisionM:d.mouseVisionM,catTeamShare:d.catTeamShare,mouseTeamShare:d.mouseTeamShare,
+   capturedSpectate:!!d.capturedSpectate,allowLateJoin:!!d.allowLateJoin
+  };
+  this.setData({saving:true,error:''});
+  try{
+   const r=await api.settings(this.data.roomId,this.body);
+   if(!this.active||run!==this.serial)return;
+   if(!Number.isFinite(r?.version))throw Error('未收到保存结果，请重试');
+   this.version=r.version;this.body=null;
+   this.setData({dirty:false,notice:'已保存，开局将按新设置执行'});this.syncUnloadAlert(false);
+   this.channel?.emit('settingsSaved',{version:r.version,rules:r.rules});
+   this.navigateBackNow();
+  }catch(e){
+   if(!this.active||run!==this.serial)return;
+   if(e.code==='VERSION_CONFLICT'){
+    this.body=null;const fresh=await this.load(true);
+    if(this.active&&run===this.serial&&fresh)this.setData({error:this.data.canEditRules?'房间状态已变化，草稿已保留，请核对后再次保存':'本局已开始或权限已变化，无法保存规则'});
+   }else this.setData({error:e.code==='HTTP_404'?'服务端需要更新到最新版本':e.message||'保存未确认，草稿已保留，请重试'});
+  }finally{if(this.active&&run===this.serial)this.setData({saving:false});}
+ }
 });

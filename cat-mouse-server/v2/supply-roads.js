@@ -4,11 +4,13 @@ const {randomInt, randomUUID} = require('node:crypto');
 const {insideClearance, outline} = require('../shared/venue-boundary');
 const {gcjToWgs} = require('../shared/display-wgs84');
 const {wgs84togcj02} = require('../shared/vendor/coordtransform');
-const {walkableRoad} = require('../shared/walkable-road');
+const {roadsideWalk,publicMainRoad,roadsideBarrier,restrictedArea} = require('../shared/walkable-road');
 const {RADIUS} = require('./supply-zones');
 const native = require('../shared/native-venue');
 
 const localMaps = ['xuanwu-v4', 'seu-jiulonghu-v1', 'seu-sipailou-v1'];
+const ROADSIDE_MAX_M=30, MAIN_CLEARANCE_M=8;
+const PARALLEL_COS=Math.cos(Math.PI/6);
 const TILE_Z = 14;
 const N = 2 ** TILE_Z;
 
@@ -26,45 +28,67 @@ function closestFraction(x, y, dx, dy) {
   return Math.max(0, Math.min(1, (x * dx + y * dy) / (dx * dx + dy * dy || 1)));
 }
 
-function trafficIndex(roads, venue, box, east) {
+function roadIndex(roads, venue, box, east) {
   // A sidewalk may run alongside a street. Reject points in the street or
   // crossing it. Index short geographic segments so checks stay local.
   const cells = new Map(), bin = 48;
   const west = wrapLng(box.west - venue.lng) * east, eastEdge = wrapLng(box.east - venue.lng) * east;
   const south = (box.south - venue.lat) * 111320, north = (box.north - venue.lat) * 111320;
-  for (const {line, buffer} of roads) for (let i = 1; i < line.length; i++) {
+  for (const {line, buffer, mainRoad} of roads) for (let i = 1; i < line.length; i++) {
     const a = line[i - 1], b = line[i];
     const ax = wrapLng(a[0] - venue.lng) * east, ay = (a[1] - venue.lat) * 111320;
     const dx = wrapLng(b[0] - a[0]) * east, dy = (b[1] - a[1]) * 111320;
-    const segment = {ax, ay, dx, dy, buffer};
-    const x0 = Math.floor(Math.max(west, ax + Math.min(0, dx) - buffer) / bin);
-    const x1 = Math.floor(Math.min(eastEdge, ax + Math.max(0, dx) + buffer) / bin);
-    const y0 = Math.floor(Math.max(south, ay + Math.min(0, dy) - buffer) / bin);
-    const y1 = Math.floor(Math.min(north, ay + Math.max(0, dy) + buffer) / bin);
+    const segment = {ax, ay, dx, dy, buffer, mainRoad};
+    const reach=mainRoad?ROADSIDE_MAX_M:buffer;
+    const x0 = Math.floor(Math.max(west, ax + Math.min(0, dx) - reach) / bin);
+    const x1 = Math.floor(Math.min(eastEdge, ax + Math.max(0, dx) + reach) / bin);
+    const y0 = Math.floor(Math.max(south, ay + Math.min(0, dy) - reach) / bin);
+    const y1 = Math.floor(Math.min(north, ay + Math.max(0, dy) + reach) / bin);
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
       const key = x + '/' + y;
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(segment);
     }
   }
-  return (x,y) => (cells.get(Math.floor(x/bin)+'/'+Math.floor(y/bin)) || []).some(s => {
-    const t = closestFraction(x - s.ax, y - s.ay, s.dx, s.dy);
-    return Math.hypot(x - s.ax - t*s.dx, y - s.ay - t*s.dy) <= s.buffer;
-  });
+  return (x,y,walkX,walkY) => {
+    let besideMain=false;
+    for(const s of cells.get(Math.floor(x/bin)+'/'+Math.floor(y/bin)) || []){
+      const t=closestFraction(x-s.ax,y-s.ay,s.dx,s.dy);
+      const gap=Math.hypot(x-s.ax-t*s.dx,y-s.ay-t*s.dy);
+      if(gap<=s.buffer)return false;
+      if(s.mainRoad && gap<=ROADSIDE_MAX_M && Math.abs(s.dx*walkX+s.dy*walkY)>=
+          PARALLEL_COS*Math.hypot(s.dx,s.dy)*Math.hypot(walkX,walkY) &&
+          Math.hypot(s.dx,s.dy)>0 && Math.hypot(walkX,walkY)>0)besideMain=true;
+    }
+    return besideMain;
+  };
 }
 
 // Interpolate on pedestrian lines in GCJ-02. Binning before sampling avoids a
 // bias towards ways with many digitized vertices.
-function sampleSites(venue, data, box, pick) {
+function insideRing(lng,lat,ring){
+  let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [ax,ay]=ring[i], [bx,by]=ring[j];
+    if((ay>lat)!==(by>lat) && wrapLng(lng-ax)<wrapLng(bx-ax)*(lat-ay)/(by-ay))inside=!inside;
+  }
+  return inside;
+}
+function barrierRoad(line){
+  return {line:line.length===1?[line[0],line[0]]:line,buffer:ROADSIDE_MAX_M};
+}
+function sampleSites(venue, data, box, pick, near) {
   const cells = new Map(), east = 111320 * Math.cos(venue.lat * Math.PI / 180);
-  const traffic=trafficIndex(data.flatMap(d=>d.traffic),venue,box,east);
+  const qualifies=roadIndex(data.flatMap(d=>d.traffic),venue,box,east);
+  const restricted=data.flatMap(d=>d.restricted||[]);
   const segments=[];
-  function consider(lng, lat) {
+  function consider(lng, lat, dx, dy) {
     const rel = venue.lng + wrapLng(lng - venue.lng);
     if (rel < box.west || rel > box.east || lat < box.south || lat > box.north) return;
     const x = wrapLng(lng - venue.lng) * east, y = (lat - venue.lat) * 111320;
     const key = Math.floor(x / 16) + '/' + Math.floor(y / 16);
-    if (!cells.has(key) && !traffic(x,y) && insideClearance(venue, {lat, lng: wrapLng(lng)}) >= RADIUS + 1) {
+    if(near && Math.hypot(wrapLng(lng-near.lng)*east,(lat-near.lat)*111320)>12)return;
+    if (!cells.has(key) && qualifies(x,y,dx*east,dy*111320) && !restricted.some(r=>insideRing(lng,lat,r)) && insideClearance(venue, {lat, lng: wrapLng(lng)}) >= RADIUS + 1) {
       cells.set(key, {lat, lng: wrapLng(lng), x, y});
     }
   }
@@ -77,10 +101,11 @@ function sampleSites(venue, data, box, pick) {
       const dx = dLng, dy = b[1] - a[1];
       const length=Math.hypot(dx * east, dy * 111320);
       segments.push({a,dx,dy,length});
-      const t=closestFraction(-wrapLng(a[0]-venue.lng)*east,(venue.lat-a[1])*111320,dx*east,dy*111320);
-      consider(a[0]+t*dx,a[1]+t*dy);
+      const anchor=near||venue;
+      const t=closestFraction(wrapLng(anchor.lng-a[0])*east,(anchor.lat-a[1])*111320,dx*east,dy*111320);
+      consider(a[0]+t*dx,a[1]+t*dy,dx,dy);
       const steps = Math.max(1, Math.ceil(length / 14));
-      for (let j = 0; j <= steps; j++) consider(a[0] + dx * j / steps, a[1] + dy * j / steps);
+      for (let j = 0; j <= steps; j++) consider(a[0] + dx * j / steps, a[1] + dy * j / steps, dx, dy);
     }
   }
   // A polygon just over 102 m wide can have only a few metres of usable road.
@@ -89,7 +114,7 @@ function sampleSites(venue, data, box, pick) {
   function refine(s, lo, hi){
     const t=(lo+hi)/2,half=s.length*(hi-lo)/2,lng=s.a[0]+s.dx*t,lat=s.a[1]+s.dy*t;
     if(insideClearance(venue,{lat,lng:wrapLng(lng)})+half<RADIUS+1)return false;
-    consider(lng,lat);
+    consider(lng,lat,s.dx,s.dy);
     return cells.size>0 || (half>.25 && (refine(s,lo,t)||refine(s,t,hi)));
   }
   if(!cells.size)segments.some(s=>refine(s,0,1));
@@ -133,14 +158,30 @@ function venueTiles(venue, box) {
 
 async function tileRoads(getTile, {x, y}) {
   const bytes = await getTile({z: String(TILE_Z), x: String(x), y: String(y)});
-  const result={walks:[],traffic:[]};
+  const result={walks:[],traffic:[],restricted:[]};
   if (!bytes.length) return result;
   const [{VectorTile}, {default: Pbf}] = await Promise.all([import('@mapbox/vector-tile'), import('pbf')]);
-  const roads = new VectorTile(new Pbf(bytes)).layers.transportation;
+  const layers=new VectorTile(new Pbf(bytes)).layers;
+  const convert=line=>line.map(([lng,lat])=>wgs84togcj02(lng,lat));
+  for(const layer of [layers.barrier,layers.landuse,layers.poi,layers.transportation].filter(Boolean)){
+    for(let i=0;i<layer.length;i++){
+      const f=layer.feature(i),barrier=roadsideBarrier(f.properties),restricted=f.type===3&&restrictedArea(f.properties);
+      if(!barrier && !restricted)continue;
+      const g=f.toGeoJSON(x,y,TILE_Z).geometry;
+      const lines=g.type==='Point'?[[g.coordinates]]:g.type==='MultiPoint'?g.coordinates.map(p=>[p]):
+        g.type==='LineString'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates.flat():g.coordinates;
+      for(const line of lines){
+        if(barrier)result.traffic.push(barrierRoad(convert(line)));
+        if(restricted)result.restricted.push(convert(line));
+      }
+    }
+  }
+  const roads=layers.transportation;
   for (let i = 0; roads && i < roads.length; i++) {
     const f = roads.feature(i), p = f.properties;
     if (f.type !== 2) continue;
-    const walk=p.class==='path' && walkableRoad(p,p.subclass);
+    const walk=p.class==='path' && (p.subclass==='sidewalk'
+      ? roadsideWalk({...p,footway:'sidewalk'},'footway') : roadsideWalk(p,p.subclass));
     const major=['motorway','trunk','primary','secondary','tertiary'].includes(p.class);
     const traffic=(!p.brunnel && (major||['minor','service','track','rail','transit','busway'].includes(p.class)));
     if(!walk&&!traffic)continue;
@@ -148,28 +189,30 @@ async function tileRoads(getTile, {x, y}) {
     for (const line of g.type === 'LineString' ? [g.coordinates] : g.coordinates) {
       const coords=line.map(([lng, lat]) => wgs84togcj02(lng, lat));
       if(walk)result.walks.push(coords);
-      else result.traffic.push({line:coords,buffer:major?8:4});
+      else result.traffic.push({line:coords,buffer:major?MAIN_CLEARANCE_M:4,mainRoad:publicMainRoad(p,p.class)});
     }
   }
   return result;
 }
 
-async function roadSites(venue, getTile, pick = randomInt) {
+async function roadSites(venue, getTile, pick = randomInt, near) {
   const box = bounds(outline(venue), venue);
   const local = venue.mapId === native.id ? localMaps : localMaps.filter(id => id === (venue.mapId || localMaps[0]));
   const maps = local.map(id => {
     const {features}=require('./organizer/web/venues/' + id + '.json');
-    return {walks:features.filter(f=>f.walkable).flatMap(f=>f.rings),
+    return {walks:features.filter(f=>f.sidewalk).flatMap(f=>f.rings),
       traffic:features.filter(f=>!f.walkable&&['artery','road'].includes(f.k))
-        .flatMap(f=>f.rings.map(line=>({line,buffer:f.k==='artery'?8:4})))};
+        .flatMap(f=>f.rings.map(line=>({line,buffer:f.k==='artery'?MAIN_CLEARANCE_M:4,mainRoad:f.mainRoad===true})))
+        .concat(features.filter(f=>f.barrier).flatMap(f=>f.rings.map(barrierRoad))),
+      restricted:features.filter(f=>f.restricted).flatMap(f=>f.rings)};
   });
-  const sites = sampleSites(venue, maps, box, pick);
+  const sites = sampleSites(venue, maps, box, pick, near);
   if (sites.length) return sites;
   if (venue.mapId === native.id) {
     const tiles = venueTiles(venue, box);
     const reads = await Promise.allSettled(tiles.map(t => tileRoads(getTile, t)));
     const available = reads.filter(r=>r.status==='fulfilled').map(r=>r.value);
-    const onlineSites = sampleSites(venue, available, box, pick);
+    const onlineSites = sampleSites(venue, [...maps,...available], box, pick, near);
     if (onlineSites.length) return onlineSites;
     if (reads.some(r => r.status === 'rejected')) throw Error('SUPPLY_ROADS_UNAVAILABLE');
   }

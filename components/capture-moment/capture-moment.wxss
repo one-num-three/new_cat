@@ -1,0 +1,48 @@
+/* Four generated poses. Hold the last through dismissal. */
+.moment{
+  position:fixed;left:50%;top:48%;z-index:65;
+  width:76vw;max-width:310px;box-sizing:border-box;
+  transform:translate(-50%,-50%);
+  border:3px solid #442615;background:#fff0c6;
+  box-shadow:0 0 0 2px #ffcf79,0 0 0 4px #592e17,0 6px 0 4px #351a13,0 14px 32px #38231055;
+  font-family:CatMouseFusionUI,ParkReplicaUI,sans-serif;color:#482911;
+  animation:tagIn .16s ease-out both,tagOut .19s 1.83s ease-in forwards;
+}
+.scene{position:relative;width:100%;height:0;padding-bottom:50%;overflow:hidden;background:#d7efdc}
+.night .scene{background:#243849}
+.film{
+  position:absolute;top:0;left:0;width:400%;height:100%;
+  max-width:none;image-rendering:pixelated;
+  animation:tagChase 1.4s steps(1,end) both;
+}
+.caption{
+  display:flex;align-items:center;justify-content:center;gap:4px 12px;
+  padding:9px 7px 10px;flex-wrap:wrap;border-top:3px solid #613416;
+  box-shadow:inset 0 3px #fff9dd,inset 0 -4px #e4af64;
+  line-height:1.4;text-align:center;
+}
+.headline{font-size:calc(20px * var(--size));color:#984406;font-weight:bold}
+.cat .headline{animation:tagCatch .32s .66s ease-out}
+.mouse .headline{color:#305b78;animation:tagHop .37s .68s ease-out}
+@keyframes tagCatch{0%,100%{transform:scale(1)}35%{transform:translateY(-2px) scale(1.1)}}
+@keyframes tagHop{0%,100%{transform:translateY(0)}35%{transform:translateY(-5px) rotate(-3deg)}75%{transform:translateY(1px)}}
+.detail{font-size:calc(14px * var(--size))}
+.night{color:#ffedc9;background:#32283b;border-color:#2a1821}
+.night .caption{box-shadow:inset 0 2px #805843,inset 0 -4px #201927}
+.night .headline{color:#ffc372}.night.mouse .headline{color:#a7eaff}
+@keyframes tagIn{from{opacity:0;transform:translate(-50%,-43%) scale(.93)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes tagChase{
+  0%{transform:translateX(0)}
+  37%{transform:translateX(-25%)}
+  54%{transform:translateX(-50%)}
+  79%,100%{transform:translateX(-75%)}
+}
+@keyframes tagOut{to{opacity:0;transform:translate(-50%,-54%)}}
+@media(prefers-reduced-motion:reduce){
+  .moment,.film,.moment .headline{animation:none}
+  .film{transform:translateX(-75%)}
+}
+/* Leave the map's right-hand emergency control reachable throughout the scene. */
+@media(max-width:430px){.moment{max-width:calc(100vw - 116px)}}
+@media(max-width:350px){.detail{font-size:calc(12px * var(--size))}}
+@media(max-height:460px){.moment{max-width:40vh}.caption{padding:5px}.headline{font-size:16px}.detail{font-size:12px}}

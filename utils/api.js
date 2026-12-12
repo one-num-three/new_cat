@@ -138,7 +138,7 @@ function handleFail(err, startTime, reject) {
   reject(err);
 }
 
-// 猫鼠行动相关 API
+// 猫鼠行迹相关 API
 export const gameAPI = {
   // 创建房间
   createRoom(data) {
@@ -154,7 +154,7 @@ export const gameAPI = {
     });
   },
   
-  // 重新加入猫鼠行动（被踢出的玩家恢复积分）
+  // 重新加入猫鼠行迹（被踢出的玩家恢复积分）
   rejoinGame(roomId, playerId) {
     return request({ 
       url: `/api/game/room/${roomId}/rejoin`, 
@@ -178,7 +178,7 @@ export const gameAPI = {
     });
   },
   
-  // 开始猫鼠行动
+  // 开始猫鼠行迹
   startGame(roomId, playerId) {
     return request({ 
       url: `/api/game/room/${roomId}/start`, 
@@ -187,7 +187,7 @@ export const gameAPI = {
     });
   },
   
-  // 获取猫鼠行动状态（带视野过滤）
+  // 获取猫鼠行迹状态（带视野过滤）
   getGameStatus(gameId, playerId, latitude, longitude) {
     let url = `/api/game/${gameId}/status`;
     if (playerId && latitude && longitude) {
@@ -214,7 +214,7 @@ export const gameAPI = {
     });
   },
   
-  // 结束猫鼠行动
+  // 结束猫鼠行迹
   endGame(gameId, winner) {
     return request({ 
       url: `/api/game/${gameId}/end`, 
@@ -239,7 +239,7 @@ export const gameAPI = {
     });
   },
   
-  // 离开猫鼠行动（掉线）
+  // 离开猫鼠行迹（掉线）
   leaveGame(gameId, playerId) {
     return request({ 
       url: `/api/game/${gameId}/leave`, 
@@ -266,7 +266,7 @@ export const gameAPI = {
     });
   },
   
-  // 完成任务（支持猫鼠行动中的猜数字任务）
+  // 完成任务（支持猫鼠行迹中的猜数字任务）
   completeTask(gameId, playerId, taskData) {
     return request({ 
       url: `/api/game/${gameId}/task/complete`, 
@@ -316,9 +316,9 @@ export const systemAPI = {
   }
 };
 
-// 猫鼠行动历史 API
+// 猫鼠行迹历史 API
 export const historyAPI = {
-  // 获取猫鼠行动历史
+  // 获取猫鼠行迹历史
   getHistory(userId) {
     return request({ url: `/api/game/history/${userId}` });
   }

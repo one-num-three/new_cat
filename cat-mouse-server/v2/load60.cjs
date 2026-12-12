@@ -18,19 +18,20 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const sockets=[];
   const sharedVision=process.env.LOAD_SHARED_VISION==='true';
   const supplyZones=process.env.LOAD_SUPPLY_ZONES==='true';
+  const origin=supplyZones?{lat:32.0583889,lng:118.7960004}:{lat:32,lng:118};
   let itemsUsed=0;
   try {
     ctx=await createServer({env:{NODE_ENV:'test',ENABLE_LOCAL_TEST_IDENTITIES:'true',DATA_DIR:dataDir,DATABASE_URL:loadDatabaseUrl}});
     const rooms=[],users=[];
     for(let roomIndex=0;roomIndex<5;roomIndex++){
       const ids=Array.from({length:12},()=>crypto.randomUUID());
-      const room=await ctx.service.create(ids[0],{total:12,venue:{lat:32,lng:118,radiusM:200,confirmed:true},nickname:'p0'});
+      const room=await ctx.service.create(ids[0],{total:12,venue:{...origin,...(supplyZones?{mapId:'seu-sipailou-v1'}:{}),radiusM:200,confirmed:true},nickname:'p0'});
       for(let i=1;i<12;i++)await ctx.service.join(room.roomId,ids[i],`p${i}`);
       const members=[];
       for(const id of ids){const session=await ctx.store.createSession(id);const user={roomId:room.roomId,id,token:session.token,seq:0};members.push(user);users.push(user);}
       if(supplyZones){
         const host=members[0];
-        await ctx.service.location(room.roomId,host.id,{lat:32,lng:118,accuracy:5,sampledAt:Date.now(),sampleSeq:++host.seq,coordinateSystem:'gcj02'});
+        await ctx.service.location(room.roomId,host.id,{...origin,accuracy:5,sampledAt:Date.now(),sampleSeq:++host.seq,coordinateSystem:'gcj02'});
         for(const action of ['addHere','enable']){
           const state=await ctx.service.read(room.roomId,host.id);
           await ctx.service.setSupply(room.roomId,host.id,{action,expectedVersion:state.version,commandId:crypto.randomUUID(),...(action==='addHere'?{walkableConfirmed:true}:{})});
@@ -40,11 +41,11 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
       rooms.push({roomId:room.roomId,owner:ids[0],members});
     }
     for(const room of rooms)for(const u of room.members){
-      await ctx.service.location(u.roomId,u.id,{lat:32,lng:118,accuracy:5,sampledAt:Date.now(),sampleSeq:++u.seq,coordinateSystem:'gcj02'});
+      await ctx.service.location(u.roomId,u.id,{...origin,accuracy:5,sampledAt:Date.now(),sampleSeq:++u.seq,coordinateSystem:'gcj02'});
       await ctx.service.ready(u.roomId,u.id,true);
     }
     for(const room of rooms){
-      for(const u of room.members)await ctx.service.location(u.roomId,u.id,{lat:32,lng:118,accuracy:5,sampledAt:Date.now(),sampleSeq:++u.seq,coordinateSystem:'gcj02'});
+      for(const u of room.members)await ctx.service.location(u.roomId,u.id,{...origin,accuracy:5,sampledAt:Date.now(),sampleSeq:++u.seq,coordinateSystem:'gcj02'});
       const started=await ctx.service.start(room.roomId,room.owner);for(const u of room.members)u.matchId=started.match.id;
     }
     ctx.server.listen(0,'127.0.0.1');await new Promise(resolve=>ctx.server.once('listening',resolve));
@@ -60,7 +61,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     sockets.push(...await Promise.all(users.map(connect)));
     if(sharedVision||supplyZones){const warming=Date.now();while((await ctx.service.read(rooms[0].roomId,rooms[0].owner)).match.phase==='HIDING'){
       if(Date.now()-warming>75000)throw Error('LOAD_CHASE_WARMUP_TIMEOUT');
-      for(const u of users)await ctx.service.location(u.roomId,u.id,{lat:32,lng:118,accuracy:5,sampledAt:Date.now(),sampleSeq:++u.seq,coordinateSystem:'gcj02',matchId:u.matchId});await sleep(2000);
+      for(const u of users)await ctx.service.location(u.roomId,u.id,{...origin,accuracy:5,sampledAt:Date.now(),sampleSeq:++u.seq,coordinateSystem:'gcj02',matchId:u.matchId});await sleep(2000);
     }}
     // 预热期间的WS帧不能除以之后8秒采样窗口，否则会夸大带宽。
     wsFrames=0;wsBytes=0;
@@ -68,9 +69,9 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     for(let cycle=0;cycle<(supplyZones?8:4);cycle++){
       const wave=performance.now();
       await Promise.all(users.map(async u=>{
-        const began=performance.now();u.sentAt=began;u.expectedLat=32+(cycle+1)*0.00001;
+        const began=performance.now();u.sentAt=began;u.expectedLat=origin.lat+(cycle+1)*0.00001;
         try{
-          const res=await fetch(`${base}/api/v2/rooms/${u.roomId}/location`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${u.token}`},body:JSON.stringify({lat:u.expectedLat,lng:118,accuracy:5,sampledAt:Date.now(),sampleSeq:++u.seq,coordinateSystem:'gcj02',matchId:u.matchId})});
+          const res=await fetch(`${base}/api/v2/rooms/${u.roomId}/location`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${u.token}`},body:JSON.stringify({lat:u.expectedLat,lng:origin.lng,accuracy:5,sampledAt:Date.now(),sampleSeq:++u.seq,coordinateSystem:'gcj02',matchId:u.matchId})});
           if(!res.ok || !(await res.json()).accepted)locationFailures++;
         }catch{locationFailures++;}
         locationMs.push(performance.now()-began);

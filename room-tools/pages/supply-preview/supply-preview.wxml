@@ -1,0 +1,18 @@
+<view wx:if="{{ready}}" class="rehearsal">
+ <view class="heading"><text class="eyebrow">场地演练</text><text class="title">补给会落在哪里？</text></view>
+ <view class="filters">
+  <picker range="{{mapNames}}" value="{{mapIndex}}" bindchange="changeMap"><view class="choice">{{mapNames[mapIndex]}} ▾</view></picker>
+  <picker range="{{layoutNames}}" value="{{layoutIndex}}" bindchange="changeLayout"><view class="choice">{{label}} ▾</view></picker>
+ </view>
+ <map class="field" id="supplyMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="16" include-points="{{fitPoints}}" markers="{{markers}}" circles="{{circles}}" polyline="{{showRoads?roads:[]}}" enable-scroll enable-zoom />
+ <view class="legend"><text>棕线 · 公共主路</text><text>青线 · 人行道</text><button bindtap="toggleRoads">{{showRoads?'隐藏路网':'显示路网'}}</button></view>
+ <view wx:if="{{hasSite}}" class="summary">
+  <view class="row"><text class="wave">第 {{wave+1}} / 3 轮</text><text class="site">候选 {{siteId}} / {{siteCount}}</text></view>
+  <view class="metrics"><view><text class="num">{{nearest}} m</text><text>最近玩家到圈心</text></view><view><text class="num">{{edge}} m</text><text>到圈边的直线距离</text></view></view>
+  <text class="note">{{reason}}</text>
+  <button class="next" bindtap="next">{{wave===2?'重新演练':'查看下一次投放'}}</button>
+ </view>
+ <view wx:else class="summary"><text class="wave">这一范围没有可投放点</text><text class="note">未找到符合条件的公共主路人行道。本场可照常追逐；开启道具需把活动范围选在有路侧人行道的区域。</text></view>
+ <text class="foot">2 猫 4 鼠均为模拟玩家。补给圈半径 50 米，旗帜标记本轮落点，浅色小点是其他候选。围栏、门禁和临时封路仍需现场确认。</text>
+ <text class="credit">路网 © OpenStreetMap contributors</text>
+</view>

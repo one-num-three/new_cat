@@ -89,7 +89,14 @@ class Store {
     const value = byId ? idOrCode : idOrCode.toUpperCase();
     const sql = `SELECT * FROM rooms WHERE ${byId ? 'id' : 'code'}=$1${lock && !this.embedded ? ' FOR UPDATE' : ''}`;
     const r = await (db === this.db ? this.query(sql, [value]) : db.query(sql, [value]));
-    return r.rows[0] || null;
+    const room = r.rows[0] || null, match = room?.state?.match;
+    // Older terminal rooms did not freeze the export roles in the snapshot.
+    if (match && !match.trackManagers && ['FINISHED','CANCELLED'].includes(match.phase)) {
+      const roles = `SELECT result->>'ownerId' AS "ownerId", result->>'refereeId' AS "refereeId" FROM match_results WHERE match_id=$1`;
+      const saved = await (db === this.db ? this.query(roles,[match.id]) : db.query(roles,[match.id]));
+      match.trackManagers = saved.rows[0] || {};
+    }
+    return room;
   }
   save(db, room) { return db.query('UPDATE rooms SET owner_id=$2, state=$3 WHERE id=$1', [room.id, room.owner_id, JSON.stringify(room.state)]); }
   async commandLock(db,scope,actor,commandId){if(!this.embedded)await db.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[scope+':'+actor,commandId]);}

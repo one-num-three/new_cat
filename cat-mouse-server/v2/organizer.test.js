@@ -58,7 +58,7 @@ test('host adds marked simulation members across phases with room isolation and 
   assert.equal((await add(command)).playerId,a.playerId);
   assert.equal((await f.call(path,'GET',undefined,f.desk)).members.filter(p=>p.simulated).length,3);
 });
-async function fixture(t,{disk=false,offField=false}={}){
+async function fixture(t,{disk=false,offField=false,venue={lat:32.05551,lng:118.79991,radiusM:400,confirmed:true}}={}){
   const dbUrl=process.env.ORGANIZER_TEST_DATABASE_URL;
   if(dbUrl){const u=new URL(dbUrl);assert.ok(['127.0.0.1','localhost','[::1]'].includes(u.hostname)&&/^\/[a-z0-9_]+_organizertest$/.test(u.pathname));}
   const temp=fs.realpathSync(os.tmpdir());
@@ -81,7 +81,7 @@ async function fixture(t,{disk=false,offField=false}={}){
   }
   const users=[];for(let i=0;i<(offField?6:5);i++)users.push(await call('/api/v2/session/test','POST',{}));
   const [host,ref,player,other,outsider]=users, members=offField?[ref,player,other,users[5]]:users.slice(0,4);
-  const config={total:4,cats:1,mice:3,target:3,...(offField?{hostMode:'referee'}:{}),nickname:'主持名',venue:{lat:32.05551,lng:118.79991,radiusM:400,confirmed:true}};
+  const config={total:4,cats:1,mice:3,target:3,...(offField?{hostMode:'referee'}:{}),nickname:'主持名',venue};
   const room=await call('/api/v2/rooms','POST',config,host), rp='/api/v2/rooms/'+room.roomId;
   for(const [i,p] of members.filter(p=>p!==host).entries())await call(rp+'/join','POST',{nickname:'成员名'+i},p);
   async function pair(user,status=200){return call(rp+'/organizer/pair','POST',{},user,status);}
@@ -647,7 +647,7 @@ test('ordinary server and legacy rehearsal omit direct entry',async()=>{
 });
 
 test('workspace exposes full host/referee match controls (start, extend, judge, pause, resume, preset-broadcast, cancel) with live WS updates', async t => {
-  const f = await fixture(t, { offField: true });
+  const f = await fixture(t, { offField:true,venue:{mapId:'seu-sipailou-v1',lat:32.0583889,lng:118.7960004,radiusM:270,confirmed:true} });
   const wp = root + 'workspace/rooms/' + f.room.roomId;
   const rp = '/api/v2/rooms/' + f.room.roomId;
 
@@ -750,7 +750,7 @@ test('workspace exposes full host/referee match controls (start, extend, judge, 
   // Preset broadcasts: gather, last_2min, safety_boundary, pause_hold
   for (const [preset, expectedText] of [
     ['gather', '裁判通知：请全体成员立即返回集合点'],
-    ['last_2min', '裁判通知：最后 2 分钟提醒，请注意时间'],
+    ['last_2min', '距离本场结束还有 2 分钟'],
     ['safety_boundary', '裁判通知：请注意安全与活动边界，切勿越界'],
     ['pause_hold', '裁判通知：游戏已暂停，请原地等待']
   ]) {
@@ -787,6 +787,10 @@ test('workspace exposes full host/referee match controls (start, extend, judge, 
   assert.equal(withSupply.supplyZone.closesAt - withSupply.supplyZone.openedAt, 120000);
   assert.equal(typeof withSupply.supplyZone.lat, 'number');
   assert.equal(typeof withSupply.supplyZone.lng, 'number');
+  const relocation={matchId:started2.matchId,dropId:withSupply.supplyZone.dropId,commandId:randomUUID()};
+  const moved=await f.call(wp+'/supply/relocate','POST',relocation,f.desk);
+  assert.equal(moved.available,false);
+  assert.equal((await f.snap()).supplyZone,null);
 
   // Cancel started2 so room returns to pre-match lobby, then verify desk and workspace lobby-swap
   await f.call(wp + '/cancel', 'POST', await guard(), f.desk);

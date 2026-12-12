@@ -1,10 +1,21 @@
 {
-  "description": "猫鼠行动小程序 - 线下实景追逐活动",
+  "description": "猫鼠行迹小程序 - 线下实景追逐活动",
   "packOptions": {
     "ignore": [
+      {"type":"file","value":"assets/sdv-v1/hud-cat.svg"},
+      {"type":"file","value":"assets/sdv-v1/hud-mouse.svg"},
+      {"type":"file","value":"assets/sdv-v1/nav-kitten.svg"},
+      {"type":"file","value":"assets/sdv-v1/capture-strip.png"},
+      {"type":"file","value":"project.config.json"},
+      {"type":"file","value":"project.private.config.json"},
+      {"type":"file","value":"assets/pixel-v1/drawer-event-icon.png"},
+      {"type":"file","value":"assets/pixel-v1/role-cat.png"},
+      {"type":"file","value":"assets/pixel-v1/role-mouse.png"},
       {"type":"file","value":"assets/pixel-v1/FUSION-FONT-LICENSE.txt"},
       {"type":"file","value":"assets/pixel-v1/FONT-LICENSE.txt"},
       {"type":"file","value":"assets/pixel-v1/code-demo-art.png"},
+      {"type":"prefix","value":"assets/sdv-v1/guide-"},
+      {"type":"file","value":"assets/pixel-v1/drawer-rules-icon.png"},
       {"type":"file","value":"assets/pixel-v1/rules-icon-cat.png"},
       {"type":"file","value":"assets/pixel-v1/rules-icon-clock.png"},
       {"type":"file","value":"assets/pixel-v1/logo.png"},
@@ -496,6 +507,13 @@
           "scene": null
         },
         {
+          "id": 18,
+          "name": "邀请成员",
+          "pathName": "pages/room/room",
+          "query": "devPreview=invite",
+          "scene": null
+        },
+        {
           "id": 4,
           "name": "猫队地图",
           "pathName": "pages/map/map",
@@ -526,7 +544,7 @@
         {
           "id": 8,
           "name": "动态码",
-          "pathName": "pages/qrcode/qrcode",
+          "pathName": "pages/map/map",
           "query": "devPreview=code",
           "scene": null
         },

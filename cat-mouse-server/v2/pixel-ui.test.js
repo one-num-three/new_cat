@@ -128,7 +128,7 @@ test('dynamic room and terminal action labels use native text when source-button
   const cases=[
     ['room','start',{canStart:true},'开始活动',false],
     ['map','leave',{terminal:true},'回首页',true],
-    ['map','leave',{terminal:false},'退出活动',false]
+    ['map','leave',{terminal:false},'我退出本场',true]
   ];
   for(const [page,action,data,label,dynamic]of cases){
     const tag=control(page,action);assert.equal(expr(attr(tag,'label'),data),label);assert.equal(expr(attr(tag,'dynamic'),data),dynamic===false&&attr(tag,'dynamic')===undefined?undefined:dynamic,page+' '+action);
@@ -250,7 +250,7 @@ test('offline and paused headers cannot imply active pursuit, and large-code act
  for(const [data,expected] of [[{offline:true,uiState:'offline',phaseText:'追逐中'},'重连中'],[{offline:false,uiState:'paused',phaseText:'已暂停'},'已暂停'],[{offline:false,uiState:'captured',phaseText:'追逐中'},'追逐中'],[{offline:false,uiState:'hiding',phaseText:'躲藏阶段'},'躲藏阶段']])assert.equal(expr(label,data),expected);
  assert.equal(attr(control('qrcode','back'),'tone'),'plain');
  assert.match(read('pages/qrcode/qrcode.wxml'),/class="demoArt"[^>]*src="\/assets\/sdv-v1\/demo-cat-mouse.png"[^>]*mode="widthFix"/);
- for(const asset of ['drawer-title','hud-cat','hud-mouse'])assert.ok(w.includes('/assets/sdv-v1/'+asset+'.svg'));
+ for(const asset of ['drawer-title.svg','team-cat.png','team-mouse.png'])assert.ok(w.includes('/assets/sdv-v1/'+asset));
  assert.doesNotMatch(w,/ready-avatar-/);
 });
 

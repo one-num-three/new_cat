@@ -97,6 +97,7 @@
 .sdvModalBody{
   flex:0 1 auto;
   max-height:56vh;
+  clip-path:var(--modal-body-clip,none);
   padding:12px 14px;
   background:var(--modal-body-bg,#fbe3b0);
   box-sizing:border-box;
@@ -266,3 +267,6 @@
 
 .sdvModalHeader,.sdvModalFooter{flex-shrink:0}
 .sdvModalBody{min-height:0}
+
+.sdvModalFooter.sdvLongActions{flex-direction:column;gap:6px}
+.sdvLongActions .sdvModalBtn{flex:auto;width:100%!important;box-sizing:border-box}

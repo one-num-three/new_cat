@@ -8,7 +8,7 @@
           <map-icon kind="route" size="18" tone="leaf" />
           <text class="tracksTitle">{{scope==='all'?'全员轨迹':'我的轨迹'}}</text>
         </view>
-        <text class="sdvBadge {{settlementLabel && settlementLabel.indexOf('取消')>=0?'sdvBadgeGray':'sdvBadgeGreen'}}">{{settlementLabel || '读取中'}}</text>
+        <text class="sdvBadge {{settlementLabel==='已取消 · 已归档'?'sdvBadgeGray':'sdvBadgeGreen'}}">{{settlementLabel || (error?'未读取':'读取中')}}</text>
       </view>
       <text class="tracksSub">有效GPS · 保留7天</text>
     </view>
@@ -17,7 +17,7 @@
       <map wx:if="{{loaded && pointCount}}" class="trackMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="16" polyline="{{polylines}}" markers="{{markers}}" enable-zoom="{{true}}" enable-scroll="{{true}}" show-location="{{false}}" />
       <view wx:else class="trackEmpty">
         <image class="trackEmptyArt" src="/room-tools/assets/track-empty-map.svg" mode="aspectFit" aria-hidden="true" />
-        <text>{{loading?'正在读取轨迹…':error?'无法读取轨迹':'暂无有效定位轨迹'}}</text>
+        <text>{{loading?'正在读取轨迹…':error?'无法读取轨迹':'当前范围无可用轨迹点'}}</text>
       </view>
       <view wx:if="{{loaded && pointCount}}" class="trackLegendBar">
         <view class="trackLegendItem"><view class="legendDot legendDotCat"></view><text>猫队</text></view>
@@ -36,7 +36,7 @@
       </view>
       <view wx:for="{{players}}" wx:key="id" class="trackPlayer">
         <view class="trackIdentity">
-          <image class="trackRoleIcon" src="{{item.role==='cat'?'/assets/sdv-v1/hud-cat.svg':'/assets/sdv-v1/hud-mouse.svg'}}" mode="aspectFit" aria-hidden="true" />
+          <image class="trackRoleIcon" src="{{item.role==='cat'?'/assets/sdv-v1/team-cat.png':'/assets/sdv-v1/team-mouse.png'}}" mode="aspectFit" aria-hidden="true" />
           <text class="trackNickname">{{item.nickname}}</text>
         </view>
         <text class="trackPointCount">{{item.metricText || (item.points+' 点')}}</text>
@@ -68,7 +68,7 @@
     </view>
 
     <text wx:if="{{error}}" class="sdvError trackError" role="alert">{{error}}</text>
-    <button wx:if="{{error}}" class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="load">重新读取</button>
+    <button wx:if="{{error && !loaded}}" class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="load">重新读取</button>
     <image class="sdvMeadowFooter meadowBleed14" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
   </view>
 

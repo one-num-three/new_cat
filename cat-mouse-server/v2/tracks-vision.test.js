@@ -31,6 +31,36 @@ async function chase(h,legacyShare){
  return {started,cat,mice,matchId:m.id};
 }
 
+test('terminal track scopes stay with the archived owner across transfer, reload and legacy rooms',async()=>{
+ const h=await fixture();
+ try{
+  const {service:s,id,host,ids,store}=h;
+  const active=await s.start(id,host);
+  assert.equal(active.match.canExportAll,undefined);
+  await s.cancel(id,host);
+  const result=(await s.read(id,host)).match;
+  assert.equal(result.canExportAll,true);
+  assert.equal(result.canExportSelf,true);
+  assert.equal(result.endedAt,h.now());
+  assert.equal(result.trackManagers,undefined);
+  await s.leave(id,host);
+  const successor=ids[1],after=await s.read(id,successor);
+  assert.equal(after.owner,true);
+  assert.equal(after.match.canExportAll,false);
+  assert.equal(after.match.canExportSelf,true);
+  await assert.rejects(s.exportTracks(result.id,successor,'all'),/FORBIDDEN/);
+  assert.equal((await s.exportTracks(result.id,host,'all')).players.length,4);
+  const old=await store.room(id);
+  delete old.state.match.trackManagers;
+  await store.save(store,old);
+  const restarted=new Service(store,{localTest:true,now:h.now});
+  const restored=await restarted.read(id,successor);
+  assert.equal(restored.match.canExportAll,false);
+  assert.equal(restored.match.canExportSelf,true);
+  assert.equal((await store.room(id)).state.match.trackManagers.ownerId,host);
+ }finally{await h.close();}
+});
+
 test('settings are host-only, typed, versioned and atomic, retrying once does not clear a later ready state',async()=>{
  const h=await fixture();try{const {service:s,id,host,ids,store}=h;const before=await s.read(id,host),body={commandId:crypto.randomUUID(),expectedVersion:before.version,mouseTeamVision:false};
   await assert.rejects(s.setSettings(id,ids[1],body),/FORBIDDEN/);await assert.rejects(s.setSettings(id,host,{...body,owner:true}),/INVALID_CONFIG/);await assert.rejects(s.setSettings(id,host,{...body,mouseTeamVision:'true'}),/INVALID_CONFIG/);
@@ -114,7 +144,7 @@ test('distance vision is shown as a server rule even for the room owner',async()
  assert.deepEqual(p.data.vision,vision);assert.equal(p.data.hidingSeconds,60);assert.equal(p.data.editable,false);
 });
 test('settings UI retries the identical command, refreshes conflicts and ignores replies after leaving',async()=>{
- let reads=0,resolve;const calls=[],api={session:async()=>{},room:async()=>({owner:true,version:++reads,match:null,settings:{mouseTeamVision:false}}),settings:async(id,body)=>{calls.push(plain(body));throw Error('timeout');}};const p=settingsPage(api);await p.load();p.toggle({detail:{value:true}});await p.save();await p.save();assert.deepEqual(calls[0],calls[1]);api.settings=async()=>{const e=Error('conflict');e.code='VERSION_CONFLICT';throw e;};await p.save();assert.equal(p.data.mouseTeamVision,false);assert.match(p.data.error,/再次保存/);api.settings=()=>new Promise(r=>resolve=r);p.toggle({detail:{value:true}});const task=p.save();p.onHide();const before=plain(p.data);resolve({version:9,settings:{mouseTeamVision:true}});await task;assert.deepEqual(plain(p.data),before);
+ let reads=0,resolve;const calls=[],api={session:async()=>{},room:async()=>({owner:true,version:++reads,match:null,settings:{mouseTeamVision:false}}),settings:async(id,body)=>{calls.push(plain(body));throw Error('timeout');}};const p=settingsPage(api);await p.load();p.toggle({detail:{value:true}});await p.save();await p.save();assert.deepEqual(calls[0],calls[1]);api.settings=async()=>{const e=Error('conflict');e.code='VERSION_CONFLICT';throw e;};await p.save();assert.equal(p.data.mouseTeamVision,true);assert.equal(p.data.dirty,true);assert.match(p.data.error,/再次保存/);api.settings=()=>new Promise(r=>resolve=r);p.toggle({detail:{value:true}});const task=p.save();p.onHide();const before=plain(p.data);resolve({version:9,settings:{mouseTeamVision:true}});await task;assert.deepEqual(plain(p.data),before);
 });
 test('track UI clears stale views, blocks exports across identities, writes real files and removes only its own files',async()=>{
  let def,viewer='me';const files=new Map(),shares=[];const raw={schema:'tracks-v1',matchId:'match',scope:'self',coordinateSystem:'gcj02',venue:origin,players:[{id:'me',nickname:'我',role:'mouse',points:[{...origin,sampledAt:1,recordedAt:1,segment:0,phase:'CHASING'},{...origin,sampledAt:2001,recordedAt:2001,segment:0,phase:'CHASING'}]}]};

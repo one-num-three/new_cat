@@ -14,7 +14,7 @@ Page({
  canvas(){return new Promise((resolve,reject)=>wx.createSelectorQuery().in(this).select('#posterCanvas').fields({node:true}).exec(r=>r?.[0]?.node?resolve(r[0].node):reject(Error('当前环境不支持海报画布，请升级微信'))));},
  async load(){if(!live(this)||this.data.loading||this.pendingAction)return;if(!this.data.matchId){this.setData({error:'缺少对局参数，请从对局结果打开'});return;}const run=++this.serial;let viewer=this.viewer,mapPath='',path='';this.cleanFiles();this.setData({loading:true,error:'',feedback:'',posterPath:'',notice:'',sourceLabel:''});
   try{await api.session();if(!viewer&&typeof wx!=='undefined'&&'getStorageSync' in wx){try{viewer=wx.getStorageSync('v2UserId');this.viewer=viewer;}catch{}}const raw=await api.tracks(this.data.matchId,'self');if(!live(this)||run!==this.serial)return;if(!viewer||raw?.matchId!==this.data.matchId||raw.scope!=='self'||raw.schema!=='tracks-v1'||raw.coordinateSystem!=='gcj02'||!Array.isArray(raw.players)||raw.players.length!==1||raw.players[0]?.id!==viewer||!Array.isArray(raw.players[0].points))throw Error('本人轨迹响应不匹配');
-   if(!usableSegments(raw.players[0].points).length)throw Error('本场没有有效 GPS 定位，无法生成个人轨迹海报');
+   if(!usableSegments(raw.players[0].points).length)throw Error('当前无可用轨迹点，无法生成个人轨迹海报');
    const image=(raw.venue?.mapId&&catalog.get(raw.venue.mapId))||{label:'本场场地'};
    let result;
    try {result=await api.posterMap(this.data.matchId);}

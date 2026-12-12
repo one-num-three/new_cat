@@ -23,7 +23,7 @@
       <view wx:if="{{mode==='sheet'}}" class="sdvModalFooter" catchtouchmove="ignoreTouch">
         <button class="sdvModalBtn sdvModalBtnPlain" bindtap="onCancel">{{cancelText || '关闭'}}</button>
       </view>
-      <view wx:else class="sdvModalFooter" catchtouchmove="ignoreTouch">
+      <view wx:else class="sdvModalFooter {{cancelText.length>5 || (fontScale>1.15 && (cancelText.length>=5 || confirmText.length>=4))?'sdvLongActions':''}}" catchtouchmove="ignoreTouch">
         <button wx:if="{{showCancel}}" class="sdvModalBtn sdvModalBtnPlain" bindtap="onCancel">{{cancelText || '取消'}}</button>
         <button wx:if="{{confirmOpenType==='agreePrivacyAuthorization'}}" id="{{confirmId || 'agree-btn'}}" class="sdvModalBtn sdvModalBtnTone-{{confirmTone || 'green'}}" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="onConfirm">{{confirmText || '确认'}}</button>
         <button wx:else class="sdvModalBtn sdvModalBtnTone-{{confirmTone || 'green'}}" bindtap="onConfirm">{{confirmText || '确认'}}</button>

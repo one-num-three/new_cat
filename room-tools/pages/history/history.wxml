@@ -41,7 +41,7 @@
           <view class="historyTopRow">
             <view class="historyRoleWrap">
               <view wx:if="{{item.myRole!=='cat' && item.myRole!=='mouse'}}" class="historyRoleRef" aria-hidden="true"><map-icon kind="crown" size="22" tone="amber" /></view>
-              <image wx:else class="historyRoleImg" src="{{item.myRole==='cat'?'/assets/sdv-v1/hud-cat.svg':'/assets/sdv-v1/hud-mouse.svg'}}" mode="aspectFit" aria-hidden="true" />
+              <image wx:else class="historyRoleImg" src="{{item.myRole==='cat'?'/assets/sdv-v1/team-cat.png':'/assets/sdv-v1/team-mouse.png'}}" mode="aspectFit" aria-hidden="true" />
               <view class="historyTitleCopy">
                 <text class="historyVenue">{{item.venueName}}</text>
                 <text class="historyMeta">{{item.dateText}} · {{item.roleText}}<block wx:if="{{item.totalPlayers}}"> · {{item.totalPlayers}}人</block><block wx:if="{{item.captured || item.captured===0}}"> · 核验 {{item.captured}}<block wx:if="{{item.target || item.target===0}}">/{{item.target}}</block></block></text>
@@ -51,22 +51,26 @@
           </view>
 
           <view class="historyActions">
-            <button wx:if="{{item.trackValid}}" class="sdvBtn sdvBtnWood sdvBtnSm" hover-class="sdvPressed" bindtap="openTracks" data-id="{{item.matchId}}" data-owner="{{item.owner}}">
+            <button wx:if="{{item.canTrackSelf}}" class="sdvBtn sdvBtnWood sdvBtnSm" hover-class="sdvPressed" bindtap="openTracks" data-id="{{item.matchId}}" data-scope="self">
               <map-icon kind="route" size="14" tone="ink" />
-              <text>{{(item.owner||item.myRole==='referee'||item.isReferee)?'全员轨迹':'个人轨迹'}}</text>
+              <text>我的轨迹</text>
+            </button>
+            <button wx:if="{{item.canTrackAll}}" class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="openTracks" data-id="{{item.matchId}}" data-scope="all">
+              <map-icon kind="download" size="14" tone="ink" />
+              <text>全员轨迹</text>
             </button>
             <button wx:if="{{item.canPoster}}" class="sdvBtn sdvBtnAmber sdvBtnSm" hover-class="sdvPressed" bindtap="openPoster" data-id="{{item.matchId}}">
               <map-icon kind="image" size="14" tone="light" />
               <text>轨迹海报</text>
             </button>
-            <text wx:if="{{!item.trackValid}}" class="historyExpiredTip">轨迹已超 7 天或该局未记录轨迹</text>
+            <text wx:if="{{!item.trackValid}}" class="historyExpiredTip">{{item.trackNotice}}</text>
           </view>
         </view>
       </view>
     </view>
 
     <view class="meadowFooterStage meadowBleed14">
-      <image class="fenceMascot" src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" aria-hidden="true" />
+      <image class="fenceMascot" src="/assets/sdv-v1/team-cat.png" mode="aspectFit" aria-hidden="true" />
       <image class="sdvMeadowFooter" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
     </view>
   </view>

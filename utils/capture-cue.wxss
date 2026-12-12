@@ -1,0 +1,6 @@
+.codeBuddy{display:inline-block;width:23px;height:23px;vertical-align:middle;margin-right:6px;image-rendering:pixelated;animation:mouseWait 1.8s steps(3,end) infinite}
+.scanPulse{position:relative;display:flex;align-items:center}
+.scanPulse::after{content:"";position:absolute;top:50%;left:-2px;right:-2px;height:2px;background:#faffba;box-shadow:0 1px #894514;animation:scanSweep .48s steps(8,end) infinite alternate}
+@keyframes mouseWait{0%,35%,66%,100%{transform:translateY(-1px)}45%,56%{transform:translateY(-4px)}}
+@keyframes scanSweep{from{transform:translateY(-9px)}to{transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.codeBuddy,.scanPulse::after{animation:none}}

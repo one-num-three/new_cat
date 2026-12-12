@@ -18,22 +18,22 @@
               <text class="supplyTitle">使用道具</text>
               <text class="sdvBadge sdvBadgeGreen supplyModeBadge">即时生效</text>
             </view>
-            <text class="supplyState">{{supplyChecked!==supplySetup.enabled?(supplyChecked?'正在查找步行道路…':'正在关闭…'):supplySetup.enabled?'追逐中沿路补给（点开关即保存）':'常规追逐（点开关即保存）'}}</text>
+            <text class="supplyState">{{supplyChecked!==supplySetup.enabled?(supplyChecked?'正在查找主路人行道…':'正在关闭…'):supplySetup.enabled?'主路人行道补给（点开关即保存）':'常规追逐（点开关即保存）'}}</text>
           </view>
           <button class="sdvBtn sdvBtnSm sdvBtnInline supplyToggleBtn {{supplyChecked?'sdvBtnGreen':'sdvBtnPaper'}}" hover-class="sdvPressed" disabled="{{!canManageSupply || saving || loading}}" bindtap="toggleSupplyBtn" aria-role="switch" aria-checked="{{supplySetup.enabled}}" aria-label="使用道具">
             <map-icon wx:if="{{supplyChecked}}" kind="check" size="13" tone="light" />
             <text>{{supplyChecked?'已开启':'未开启'}}</text>
           </button>
         </view>
-        <view class="supplyGuide" aria-label="补给圈沿场内步行道路自动生成。追逐中进圈停稳 10 秒，领取阵营道具。">
+        <view class="supplyGuide" aria-label="补给圈沿公共主路旁已标注的人行道自动生成。追逐中进圈停稳 10 秒，领取阵营道具。">
           <image class="supplyGuideArt" src="/room-tools/assets/settings-scene-pixel-transparent-v1.png" mode="widthFix" aria-hidden="true" />
-          <view class="supplyGuideLabels"><view><text class="guideNum">1</text><text class="guideCopy">场内道路生成</text></view><view><text class="guideNum">2</text><text class="guideCopy">进圈停稳 10 秒</text></view><view><text class="guideNum">3</text><text class="guideCopy">领取阵营道具</text></view></view>
+          <view class="supplyGuideLabels"><view><text class="guideNum">1</text><text class="guideCopy">大路人行道</text></view><view><text class="guideNum">2</text><text class="guideCopy">进圈停稳 10 秒</text></view><view><text class="guideNum">3</text><text class="guideCopy">领取阵营道具</text></view></view>
         </view>
         <text wx:if="{{canManageSupply && supplyMessage}}" class="supplyFeedback" aria-live="polite">{{supplyMessage}}</text>
         <text wx:if="{{!canManageSupply}}" class="settingsNote">{{supplyLocked?'本局道具设置已锁定':'仅房主可更改此项'}}</text>
       </view>
 
-      <view wx:if="{{error}}" class="settingsErrorBox" role="alert"><text class="sdvError settingsError">{{error}}</text><button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="load" disabled="{{loading||saving}}">重新读取</button></view>
+      <view wx:if="{{error && !(dirty && canEditRules)}}" class="settingsErrorBox" role="alert"><text class="sdvError settingsError">{{error}}</text><button class="sdvBtn sdvBtnPaper sdvBtnSm" hover-class="sdvPressed" bindtap="load" disabled="{{loading||saving}}">重新读取</button></view>
 
       <view class="settingsCard">
         <view class="settingsDivider" aria-hidden="true"><view class="dividerLine" /><image class="dividerArt" src="/room-tools/assets/settings-paw-divider.svg" mode="aspectFit" /><view class="dividerLine" /></view>
@@ -161,15 +161,16 @@
       </view>
     </view>
     <view class="meadowFooterStage meadowBleed14">
-      <image class="fenceMascot" src="/assets/sdv-v1/hud-cat.svg" mode="aspectFit" aria-hidden="true" />
+      <image class="fenceMascot" src="/assets/sdv-v1/team-cat.png" mode="aspectFit" aria-hidden="true" />
       <image class="sdvMeadowFooter" src="/assets/sdv-v1/meadow-strip.png" mode="widthFix" aria-hidden="true" />
     </view>
   </view>
 
   <view wx:if="{{canEditRules}}" class="sdvStickyBar">
-    <button class="sdvBtn sdvBtnGreen" hover-class="sdvPressed" bindtap="save" disabled="{{saving || loading || !dirty}}" loading="{{saving}}">
+    <text wx:if="{{dirty && error}}" class="sdvError settingsError" role="alert">{{error}}</text>
+    <button class="sdvBtn sdvBtnGreen" hover-class="sdvPressed" bindtap="save" disabled="{{saving || loading}}" loading="{{saving}}">
       <map-icon kind="check" size="16" tone="light" />
-      <text>{{dirty?'保存规则设置':'规则已与房间同步'}}</text>
+      <text>{{dirty?'保存并返回':'返回房间'}}</text>
     </button>
   </view>
 
@@ -177,7 +178,7 @@
     visible="{{unsavedModalOpen}}"
     mode="dialog"
     title="规则修改尚未保存"
-    content="道具开关已即时生效；对局时长、视野或观战等规则修改尚未保存。确认放弃本次修改并返回？"
+    content="已生效的道具开关将保留。其他规则尚未保存，确认放弃这些修改并返回？"
     showCancel="{{true}}"
     cancelText="留下保存"
     confirmText="放弃并返回"

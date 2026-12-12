@@ -2,7 +2,7 @@
 // 从项目原有的 OSM 场地资料生成浏览器底图，和小程序的位置统一使用 GCJ-02。
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {wgs84togcj02}=require('../../utils/vendor/coordtransform');
-const {walkableRoad}=require('../shared/walkable-road');
+const {walkableRoad,roadsideWalk,publicMainRoad,roadsideBarrier,restrictedArea}=require('../shared/walkable-road');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const out=path.join(__dirname,'../v2/organizer/web/venues');
 const sources={
@@ -36,7 +36,7 @@ for(const [id,file] of Object.entries(sources)){
     const g=f.geometry,q=f.properties.tags||f.properties,k=style(g.type,q,f.properties.layer);
     const rings=g.type==='Polygon'?g.coordinates:g.type==='LineString'?[g.coordinates]:g.type==='Point'?[[g.coordinates]]:null;
     if(!rings)continue;
-    features.push({k,n:q['name:zh-Hans']||q['name:zh']||q.name||'',...(g.type==='LineString'&&walkableRoad(q)?{walkable:true}:{}),rings:rings.map(r=>r.map(coord))});
+    features.push({k,n:q['name:zh-Hans']||q['name:zh']||q.name||'',...(g.type==='LineString'&&walkableRoad(q)?{walkable:true}:{}),...(g.type==='LineString'&&roadsideWalk(q)?{sidewalk:true}:{}),...(g.type==='LineString'&&publicMainRoad(q)?{mainRoad:true}:{}),...(roadsideBarrier(q)?{barrier:true}:{}),...(g.type==='Polygon'&&restrictedArea(q)?{restricted:true}:{}),rings:rings.map(r=>r.map(coord))});
   }
   const rank=['land','green','water','island','sport','building','stream','wall','line','artery','road','path','poi'];
   features.sort((a,b)=>rank.indexOf(a.k)-rank.indexOf(b.k));

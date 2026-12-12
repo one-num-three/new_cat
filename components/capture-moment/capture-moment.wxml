@@ -1,0 +1,7 @@
+<view wx:if="{{visible}}" class="moment {{night?'night':''}} {{scene.cat?'cat':'mouse'}}" style="--size:{{fontScale}}" catchtap="dismiss" role="status" aria-live="polite">
+  <view class="scene" aria-hidden="true"><image src="/assets/sdv-v1/capture-pair.png" class="film" mode="scaleToFill" /></view>
+  <view class="caption">
+    <text class="headline">{{scene.cat?'抓到啦！':'被抓啦！'}}</text>
+    <text class="detail">{{scene.preview?'动效预览 · ':''}}{{scene.finished?'本场结束':scene.cat?'已抓 '+scene.captured+' / '+scene.target:scene.spectate?'本轮出局 · 可观战':'本轮出局 · 请回集合点'}}</text>
+  </view>
+</view>

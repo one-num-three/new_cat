@@ -32,12 +32,19 @@ test('concave field rejects a center near an indentation or outside the walkable
 test('waves rotate among accessible candidates; hidden or captured players cannot influence scoring',()=>{
   const m=match(),positions=new Map([['c',xy(-85)],['m',xy(85)]]);
   const observations=supply.publicObservers(m,positions,0);
-  assert.deepEqual([0,1,2].map(i=>supply.chooseSite(sites,observations,i,null,()=>0).id),['away','west','east']);
+  assert.deepEqual([0,1,2].map(i=>supply.chooseSite(sites,observations,i,null,()=>0).id),['away','away','away']);
   assert.notEqual(supply.chooseSite(sites,observations,1,'west',()=>0).id,'west');
   positions.set('m',xy(400));assert.deepEqual(supply.publicObservers(m,positions,1),[]);
   positions.set('m',xy(10));m.supply.wallets.m={effectUntil:3000};assert.deepEqual(supply.publicObservers(m,positions,2000),[]);
   m.participants=[cat,{...mouse,status:'captured'}];assert.deepEqual(supply.publicObservers(m,positions,4000),[]);
   assert.equal(supply.chooseSite([sites[0]],[],1,sites[0].id,()=>0).id,sites[0].id);
+});
+test('placement prefers a modest walk, with nearest available distance bands on small and large fields',()=>{
+ const players=[{role:'cat',...xy(0)},{role:'mouse',...xy(0)}];
+ const pick=(xs)=>supply.chooseSite(xs.map(x=>site(String(x),x,0)),players,0,null,()=>0).id;
+ assert.equal(pick([20,185,700]),'185');
+ assert.equal(pick([20,70,100]),'100');
+ assert.equal(pick([350,550,750]),'350');
 });
 test('when available a nonoverlapping site is preferred over the previous neighborhood',()=>{
   const bank=[site('old',0,0),site('near',65,0),site('other',205,0)];
@@ -57,6 +64,19 @@ test('distinct fixes and both clocks must cover ten seconds, replays and bursts 
   push(10000,9999);assert.equal(s.confirmedMs,9999);push(10001,10000);assert.equal(s.confirmedMs,10000);
   s=null;push(500,0);push(1000,4000);assert.equal(s.confirmedMs,500);
   push(1000,5000);assert.equal(s.confirmedMs,500);
+});
+test('an overlapping replacement resets standing time while an already claimed charge stays spent this wave',()=>{
+ const m=match();let stay=supply.observe(m,'m',fix(0));
+ stay=supply.observe(m,'m',fix(4000),stay);assert.equal(stay.confirmedMs,4000);
+ const old=m.supply.zone.dropId;
+ m.supply.sites=[site('other',35,0)];supply.rotate(m,new Map(),4500,()=>0);
+ assert.notEqual(m.supply.zone.dropId,old);
+ assert.equal(supply.observe(m,'m',fix(5000),stay).confirmedMs,0);
+ assert.equal(supply.grant(m,'m'),true);
+ supply.use(m,mouse,1,6000,0);
+ supply.rotate(m,new Map(),7000,()=>0);
+ assert.equal(supply.observe(m,'m',fix(7000)),null);
+ assert.equal(supply.grant(m,'m'),false);
 });
 test('uncertainty, leaving the circle, walking, gaps, pause and a new wave reset the dwell',()=>{
   const m=match();const start=supply.observe(m,'m',fix(0));

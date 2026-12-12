@@ -6,14 +6,13 @@
     "pages/map/map",
     "pages/qrcode/qrcode",
     "pages/dev/dev",
-    "pages/venue/venue",
-    "pages/calibrate/calibrate"
+    "pages/venue/venue"
   ],
   "window": {
     "backgroundColor": "#a8d481",
     "backgroundTextStyle": "dark",
     "navigationBarBackgroundColor": "#7bc4ec",
-    "navigationBarTitleText": "猫鼠行动",
+    "navigationBarTitleText": "猫鼠行迹",
     "navigationBarTextStyle": "black",
     "navigationStyle": "custom"
   },
@@ -39,19 +38,27 @@
     "nav-bar": "/components/nav-bar/nav-bar",
     "pixel-action": "/components/pixel-action/pixel-action",
     "map-icon": "/components/map-icon/map-icon",
+    "safety-copy": "/components/safety-copy/safety-copy",
     "sdv-modal": "/components/sdv-modal/sdv-modal"
   },
   "subPackages": [
+    {
+      "name": "calibration",
+      "root": "pages/calibrate",
+      "pages": ["calibrate"]
+    },
     {
       "name": "room-tools",
       "root": "room-tools",
       "pages": [
         "pages/invite/invite",
+        "pages/safety/safety",
         "pages/settings/settings",
         "pages/tracks/tracks",
         "pages/share/share",
         "pages/history/history",
-        "pages/item-rehearsal/item-rehearsal"
+        "pages/item-rehearsal/item-rehearsal",
+        "pages/supply-preview/supply-preview"
       ]
     },
     {

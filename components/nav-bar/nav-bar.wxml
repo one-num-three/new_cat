@@ -4,7 +4,7 @@
     <view wx:if="{{custom}}" class="navCustom {{back || preview?'withBack':''}}"><slot /></view>
     <view wx:else class="navBrand {{back || preview?'withBack':''}}">
       <view wx:if="{{!back}}" class="navPortrait" aria-hidden="true">
-        <image class="navKitten" src="/assets/sdv-v1/nav-kitten.svg" mode="aspectFit" />
+        <image class="navKitten" src="/assets/sdv-v1/team-cat.png" mode="aspectFit" />
       </view>
       <text class="navTitle">{{title}}</text>
       <text wx:if="{{preview}}" class="navPreview">预览</text>
