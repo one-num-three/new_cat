@@ -1,8 +1,4 @@
-.screen.paperPage.mapJournal{
-  display:flex;flex-direction:column;box-sizing:border-box;width:var(--vw,100vw);height:var(--vh,100vh);
-  min-height:0;overflow:hidden;
-  background:#a8d469 var(--sdv-grass) repeat;background-size:96px 96px;color:var(--paper-ink)
-}
+.screen.paperPage.mapJournal{display:flex;flex-direction:column;box-sizing:border-box;width:var(--vw,100vw);height:var(--vh,100vh);min-height:0;overflow:hidden;background:#a8d469 var(--sdv-grass) repeat;background-size:96px 96px;color:var(--paper-ink)}
 .screen.paperPage.mapJournal.sdvNight{background-color:#454747;background-blend-mode:multiply}
 .screen.paperPage.mapJournal.sdvDeepNight{background-color:#244044;background-image:var(--sdv-grass)}
 .sdvNight.mapJournal .nativeNav .navBack{background:transparent;border:0;border-image:none;box-shadow:none}
@@ -10,9 +6,9 @@
 .mapJournal .journalPaper{display:flex;flex-direction:column;flex:1;min-height:0;padding:0}
 .mapJournal .journalPins{top:0;left:0;right:0}
 .venueBar,.venuePicker,.guideStatus,.guideStop,.gpsTopRow{display:flex;align-items:center}
-.venueBar{flex:none;min-height:48px;padding:0 12px 0 15px;gap:9px;border-bottom:1px solid var(--paper-line)}
+.venueBar{flex:none;min-height:48px;padding:6px 10px;gap:8px;border-bottom:1px solid var(--paper-line)}
 .venuePicker,.guideStop{gap:7px;margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;line-height:1.35;color:var(--paper-ink)}
-.venuePicker{flex:1;min-width:0;justify-content:flex-start;min-height:46px;text-align:left;font-size:calc(16px * var(--font-scale));font-weight:700}
+.venuePicker{flex:1;min-width:0;justify-content:space-between;min-height:38px;padding:4px 10px;text-align:left;font-size:calc(15px * var(--font-scale));font-weight:700;background:var(--pt-bg);border:2px solid var(--pt-bc);box-shadow:inset 0 2px var(--pt-hi),inset 0 -2px var(--pt-lo)}
 .venuePickerText{min-width:0;overflow-wrap:anywhere;white-space:normal}
 .venuePicker map-icon{flex:none}
 .guideStatus,.guideStop{position:relative;flex:none;width:auto;justify-content:center;gap:5px;min-height:44px;font-size:calc(14px * var(--font-scale));padding-left:11px}

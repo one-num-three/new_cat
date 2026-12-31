@@ -1,73 +1,10 @@
 @import "./bridge-frame.wxss";
 @import "./journal.wxss";
 /* Spring bridge. Functional colors (danger, ready, active) stay independent of paper. */
-.screen,.sdvScreen,.mapPage{
-  --paper:#fffaec;--paper-sunk:#fff1cf;--paper-ink:#442a18;--paper-muted:#765939;
-  --paper-line:#dcbf88;--paper-rim:#965725;--paper-leaf:#35662c;--paper-amber:#924408;
-  --paper-danger:#a22f1b;--paper-tint:#eef3cf;--paper-glint:#ffdf99;
-  --paper-space:clamp(14px,5vw,24px)
-}
-.sdvNight{
-  --paper:#302637;--paper-sunk:#453447;--paper-ink:#fff0cf;--paper-muted:#e6c7af;
-  --paper-line:#7c5e5d;--paper-rim:#d59351;--paper-leaf:#c7e8a5;--paper-amber:#ffcd83;
-  --paper-danger:#ffac93;--paper-tint:#2f4736;--paper-glint:#68493e
-}
-.sdvNight.sdvDeepNight{
-  --paper:#1b2b40;--paper-sunk:#293a4e;--paper-ink:#fff0cc;--paper-muted:#decaa6;
-  --paper-line:#5d6271;--paper-rim:#b48a5c;--paper-tint:#284440;--paper-glint:#674d38
-}
-.screen .sdvStickyBar,.sdvScreen .sdvStickyBar,.sdvNight.sdvDeepNight .sdvStickyBar{
-  background:var(--paper);border-top:1px solid var(--paper-line);box-shadow:none
-}
-.screen .sdvStickyBar .stickyHint,.sdvScreen .sdvStickyBar .stickyHint{color:var(--paper-leaf)}
+.screen,.sdvScreen,.mapPage{--paper:#fae6b8;--paper-sunk:#f1d396;--paper-ink:#3b1d0b;--paper-muted:#6b4623;--paper-line:#c79a5b;--paper-rim:#7b3c14;--paper-leaf:#2e6324;--paper-amber:#9e480a;--paper-danger:#a22f1b;--paper-tint:#dcebb8;--paper-glint:#fff4d2;--paper-space:clamp(14px,5vw,24px);--pt-bg:#f5dc9f;--pt-hi:#fff5d6;--pt-lo:#cfa25d;--pt-bc:#6b3410}.sdvNight{--paper:#302637;--paper-sunk:#453447;--paper-ink:#fff0cf;--paper-muted:#e6c7af;--paper-line:#7c5e5d;--paper-rim:#c88848;--paper-leaf:#c7e8a5;--paper-amber:#ffcd83;--paper-danger:#ffac93;--paper-tint:#2f4736;--paper-glint:#68493e;--pt-bg:#413144;--pt-hi:#5d4660;--pt-lo:#271d2c;--pt-bc:#a6703d}.sdvNight.sdvDeepNight{--paper:#1b2b40;--paper-sunk:#293a4e;--paper-ink:#fff0cc;--paper-muted:#decaa6;--paper-line:#5d6271;--paper-rim:#b48a5c;--paper-tint:#284440;--paper-glint:#674d38;--pt-bg:#243549;--pt-hi:#384d66;--pt-lo:#142030;--pt-bc:#8c6a45}.screen .sdvStickyBar,.sdvScreen .sdvStickyBar,.sdvNight.sdvDeepNight .sdvStickyBar{background:var(--paper);border-top:1px solid var(--paper-line);box-shadow:none}.screen .sdvStickyBar .stickyHint,.sdvScreen .sdvStickyBar .stickyHint{color:var(--paper-leaf)}
 /* Page sheets have one backing. Controls, warnings and embedded maps keep distinct hit regions. */
-.screen .sdvWoodCard,.screen .sdvPaperCard,
-.screen.sdvNight.sdvDeepNight .sdvWoodCard,.screen.sdvNight.sdvDeepNight .sdvPaperCard,
-.sdvScreen.roomScreen .lobbySheet,.sdvScreen.roomScreen .createHeroCard{
-  border:0;border-image:none;box-shadow:none;background:var(--paper);color:var(--paper-ink)
-}
-.screen.paperPage,.screen.paperPage.sdvNight.sdvDeepNight,.sdvScreen.paperPage,.sdvScreen.paperPage.sdvNight.sdvDeepNight{
-  background:var(--paper);color:var(--paper-ink)
-}
-.paperPage .sdvBadge,.screen.paperPage.sdvNight.sdvDeepNight .sdvBadge{
-  border:0;border-image:none;box-shadow:none;background:none;padding:3px 0;font-size:calc(14px * var(--font-scale,1))
-}
-.paperPage .sdvBadgeGreen{color:var(--paper-leaf)}
-.paperPage .sdvBadgeAmber{color:var(--paper-amber)}
-.paperPage .sdvBadgeGray{color:var(--paper-muted)}
-.paperPage .sdvIconTitle{font-size:calc(17px * var(--font-scale,1))}
-.paperPage .sdvBtnSm{min-height:44px;font-size:calc(15px * var(--font-scale,1))}
-.paperPage .sdvBtn.sdvBtnPaper,.paperPage .sdvBtn.sdvBtnWood{
-  border:0;border-image:none;box-shadow:none;background:var(--paper-sunk);color:var(--paper-ink)
-}
-.screen .sdvBtn.sdvBtnPaper.linkAction,.screen .sdvBtn.sdvBtnWood.linkAction{
-  background:none;box-shadow:none;border:0;border-image:none;color:var(--paper-amber)
-}
-.sdvScreen .sdvMeadowFooter,.screen .sdvMeadowFooter{pointer-events:none}
-.screen .sdvIconTitle,.sdvNight.screen .sdvIconTitle{color:var(--paper-ink)}
+.screen .sdvWoodCard,.screen .sdvPaperCard,.screen.sdvNight.sdvDeepNight .sdvWoodCard,.screen.sdvNight.sdvDeepNight .sdvPaperCard,.sdvScreen.roomScreen .lobbySheet,.sdvScreen.roomScreen .createHeroCard{border:0;border-image:none;box-shadow:none;background:var(--paper);color:var(--paper-ink)}.screen.paperPage,.screen.paperPage.sdvNight.sdvDeepNight,.sdvScreen.paperPage,.sdvScreen.paperPage.sdvNight.sdvDeepNight{background:var(--paper);color:var(--paper-ink)}.paperPage .sdvBadge,.screen.paperPage.sdvNight.sdvDeepNight .sdvBadge{border:0;border-image:none;box-shadow:none;background:none;padding:3px 0;font-size:calc(14px * var(--font-scale,1))}.paperPage .sdvBadgeGreen{color:var(--paper-leaf)}.paperPage .sdvBadgeAmber{color:var(--paper-amber)}.paperPage .sdvBadgeGray{color:var(--paper-muted)}.paperPage .sdvIconTitle{font-size:calc(17px * var(--font-scale,1))}.paperPage .sdvBtnSm{min-height:44px;font-size:calc(15px * var(--font-scale,1))}.paperPage .sdvBtn.sdvBtnPaper,.paperPage .sdvBtn.sdvBtnWood{border:0;border-image:none;box-shadow:none;background:var(--paper-sunk);color:var(--paper-ink)}.screen .sdvBtn.sdvBtnPaper.linkAction,.screen .sdvBtn.sdvBtnWood.linkAction{background:none;box-shadow:none;border:0;border-image:none;color:var(--paper-amber)}.sdvScreen .sdvMeadowFooter,.screen .sdvMeadowFooter{pointer-events:none}.screen .sdvIconTitle,.sdvNight.screen .sdvIconTitle{color:var(--paper-ink)}
 /* Keep the press immediate. No timers are involved in navigation or emergency controls. */
-.sdvBtn,.sdvIconBtn,.ruleMetricTile,.edgeButton,.playerCard,.homeSheet .myRow{transition:filter .12s,opacity .12s}
-.sdvBtn:not([disabled]):active,.ruleMetricTile:active,.homeSheet .myRow:active,.playerCard:active{filter:brightness(.91)}
-@media(prefers-reduced-motion:reduce){
- .sdvBtn,.sdvIconBtn,.ruleMetricTile,.edgeButton,.playerCard,.homeSheet .myRow{transition:none}
-}
-
-.sdvNight .nativeNav.pinnedNav .navBack,.sdvNight .pinnedNav .navCustom .navBack{
-  background:none;border:0;border-image:none;filter:none;box-shadow:none
-}
-.sdvNight.sdvDeepNight .nativeNav.pinnedNav .navTitle{color:var(--paper-ink)}
-.sdvNight.sdvDeepNight .pinnedNav .navBack map-icon{filter:brightness(2)}
-.sdvScreen.roomScreen .lobbySheet .codeRow,.sdvScreen.roomScreen .lobbySheet .readyMark{
-  background:none;border:0;box-shadow:none
-}
-
-.springBanner{display:block;flex:none;margin:0 -14px;width:calc(100% + 28px);height:auto!important;image-rendering:auto}
-.sdvDusk .springBanner{filter:sepia(.14) brightness(.91)}
-.sdvDeepNight .springBanner{filter:saturate(.84) brightness(.72)}
-
+.sdvBtn,.sdvIconBtn,.ruleMetricTile,.edgeButton,.playerCard,.homeSheet .myRow,.startBtn,.homeToolItem,.splitSummary,.totalStep,.venueDropInner,.navBack{transition:transform .08s,filter .1s}.sdvBtn:not([disabled]):active,.sdvIconBtn:not([disabled]):active,.ruleMetricTile:active,.homeSheet .myRow:active,.playerCard:active,.startBtn:not([disabled]):active,.homeToolItem:active,.splitSummary:active,.totalStep:not([disabled]):active,.venueDropInner:active,.navBack:active{filter:brightness(.93);transform:translateY(2px)}.pxBar{height:8px;width:100%;background:var(--paper-sunk);border:2px solid var(--pt-bc);box-sizing:border-box;overflow:hidden;box-shadow:inset 0 2px rgba(90,48,16,.2)}.pxFill{height:100%;background:#599636;box-shadow:inset 0 2px #9ad468;transition:width .28s ease-out}.pxFill.pxAmber{background:#df8220;box-shadow:inset 0 2px #ffd37a}.pxFill.pxGold{background:#e5a928;box-shadow:inset 0 2px #fff2a6}.pxFill.pxFull{background:#4d8f2d;box-shadow:inset 0 2px #c8f582;animation:pxGlow 1.5s ease-in-out infinite alternate}.cloudVeil{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden;animation:vDone .6s forwards}.cloudBank{position:absolute;inset:0 auto 0 -4%;width:62%;background:#fffdf4;box-shadow:0 0 0 4px #d7eef8}.cloudL{clip-path:polygon(0 0,88% 0,94% 16%,86% 32%,98% 50%,88% 68%,94% 84%,86% 100%,0 100%);animation:cOutL .56s cubic-bezier(.4,0,.2,1) forwards}.cloudR{left:auto;right:-4%;clip-path:polygon(12% 0,100% 0,100% 100%,14% 100%,6% 84%,14% 68%,2% 50%,12% 32%,6% 16%);animation:cOutR .56s cubic-bezier(.4,0,.2,1) forwards}.sdvDusk .cloudBank{background:#f9d8b8;box-shadow:0 0 0 4px #e4a987}.sdvDeepNight .cloudBank{background:#2d4363;box-shadow:0 0 0 4px #1d2d44}@keyframes pxGlow{from{filter:brightness(1)}to{filter:brightness(1.16)}}@keyframes cOutL{0%{transform:none;opacity:.96}to{transform:translateX(-112%);opacity:0}}@keyframes cOutR{0%{transform:none;opacity:.96}to{transform:translateX(112%);opacity:0}}@keyframes vDone{0%,99%{visibility:visible}to{visibility:hidden}}@media(prefers-reduced-motion:reduce){.sdvBtn,.sdvIconBtn,.ruleMetricTile,.edgeButton,.playerCard,.homeSheet .myRow,.startBtn,.homeToolItem,.splitSummary,.totalStep,.venueDropInner,.navBack,.pxFill{transition:none}.pxFill.pxFull{animation:none}.cloudVeil{display:none}}.sdvNight .nativeNav.pinnedNav .navBack,.sdvNight .pinnedNav .navCustom .navBack{background:none;border:0;border-image:none;filter:none;box-shadow:none}.sdvNight.sdvDeepNight .nativeNav.pinnedNav .navTitle{color:var(--paper-ink)}.sdvNight.sdvDeepNight .pinnedNav .navBack map-icon{filter:brightness(2)}.sdvScreen.roomScreen .lobbySheet .codeRow,.sdvScreen.roomScreen .lobbySheet .readyMark{background:none;border:0;box-shadow:none}.springBanner{display:block;flex:none;margin:0 -14px;width:calc(100% + 28px);height:auto!important;image-rendering:auto}.sdvDusk .springBanner{filter:sepia(.14) brightness(.91)}.sdvDeepNight .springBanner{filter:saturate(.84) brightness(.72)}
 /* Keep data and scan targets legible, even over the night palette. */
-.sdvNight.sdvDeepNight .historyStatsCard .historyStatBox{background:none;box-shadow:none;border-color:var(--paper-line)}
-.sdvNight.sdvDeepNight .codeScreen .qrDemo,.codeScreen.paperPage .qrCard.demoCard{background:var(--paper-sunk)}
-.sdvNight.sdvDeepNight .codeSheet .codePlaceholder{color:#4b321d}
-.sdvNight .historyRoleWrap .historyRoleImg,.sdvNight .trackRoleWrap .trackRoleIcon{filter:none}
-.screen.devScreen .sdvSectionTitle,.screen.devScreen .devDescription{color:var(--paper-leaf)}
+.sdvNight.sdvDeepNight .historyStatsCard .historyStatBox{background:none;box-shadow:none;border-color:var(--paper-line)}.sdvNight.sdvDeepNight .codeScreen .qrDemo,.codeScreen.paperPage .qrCard.demoCard{background:var(--paper-sunk)}.sdvNight.sdvDeepNight .codeSheet .codePlaceholder{color:#4b321d}.sdvNight .historyRoleWrap .historyRoleImg,.sdvNight .trackRoleWrap .trackRoleIcon{filter:none}.screen.devScreen .sdvSectionTitle,.screen.devScreen .devDescription{color:var(--paper-leaf)}

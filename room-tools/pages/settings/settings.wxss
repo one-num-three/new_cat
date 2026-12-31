@@ -27,8 +27,9 @@
 .screen.paperPage.settingsScreen.sdvNight{background-color:#454747;background-blend-mode:multiply}
 .screen.paperPage.settingsScreen.sdvNight.sdvDeepNight{background-color:#244044;background-image:var(--sdv-grass)}
 .settingsScreen .settingsBack{
- display:flex;align-items:center;justify-content:center;flex:none;min-height:44px;width:44px!important;
- padding:0 0 2px;margin:0 6px 0 -8px;border:0;border-image:none;background:transparent;box-shadow:none
+ display:flex;align-items:center;justify-content:center;flex:none;min-height:38px;height:38px;width:38px!important;
+ padding:0;margin:0 8px 0 0;background:var(--pt-bg);border:2px solid var(--pt-bc);border-image:none;
+ box-shadow:inset 0 2px var(--pt-hi),inset 0 -2px var(--pt-lo),0 2px rgba(27,16,8,.28)
 }
 .settingsScreen .settingsBack::after{border:none}
 .sdvNight .settingsBack map-icon{filter:brightness(2)}
@@ -118,9 +119,10 @@
 .sdvNight .switchRail.isOn{background:#4d8239}
 @media(prefers-reduced-motion:reduce){.switchThumb{transition:none}}
 .settingsPanel .textDetail{
- display:flex;align-items:center;gap:3px;padding:0 3px;min-height:44px;flex:none;
- background:transparent;margin:0;color:var(--paper-leaf);line-height:1.4;
- font-size:calc(14px * var(--font-scale));box-shadow:none;border:none;border-radius:0
+ display:flex;align-items:center;gap:4px;padding:0 8px;min-height:32px;flex:none;
+ background:var(--pt-bg);margin:0;color:var(--paper-ink);line-height:1.35;font-weight:700;
+ font-size:calc(13px * var(--font-scale));border:2px solid var(--pt-bc);border-radius:0;
+ box-shadow:inset 0 2px var(--pt-hi),inset 0 -2px var(--pt-lo)
 }
 .settingsPanel .textDetail::after{border:0}
 .settingsPanel .textDetail.switchPressed{opacity:.6}
@@ -141,7 +143,7 @@
 .supplyGuideArt{display:block;width:100%;height:auto;image-rendering:pixelated}
 .supplyGuideLabels{display:flex;gap:4px;margin-top:4px;color:var(--setting-dim);font-size:calc(11px * var(--font-scale,1));line-height:1.35}
 .supplyGuideLabels>view{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;text-align:center}
-.guideNum{flex:none;text-align:center;width:16px;height:16px;border-radius:50%;background:#945e2b;color:#fff6de;font-size:10px;line-height:16px}
+.guideNum{flex:none;text-align:center;width:16px;height:16px;border-radius:0;border:1px solid var(--pt-bc);background:#945e2b;color:#fff6de;font-size:10px;line-height:14px}
 .sdvNight .supplyGuideArt,.sdvNight .rangeIcon,.sdvNight .dividerArt{filter:brightness(.88) saturate(.82)}
 .settingsPanel .settingsBanner,.settingsPanel .settingsErrorBox{margin:8px 0}
 .settingsScreen .settingsPanel .settingsBanner{border:0;border-image:none;box-shadow:none;padding:6px 0 14px;border-bottom:1px dashed var(--paper-line);color:var(--paper-muted);background:none}

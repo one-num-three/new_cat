@@ -36,6 +36,7 @@
         <campus-model wx:if="{{modelMode}}" class="campusModel" image-id="{{mapId}}" geo-data="{{geoData}}" layout-key="{{layoutKey+'-'+locationOn+'-'+hasPosition+'-'+showCoords+'-'+locationError}}" bindready="onArtReady" bindmanualcamera="markManualCamera" bindfallback="useArtMap" />
         <venue-art wx:elif="{{artMode}}" class="venueArt" style="--venue-dock-display:none;--venue-attr-size:10px" image-id="{{mapId}}" src="{{venueSource}}" geo-data="{{geoData}}" osm-reference="{{locationOn}}" auto-tour="{{!locationOn}}" layout-key="{{layoutKey+'-'+locationOn+'-'+hasPosition+'-'+showCoords+'-'+locationError}}" bind:ready="onArtReady" bindmanualcamera="markManualCamera" />
         <map wx:else id="guideMap" class="guideNativeMap" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{mapScale}}" markers="{{markers}}" show-location="{{false}}" enable-rotate="{{false}}" bindregionchange="onNativeRegion" />
+        <view wx:if="{{layerLoading}}" class="venueCloudLoad" role="status" aria-live="polite"><view class="vCloud" aria-hidden="true"></view><text class="vLoadText">正在展开地图…</text><view class="pxBar vLoadBar" aria-hidden="true"><view class="pxFill vLoadRun"></view></view></view>
 
         <view class="guideTools {{!artMode && !modelMode?'nativeTools':''}}">
           <button wx:if="{{modelMode}}" class="sdvBtn bridgeButton bridgeCream guideIcon" bindtap="modelReset" aria-label="查看整个3D校园">

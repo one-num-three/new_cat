@@ -14,6 +14,7 @@
 .demoArt{display:block;width:100%;height:auto;image-rendering:pixelated}
 .demoTitle{font-size:calc(17px * var(--font-scale,1));font-weight:700}
 .codeScreen .codeProgress{text-align:center;font-weight:700}
+.codeScreen .qrBar{max-width:220px;margin:0 auto;height:8px}
 .codeScreen .qrPaper{padding-top:18px}
 .qrState{max-width:100%;font-size:calc(15px * var(--font-scale,1));overflow-wrap:anywhere}
 .loadingPixels{display:flex;gap:8px}

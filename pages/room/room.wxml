@@ -1,338 +1,6 @@
-<view class="sdvScreen roomScreen journalLobby {{!roomId?'journalCreate':''}} {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px;--vw:{{viewportWidth}}px">
-<view class="journalSky">
-<include src="/utils/journal-pals.wxml" />
-<nav-bar custom="{{true}}" title="{{!roomId?'创建活动':simulatedCount?'演练准备':'活动准备'}}" back="{{true}}" preview="{{devPreview}}" appearance="{{themeMode}}">
-<text class="journalTitle">{{!roomId?'创建活动':simulatedCount?'演练准备':'活动准备'}}</text>
-</nav-bar>
-</view>
-<view wx:if="{{!isReferee && (!roomId && hostMode!=='referee' && (foregroundDenied || needSetting) || roomId && !foregroundDenied && !needSetting && !bgLocReady && !devPreview && !bgTipDismissed)}}" class="locationAccess">
-<view class="{{!(foregroundDenied || needSetting)?'locationAccessCompact':''}}">
-<button class="sdvBtn sdvBtnSm sdvBtnPaper" bindtap="openPermSettings" hover-class="sdvPressed">{{foregroundDenied || needSetting?'开启定位（可先手动选场）':'锁屏定位设置（可选）'}}</button>
-<button wx:if="{{!(foregroundDenied || needSetting)}}" class="sdvBtn sdvBtnSm sdvBtnPaper locationAccessDismiss" bindtap="dismissBgTip" hover-class="sdvPressed" aria-label="暂时收起">×</button>
-</view>
-</view>
-<view wx:if="{{!roomId}}" class="createContent">
-<view class="journalFrame"><view class="journalPaper">
-<view class="journalPins" aria-hidden="true"></view>
-<scroll-view class="roomBodyScroll" scroll-y scroll-top="{{roomScrollTop}}" bindscroll="rememberRoomScroll">
-<view class="createBody">
-<view class="stepCard peopleStep">
-<view class="totalLine">
-<view class="fieldHeading"><map-icon kind="team" size="25" tone="leaf"/><text>人数</text></view>
-<view class="totalStepper">
-<button class="totalStep" data-delta="-1" disabled="{{loading || total<=2}}" hover-class="sdvPressed" bindtap="stepTotal" aria-label="减少总人数">−</button>
-<view class="teamInputBox totalEntry">
-<input type="number" value="{{total}}" maxlength="2" data-field="total" placeholder="2–60" bindinput="teamInput" bindfocus="teamFocus" bindblur="teamBlur" class="{{editingField==='total'?'editing':''}}" disabled="{{loading}}" aria-label="总人数，2至60人" />
-<view wx:if="{{editingField!=='total'}}" class="teamValue" aria-hidden="true">{{total===''?'2–60':total}}<text wx:if="{{total!==''}}" class="peopleUnit">人</text></view>
-</view>
-<button class="totalStep" data-delta="1" disabled="{{loading || total>=60}}" hover-class="sdvPressed" bindtap="stepTotal" aria-label="增加总人数">+</button>
-</view>
-</view>
-<button class="splitSummary" bindtap="toggleCreateTeams" hover-class="sdvPressed" aria-expanded="{{teamExpanded}}" aria-label="编辑猫鼠人数与捕鼠目标" disabled="{{loading || teamExpanded && !!teamError}}">
-<view class="teamRatio"><view class="teamEnds">
-<view class="splitCount"><image src="/assets/sdv-v1/team-cat.png" mode="aspectFit"/><text>{{catsCount || '–'}} 猫</text></view>
-<view class="splitCount"><image src="/assets/sdv-v1/team-mouse.png" mode="aspectFit"/><text>{{miceCount || '–'}} 鼠</text></view>
-</view>
-<view class="splitBar" aria-hidden="true" wx:if="{{catsCount>0 && miceCount>0 && !teamError}}">
-<view style="flex:{{catsCount}}"></view><view style="flex:{{miceCount}}"></view>
-</view>
-</view>
-<view class="splitCount"><text>抓 {{targetCount || '–'}} 只</text></view>
-<view class="splitEdit"><map-icon kind="{{teamExpanded?'chevronUp':'edit'}}" size="17" tone="amber" /></view>
-</button>
-<block wx:if="{{teamExpanded}}">
-<view class="teamInputs createTeams">
-<view class="teamField">
-<view class="teamFieldHead">
-<image class="teamFieldIcon" src="/assets/sdv-v1/team-cat.png" mode="aspectFit" aria-hidden="true" />
-<text class="teamFieldTitle">猫队</text>
-</view>
-<view class="teamInputBox">
-<input type="number" value="{{catsCount}}" maxlength="2" data-field="catsCount" placeholder="至少1" bindinput="teamInput" bindfocus="teamFocus" bindblur="teamBlur" class="{{editingField==='catsCount'?'editing':''}}" aria-label="猫队人数" />
-<text wx:if="{{editingField!=='catsCount'}}" class="teamValue {{catsCount===''?'teamPlaceholder':''}}" aria-hidden="true">{{catsCount===''?'至少1':catsCount}}</text>
-</view>
-</view>
-<view class="teamField">
-<view class="teamFieldHead">
-<image class="teamFieldIcon" src="/assets/sdv-v1/team-mouse.png" mode="aspectFit" aria-hidden="true" />
-<text class="teamFieldTitle">鼠队（自动）</text>
-</view>
-<view class="teamInputBox teamReadOnlyBox" aria-label="鼠队人数（自动计算）">
-<text class="teamValue {{miceCount===''?'teamPlaceholder':''}}">{{miceCount===''?'自动':miceCount}}</text>
-</view>
-</view>
-</view>
-<view class="teamSuggestBar">
-<view class="teamSuggestBtns">
-<button wx:if="{{teamRec}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper teamFillBtn" hover-class="sdvPressed" bindtap="applyRecommendedTeams" aria-label="填入参考猫鼠人数">推荐 {{teamRec.cats}}猫{{teamRec.mice}}鼠</button>
-<button class="sdvBtn sdvBtnSm sdvBtnInline {{total===2&&catsCount===1&&miceCount===1?'sdvBtnGreen':'sdvBtnWood'}} teamTestBtn" hover-class="sdvPressed" data-total="2" bindtap="applyPreset" aria-label="2人测试局 1猫1鼠">2人测试</button>
-</view>
-</view>
-<view class="targetControlRow">
-<view class="targetControlInfo">
-<text class="targetControlLabel">捕鼠目标</text>
-</view>
-<view class="targetStepper">
-<button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="-1" bindtap="stepTarget" disabled="{{!(miceCount>0) || targetCount<=1}}" aria-label="减少捕鼠目标人数"><map-icon kind="minus" size="18" tone="ink" /></button>
-<view class="teamInputBox targetInputBox">
-<input type="number" value="{{targetCount}}" maxlength="2" data-field="targetCount" placeholder="目标" bindinput="targetInput" bindfocus="teamFocus" bindblur="teamBlur" class="{{editingField==='targetCount'?'editing':''}}" aria-label="捕鼠目标人数" />
-<text wx:if="{{editingField!=='targetCount'}}" class="teamValue {{targetCount===''?'teamPlaceholder':''}}" aria-hidden="true">{{targetCount===''?'目标':targetCount}}</text>
-</view>
-<button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="1" bindtap="stepTarget" disabled="{{!(miceCount>0) || targetCount>=miceCount}}" aria-label="增加捕鼠目标人数"><map-icon kind="plus" size="18" tone="ink" /></button>
-<button wx:if="{{targetCustom}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnWood targetResetBtn" hover-class="sdvPressed" bindtap="resetTargetDefault" aria-label="恢复标准60%捕鼠目标">恢复60%</button>
-</view>
-</view>
-</block>
-</view>
-<view class="stepCard venueStepCard {{updatedCard==='venue'?'ruleUpdated':''}}" bindanimationend="clearEditorHighlight">
-<view class="stepHeader">
-<view class="fieldHeading">
-<map-icon kind="pin" size="29" tone="leaf" />
-<text>场地</text>
-</view>
-</view>
-<view class="venueDropdown" hover-class="sdvPressed" bindtap="openVenueMapSheet" aria-label="选择场地地图">
-<view class="venueDropInner">
-<image class="venueThumb" src="{{venueThumb || '/assets/sdv-v1/journal-day.jpg'}}" mode="aspectFit" aria-hidden="true" />
-<text class="venueDropValue">{{venueName}}</text>
-<text class="venueDropArrow" aria-hidden="true">▾</text>
-</view>
-</view>
-<view wx:if="{{venue}}" class="venuePreviewRow">
-<view class="venueState">
-<view class="locationPinBadge {{venue?'confirmed':''}}" aria-hidden="true"><map-icon kind="pin" size="15" tone="{{venue?'light':'ink'}}" /></view>
-<view class="venueStateCopy">
-<text class="venueTitle">集合点就绪</text>
-<text class="venueHint">{{venueSummaryText}}</text>
-</view>
-</view>
-<button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper venueRangeBtn" hover-class="sdvPressed" bindtap="openVenueActionSheet" disabled="{{loading}}">
-<map-icon kind="edit" size="14" tone="ink" />
-<text>调整范围</text>
-</button>
-</view>
-<view wx:if="{{(!nativeOnly && venueResource==='ready') || (nativeOnly && venue && mapPreviewMarkers.length)}}" class="venueMapPreviewFrame">
-<image wx:if="{{!nativeOnly && venueResource==='ready'}}" class="venueGuideImage" src="{{venueSource}}" mode="aspectFit" aria-label="{{venueName}}场地导览" />
-<map wx:elif="{{nativeOnly && venue && mapPreviewMarkers.length}}" id="createVenueMap" class="venueGuideImage createVenueMap" latitude="{{mapPreviewLat}}" longitude="{{mapPreviewLng}}" scale="{{mapPreviewScale}}" polygons="{{mapPreviewPolygons}}" circles="{{mapPreviewCircles}}" markers="{{mapPreviewMarkers}}" enable-scroll="{{false}}" enable-zoom="{{false}}" enable-rotate="{{false}}" aria-label="自定义场地范围与集合点" />
-</view>
-</view>
-<view class="stepCard hostModeCard">
-<button class="fieldHeading hostModeInfo" bindtap="toggleHostOptions" hover-class="sdvPressed" aria-label="查看房主席位说明" aria-expanded="{{hostExpanded}}">
-<map-icon kind="crown" size="30" tone="amber" /><text>房主身份</text><map-icon kind="info" size="15" tone="ink"/>
-</button>
-<view class="hostModeGrid" aria-role="radiogroup">
-<view aria-role="radio" aria-checked="{{hostMode==='player'}}" class="hostModeOption {{hostMode==='player'?'hostModeActive hostModePlayerActive':''}}" hover-class="sdvPressed" data-mode="player" bindtap="selectHostMode" aria-label="房主参赛，手机按队伍视野，授权电脑可看全场">
-<image class="hostIcon" mode="aspectFit" src="/assets/sdv-v1/team-cat.png" aria-hidden="true" />
-<view class="modeText">
-<text class="hostModeTitle">一起参赛</text>
-<text wx:if="{{hostExpanded}}" class="hostModeDesc">手机按队伍视野 · 占 1 个名额</text>
-</view>
-<view class="modeRadio {{hostMode==='player'?'modeChosen':''}}" aria-hidden="true"></view>
-</view>
-<view aria-role="radio" aria-checked="{{hostMode==='referee'}}" class="hostModeOption {{hostMode==='referee'?'hostModeActive hostModeRefActive':''}}" hover-class="sdvPressed" data-mode="referee" bindtap="selectHostMode" aria-label="纯裁判模式，全场视野，不占名额">
-<image class="hostIcon" mode="aspectFit" src="/assets/sdv-v1/field-whistle.svg" aria-hidden="true" />
-<view class="modeText">
-<text class="hostModeTitle">只当裁判</text>
-<text wx:if="{{hostExpanded}}" class="hostModeDesc">全场视野 · 不占名额</text>
-</view>
-<view class="modeRadio {{hostMode==='referee'?'modeChosen':''}}" aria-hidden="true"></view>
-</view>
-</view>
-<text wx:if="{{hostExpanded}}" class="hostModeDesc">两种身份均可授权电脑查看全场位置与轨迹。</text>
-</view>
-<view wx:if="{{error}}" class="sdvError sdvErrorRow roomError" bindtap="clearError" role="alert">
-<text class="errorText">{{error}}</text>
-<view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view>
-</view>
-<view wx:if="{{!venue && !teamExpanded && !hostExpanded}}" class="createHeroCard" aria-hidden="true">
-<image class="createHeroImg" src="/assets/sdv-v1/spring-plan.jpg" mode="widthFix" aria-label="木桥边，橘猫和小灰鼠一起查看集合点路线图" />
-</view>
-</view>
-</scroll-view>
-<view class="journalPins journalPinsEnd" aria-hidden="true"></view>
-</view>
-</view>
-<view class="sdvStickyBar roomFooterBar">
-<text wx:if="{{teamError}}" class="stickyHint" role="alert">{{teamError}}</text>
-<pixel-action wx:if="{{!venue}}" class="pixelControl" label="选集合点与活动范围" tone="orange" disabled="{{loading || !!teamError}}" font-scale="{{fontScale}}" bindaction="openVenueActionSheet" />
-<pixel-action wx:else class="pixelControl" label="创建活动" tone="orange" loading="{{loading}}" disabled="{{loading || !!teamError || (!nativeOnly && !venueThumb && venueResource!=='ready')}}" font-scale="{{fontScale}}" bindaction="create" />
-</view>
-</view>
-<view wx:else class="readyContent">
-<view class="journalFrame">
-<view class="journalPaper">
-<view class="journalPins" aria-hidden="true"></view>
-<scroll-view class="roomBodyScroll" scroll-y scroll-top="{{roomScrollTop}}" scroll-into-view="{{roomAnchor}}" bindscroll="rememberRoomScroll">
-<view class="readyBody">
-<view class="lobbySheet">
-<view class="inviteCard">
-<view class="inviteTopRow">
-<view class="sdvIconTitle">
-<map-icon kind="code" size="19" tone="leaf" />
-<text>房间号</text>
-</view>
-<view class="inviteBadgeGroup">
-<text wx:if="{{hostMode==='referee'}}" class="sdvBadge sdvBadgeAmber">{{isReferee?'主持裁判':'裁判局'}}</text>
-<text wx:if="{{devPreview || connection && connection!=='实时连接' && connection!=='轮询同步'}}" class="sdvBadge sdvBadgeAmber">{{devPreview?'预览':connection}}</text>
-<button wx:if="{{roster.length}}" class="rosterJump" bindtap="showRoster" hover-class="sdvPressed">成员 {{roster.length}} ↓</button>
-</view>
-</view>
-<view class="codeRow">
-<text class="roomCode {{code && code.length===4?'shortCode':''}}" selectable bindtap="copy">{{code || '同步中'}}</text>
-<view class="codeIconGroup">
-<button class="sdvIconBtn sdvIconBtnSm {{copyTip==='已复制'?'sdvBtnGreen':'sdvBtnPaper'}}" hover-class="sdvPressed" bindtap="copy" disabled="{{!code}}" aria-label="复制房间码">
-<map-icon kind="{{copyTip==='已复制'?'check':'copy'}}" size="19" tone="{{copyTip==='已复制'?'light':'ink'}}" />
-</button>
-<button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper" hover-class="sdvPressed" bindtap="invite" disabled="{{!code}}" aria-label="分享微信小程序码">
-<map-icon kind="code" size="20" tone="ink" />
-</button>
-<button class="sdvBtn sdvBtnSm bridgeButton codeShareBtn {{canStart?'bridgeCream':''}}" hover-class="sdvPressed" open-type="share" disabled="{{!code || devPreview}}" aria-label="微信转发邀请">
-<text>邀请</text>
-</button>
-</view>
-</view>
-</view>
-<view class="readyMapCard {{updatedCard==='venue'?'ruleUpdated':''}}" bindanimationend="clearEditorHighlight">
-<view class="readyMapHeader" hover-class="sdvPressed" bindtap="openVenueView" aria-label="{{owner?'查看或修改场地范围':'查看场地范围'}}">
-<view class="readyMapTitleWrap">
-<map-icon kind="map" size="15" tone="leaf" />
-<text class="readyMapName">{{venueName}}</text>
-</view>
-<view class="readyMapMetaWrap">
-<text class="readyMapSummary">{{venueSummaryText || '待设范围'}}</text>
-<text class="readyMapAction">{{owner?'全屏调整 ›':'全屏查看 ›'}}</text>
-</view>
-</view>
-<view class="readyMapFrame" bindtap="openVenueView">
-<map wx:if="{{venue && mapPreviewLat}}" id="readyVenueMap" class="readyVenueMap" latitude="{{mapPreviewLat}}" longitude="{{mapPreviewLng}}" scale="{{mapPreviewScale}}" polygons="{{mapPreviewPolygons}}" circles="{{mapPreviewCircles}}" markers="{{mapPreviewMarkers}}" enable-scroll="{{false}}" enable-zoom="{{false}}" enable-rotate="{{false}}" show-location="{{!devPreview && !isReferee && !foregroundDenied && !needSetting}}" />
-<view wx:else class="readyMapPlaceholder">
-<map-icon kind="pin" size="18" tone="ink" />
-<text>查看范围与集合点</text>
-</view>
-</view>
-</view>
-<view class="ruleSummaryCard">
-<button id="roomRules" class="sdvBtn sdvBtnSm sdvBtnPaper" bindtap="openGuide"><map-icon kind="rules" size="17" tone="amber" />玩法规则　›</button>
-<view class="ruleMetricsGrid ruleMetricsTwo">
-<view class="ruleMetricTile {{owner?'ruleMetricTileTap':''}}" hover-class="sdvPressed" bindtap="onTapTeamSummary" aria-label="{{owner?'调整人数、阵营与捕鼠目标':'人数、阵营与捕鼠目标'}}">
-<view class="ruleMetricHead">
-<text class="ruleMetricLabel">人数与目标</text>
-<map-icon wx:if="{{owner}}" kind="edit" size="11" tone="amber" />
-</view>
-<view class="ruleMetricBody">
-<image class="metricSprite" src="/assets/sdv-v1/team-cat.png" mode="aspectFit" aria-hidden="true" />
-<text class="ruleMetricNum">{{catsCount}}</text>
-<image class="metricSprite" src="/assets/sdv-v1/team-mouse.png" mode="aspectFit" aria-hidden="true" />
-<text class="ruleMetricNum">{{(rules?rules.total:total)-catsCount}}</text>
-<text class="ruleMetricSep">·</text>
-<text class="ruleMetricVal">捕{{targetCount}}</text>
-</view>
-</view>
-<view class="ruleMetricTile ruleMetricTileTap {{updatedCard==='settings'?'ruleUpdated':''}}" bindanimationend="clearEditorHighlight" hover-class="sdvPressed" bindtap="openSettings" aria-label="打开详细设置，配置时长、视野与道具">
-<view class="ruleMetricHead">
-<text class="ruleMetricLabel">详细设置</text>
-<map-icon kind="chevronRight" size="11" tone="amber" />
-</view>
-<view class="ruleMetricBody">
-<map-icon kind="settings" size="13" tone="amber" />
-<text class="ruleMetricVal">{{detailSummaryText || '时长 · 视野 · 道具'}}</text>
-</view>
-</view>
-</view>
-<navigator wx:if="{{owner && billing && !devPreview}}" class="roomAllowance" hover-class="sdvPressed" url="/room-tools/pages/billing/billing?roomId={{roomId}}">
-  <text>{{billing.mode==='observe'?'公测免费':'房间额度'}}</text>
-  <text wx:if="{{billing.mode==='observe'}}">查看我的房间卡 ›</text>
-  <text wx:elif="{{billing.blockCode && billing.mode==='enforce'}}">查看人数与时长限制 ›</text>
-  <text wx:elif="{{billing.capacity}}">{{billing.capacity}} 人 · 共 {{billing.totalHours}} 小时 ›</text>
-  <text wx:else>免费 · 8 人 / 每轮 15 分 ›</text>
-</navigator>
-</view>
-<view id="lobbyRoster" class="rosterCard">
-<view class="rosterHeading">
-<view class="sdvIconTitle">
-<map-icon kind="team" size="17" tone="leaf" />
-<text wx:if="{{hostMode==='referee'}}">参赛 {{participantCount}}/{{rules?rules.total:total}} · 1裁判</text>
-<text wx:else>成员 {{roster.length}}/{{rules?rules.total:total}}</text>
-<text wx:if="{{roster.length}}" class="readyTally">{{readyCount}}人就绪</text>
-</view>
-<view class="rosterHeadRight">
-<location-signal wx:if="{{!devPreview && !isReferee}}" class="roomLocationSignal" signal="{{locationSignal}}" font-scale="{{fontScale}}" passive="{{true}}" bindtap="openSignalModal" />
-</view>
-</view>
-<button wx:if="{{owner}}" class="rolesToggle" bindtap="toggleLobbyRoles" disabled="{{roleSaving || loading}}" aria-label="开局前公开阵营，当前{{showLobbyRoles?'已公开':'隐藏'}}">
-<text>开局前公开阵营</text><view class="rolesValue"><text>{{roleSaving?'同步中':showLobbyRoles?'公开':'隐藏'}}</text><view class="switchTrack {{showLobbyRoles?'switchOn':''}}"><view class="switchThumb"></view></view></view>
-</button>
-<scroll-view scroll-y class="rosterScroll {{roster.length>6?'longRoster':''}}" scroll-top="{{rosterScrollTop}}" bindscroll="rememberRosterScroll">
-<view class="rosterGrid">
-<view wx:for="{{roster}}" wx:key="id" class="playerCard {{item.presence==='reconnecting'?'isOffline':''}} {{item.isReferee?'isRefereeCard':''}}" bindtap="onTapMemberCard" data-id="{{item.id}}" data-name="{{item.nickname}}" data-owner="{{item.isOwner || (item.isOwner===undefined && index===0)}}" data-referee="{{!!item.isReferee}}">
-<image wx:if="{{avatarPath && item.id===selfId}}" class="playerAvatar" src="{{avatarPath}}" mode="aspectFit" binderror="portraitError" aria-hidden="true"/>
-<image wx:else class="playerAvatar" src="/assets/sdv-v1/guest-{{rosterAvatars[item.id]!==undefined?rosterAvatars[item.id]:(index%8)}}.png" mode="aspectFit" aria-hidden="true" />
-<view class="playerInfo">
-<view class="playerNameRow">
-<text class="playerName" aria-label="{{item.nickname}}">{{item.nickname}}</text>
-<view wx:if="{{item.isOwner || (item.isOwner===undefined && index===0)}}" class="hostMark" aria-label="组织者">
-<map-icon kind="crown" size="10" tone="amber" />
-</view>
-</view>
-<text wx:if="{{item.simulated}}" class="memberSimTag">模拟成员</text>
-<text wx:if="{{item.isReferee}}" class="playerLocStatus locReferee">主持裁判 · 不占名额</text>
-<text wx:elif="{{item.presence==='reconnecting' || !item.ready || item.startReady===false}}" class="playerLocStatus {{item.presence==='reconnecting'?'locOffline':'locWait'}}">{{item.presence==='reconnecting'?'正在重连':item.ready?'待刷新定位':'待定位准备'}}</text>
-</view>
-<view wx:if="{{item.isReferee}}" class="teamRoleBadge roleBadgeRef" aria-label="裁判">
-<text>裁判</text>
-</view>
-<view wx:elif="{{showLobbyRoles && lobbyRoles[item.id]}}" class="teamRoleBadge {{lobbyRoles[item.id]==='cat'?'roleBadgeCat':'roleBadgeMouse'}}" aria-label="{{lobbyRoles[item.id]==='cat'?'猫队':'鼠队'}}">
-<image class="roleBadgeIcon" src="{{lobbyRoles[item.id]==='cat'?'/assets/sdv-v1/team-cat.png':'/assets/sdv-v1/team-mouse.png'}}" mode="aspectFit" aria-hidden="true" />
-<text>{{lobbyRoles[item.id]==='cat'?'猫':'鼠'}}</text>
-</view>
-<view wx:if="{{!item.isReferee && item.ready && item.startReady!==false && item.presence!=='reconnecting'}}" class="readyMark" aria-label="已定位就绪">
-<map-icon kind="check" size="18" tone="leaf" />
-</view>
-</view>
-</view>
+<view class="sdvScreen roomScreen journalLobby {{!roomId?'journalCreate':''}} {{themeMode==='night'?'sdvNight sdvDeepNight':themeMode==='dusk'?'sdvNight sdvDusk':nightMode?'sdvNight sdvDeepNight':''}} {{fontScale>1.15?'fontLarge':''}} {{viewportWidth<350?'narrowCanvas':''}}" style="--nav-height:{{navHeight}}px;--font-scale:{{fontScale}};--vh:{{viewportHeight}}px;--safe-bottom:{{safeBottom}}px;--vw:{{viewportWidth}}px"><view class="journalSky"><include src="/utils/journal-pals.wxml" /><nav-bar custom="{{true}}" title="{{!roomId?'创建活动':simulatedCount?'演练准备':'活动准备'}}" back="{{true}}" preview="{{devPreview}}" appearance="{{themeMode}}"><text class="journalTitle">{{!roomId?'创建活动':simulatedCount?'演练准备':'活动准备'}}</text></nav-bar></view><view wx:if="{{!isReferee && (!roomId && hostMode!=='referee' && (foregroundDenied || needSetting) || roomId && !foregroundDenied && !needSetting && !bgLocReady && !devPreview && !bgTipDismissed)}}" class="locationAccess"><view class="{{!(foregroundDenied || needSetting)?'locationAccessCompact':''}}"><button class="sdvBtn sdvBtnSm sdvBtnPaper" bindtap="openPermSettings" hover-class="sdvPressed">{{foregroundDenied || needSetting?'开启定位（可先手动选场）':'锁屏定位设置（可选）'}}</button><button wx:if="{{!(foregroundDenied || needSetting)}}" class="sdvBtn sdvBtnSm sdvBtnPaper locationAccessDismiss" bindtap="dismissBgTip" hover-class="sdvPressed" aria-label="暂时收起">×</button></view></view><view wx:if="{{!roomId}}" class="createContent"><view class="journalFrame"><view class="journalPaper"><view class="journalPins" aria-hidden="true"></view><scroll-view class="roomBodyScroll" scroll-y scroll-top="{{roomScrollTop}}" bindscroll="rememberRoomScroll"><view class="createBody"><view class="stepCard peopleStep"><view class="totalLine"><view class="fieldHeading"><map-icon kind="team" size="25" tone="leaf"/><text>人数</text></view><view class="totalStepper"><button class="totalStep" data-delta="-1" disabled="{{loading || total<=2}}" hover-class="sdvPressed" bindtap="stepTotal" aria-label="减少总人数">−</button><view class="teamInputBox totalEntry"><input type="number" value="{{total}}" maxlength="2" data-field="total" placeholder="2–60" bindinput="teamInput" bindfocus="teamFocus" bindblur="teamBlur" class="{{editingField==='total'?'editing':''}}" disabled="{{loading}}" aria-label="总人数，2至60人" /><view wx:if="{{editingField!=='total'}}" class="teamValue" aria-hidden="true">{{total===''?'2–60':total}}<text wx:if="{{total!==''}}" class="peopleUnit">人</text></view></view><button class="totalStep" data-delta="1" disabled="{{loading || total>=60}}" hover-class="sdvPressed" bindtap="stepTotal" aria-label="增加总人数">+</button></view></view><button class="splitSummary" bindtap="toggleCreateTeams" hover-class="sdvPressed" aria-expanded="{{teamExpanded}}" aria-label="编辑猫鼠人数与捕鼠目标" disabled="{{loading || teamExpanded && !!teamError}}"><view class="teamRatio"><view class="teamEnds"><view class="splitCount"><image src="/assets/sdv-v1/team-cat.png" mode="aspectFit"/><text>{{catsCount || '–'}} 猫</text></view><view class="splitCount"><image src="/assets/sdv-v1/team-mouse.png" mode="aspectFit"/><text>{{miceCount || '–'}} 鼠</text></view></view><view class="splitBar" aria-hidden="true" wx:if="{{catsCount>0 && miceCount>0 && !teamError}}"><view style="flex:{{catsCount}}"></view><view style="flex:{{miceCount}}"></view></view></view><view class="splitCount"><text>抓 {{targetCount || '–'}} 只</text></view><view class="splitEdit"><map-icon kind="{{teamExpanded?'chevronUp':'edit'}}" size="17" tone="amber" /></view></button><block wx:if="{{teamExpanded}}"><view class="teamInputs createTeams"><view class="teamField"><view class="teamFieldHead"><image class="teamFieldIcon" src="/assets/sdv-v1/team-cat.png" mode="aspectFit" aria-hidden="true" /><text class="teamFieldTitle">猫队</text></view><view class="teamInputBox"><input type="number" value="{{catsCount}}" maxlength="2" data-field="catsCount" placeholder="至少1" bindinput="teamInput" bindfocus="teamFocus" bindblur="teamBlur" class="{{editingField==='catsCount'?'editing':''}}" aria-label="猫队人数" /><text wx:if="{{editingField!=='catsCount'}}" class="teamValue {{catsCount===''?'teamPlaceholder':''}}" aria-hidden="true">{{catsCount===''?'至少1':catsCount}}</text></view></view><view class="teamField"><view class="teamFieldHead"><image class="teamFieldIcon" src="/assets/sdv-v1/team-mouse.png" mode="aspectFit" aria-hidden="true" /><text class="teamFieldTitle">鼠队（自动）</text></view><view class="teamInputBox teamReadOnlyBox" aria-label="鼠队人数（自动计算）"><text class="teamValue {{miceCount===''?'teamPlaceholder':''}}">{{miceCount===''?'自动':miceCount}}</text></view></view></view><view class="teamSuggestBar"><view class="teamSuggestBtns"><button wx:if="{{teamRec}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper teamFillBtn" hover-class="sdvPressed" bindtap="applyRecommendedTeams" aria-label="填入参考猫鼠人数">推荐 {{teamRec.cats}}猫{{teamRec.mice}}鼠</button><button class="sdvBtn sdvBtnSm sdvBtnInline {{total===2&&catsCount===1&&miceCount===1?'sdvBtnGreen':'sdvBtnWood'}} teamTestBtn" hover-class="sdvPressed" data-total="2" bindtap="applyPreset" aria-label="2人测试局 1猫1鼠">2人测试</button></view></view><view class="targetControlRow"><view class="targetControlInfo"><text class="targetControlLabel">捕鼠目标</text></view><view class="targetStepper"><button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="-1" bindtap="stepTarget" disabled="{{!(miceCount>0) || targetCount<=1}}" aria-label="减少捕鼠目标人数"><map-icon kind="minus" size="18" tone="ink" /></button><view class="teamInputBox targetInputBox"><input type="number" value="{{targetCount}}" maxlength="2" data-field="targetCount" placeholder="目标" bindinput="targetInput" bindfocus="teamFocus" bindblur="teamBlur" class="{{editingField==='targetCount'?'editing':''}}" aria-label="捕鼠目标人数" /><text wx:if="{{editingField!=='targetCount'}}" class="teamValue {{targetCount===''?'teamPlaceholder':''}}" aria-hidden="true">{{targetCount===''?'目标':targetCount}}</text></view><button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="1" bindtap="stepTarget" disabled="{{!(miceCount>0) || targetCount>=miceCount}}" aria-label="增加捕鼠目标人数"><map-icon kind="plus" size="18" tone="ink" /></button><button wx:if="{{targetCustom}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnWood targetResetBtn" hover-class="sdvPressed" bindtap="resetTargetDefault" aria-label="恢复标准60%捕鼠目标">恢复60%</button></view></view></block></view><view class="stepCard venueStepCard {{updatedCard==='venue'?'ruleUpdated':''}}" bindanimationend="clearEditorHighlight"><view class="stepHeader"><view class="fieldHeading"><map-icon kind="pin" size="29" tone="leaf" /><text>场地</text></view></view><view class="venueDropdown" hover-class="sdvPressed" bindtap="openVenueMapSheet" aria-label="选择场地地图"><view class="venueDropInner"><image class="venueThumb" src="{{venueThumb || '/assets/sdv-v1/journal-day.jpg'}}" mode="aspectFit" aria-hidden="true" /><text class="venueDropValue">{{venueName}}</text><text class="venueDropArrow" aria-hidden="true">▾</text></view></view><view wx:if="{{venue}}" class="venuePreviewRow"><view class="venueState"><view class="locationPinBadge {{venue?'confirmed':''}}" aria-hidden="true"><map-icon kind="pin" size="15" tone="{{venue?'light':'ink'}}" /></view><view class="venueStateCopy"><text class="venueTitle">集合点就绪</text><text class="venueHint">{{venueSummaryText}}</text></view></view><button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper venueRangeBtn" hover-class="sdvPressed" bindtap="openVenueActionSheet" disabled="{{loading}}"><map-icon kind="edit" size="14" tone="ink" /><text>调整范围</text></button></view><view wx:if="{{(!nativeOnly && venueResource==='ready') || (nativeOnly && venue && mapPreviewMarkers.length)}}" class="venueMapPreviewFrame"><image wx:if="{{!nativeOnly && venueResource==='ready'}}" class="venueGuideImage" src="{{venueSource}}" mode="aspectFit" aria-label="{{venueName}}场地导览" /><map wx:elif="{{nativeOnly && venue && mapPreviewMarkers.length}}" id="createVenueMap" class="venueGuideImage createVenueMap" latitude="{{mapPreviewLat}}" longitude="{{mapPreviewLng}}" scale="{{mapPreviewScale}}" polygons="{{mapPreviewPolygons}}" circles="{{mapPreviewCircles}}" markers="{{mapPreviewMarkers}}" enable-scroll="{{false}}" enable-zoom="{{false}}" enable-rotate="{{false}}" aria-label="自定义场地范围与集合点" /></view></view><view class="stepCard hostModeCard"><button class="fieldHeading hostModeInfo" bindtap="toggleHostOptions" hover-class="sdvPressed" aria-label="查看房主席位说明" aria-expanded="{{hostExpanded}}"><map-icon kind="crown" size="30" tone="amber" /><text>房主身份</text><map-icon kind="info" size="15" tone="ink"/></button><view class="hostModeGrid" aria-role="radiogroup"><view aria-role="radio" aria-checked="{{hostMode==='player'}}" class="hostModeOption {{hostMode==='player'?'hostModeActive hostModePlayerActive':''}}" hover-class="sdvPressed" data-mode="player" bindtap="selectHostMode" aria-label="房主参赛，手机按队伍视野，授权电脑可看全场"><image class="hostIcon" mode="aspectFit" src="/assets/sdv-v1/team-cat.png" aria-hidden="true" /><view class="modeText"><text class="hostModeTitle">一起参赛</text><text class="hostModeDesc">队伍视野</text></view><view class="modeRadio {{hostMode==='player'?'modeChosen':''}}" aria-hidden="true"></view></view><view aria-role="radio" aria-checked="{{hostMode==='referee'}}" class="hostModeOption {{hostMode==='referee'?'hostModeActive hostModeRefActive':''}}" hover-class="sdvPressed" data-mode="referee" bindtap="selectHostMode" aria-label="纯裁判模式，全场视野，不占名额"><image class="hostIcon" mode="aspectFit" src="/assets/sdv-v1/field-whistle.svg" aria-hidden="true" /><view class="modeText"><text class="hostModeTitle">只当裁判</text><text class="hostModeDesc">全场视野</text></view><view class="modeRadio {{hostMode==='referee'?'modeChosen':''}}" aria-hidden="true"></view></view></view><text wx:if="{{hostExpanded}}" class="hostModeDesc">两种身份均可授权电脑查看全场位置与轨迹。</text></view><view wx:if="{{error}}" class="sdvError sdvErrorRow roomError" bindtap="clearError" role="alert"><text class="errorText">{{error}}</text><view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view></view><view wx:if="{{!teamExpanded && !hostExpanded}}" class="createHeroCard" aria-hidden="true"><image class="createHeroImg" src="/assets/sdv-v1/spring-plan.jpg" mode="widthFix" aria-label="木桥边，橘猫和小灰鼠一起查看集合点路线图" /></view></view></scroll-view><view class="journalPins journalPinsEnd" aria-hidden="true"></view></view></view><view class="sdvStickyBar roomFooterBar"><text wx:if="{{teamError}}" class="stickyHint" role="alert">{{teamError}}</text><pixel-action wx:if="{{!venue}}" class="pixelControl" label="选集合点与活动范围" tone="orange" disabled="{{loading || !!teamError}}" font-scale="{{fontScale}}" bindaction="openVenueActionSheet" /><pixel-action wx:else class="pixelControl" label="创建活动" tone="orange" loading="{{loading}}" disabled="{{loading || !!teamError || (!nativeOnly && !venueThumb && venueResource!=='ready')}}" font-scale="{{fontScale}}" bindaction="create" /></view></view><view wx:else class="readyContent"><view class="journalFrame"><view class="journalPaper"><view class="journalPins" aria-hidden="true"></view><scroll-view class="roomBodyScroll" scroll-y scroll-top="{{roomScrollTop}}" scroll-into-view="{{roomAnchor}}" bindscroll="rememberRoomScroll"><view class="readyBody"><view class="lobbySheet"><view class="inviteCard"><view class="inviteTopRow"><view class="sdvIconTitle"><map-icon kind="code" size="19" tone="leaf" /><text>房间号</text></view><view class="inviteBadgeGroup"><text wx:if="{{hostMode==='referee'}}" class="sdvBadge sdvBadgeAmber">{{isReferee?'主持裁判':'裁判局'}}</text><text wx:if="{{devPreview || connection && connection!=='实时连接' && connection!=='轮询同步'}}" class="sdvBadge sdvBadgeAmber">{{devPreview?'预览':connection}}</text><button wx:if="{{roster.length}}" class="rosterJump" bindtap="showRoster" hover-class="sdvPressed">成员 {{roster.length}} ↓</button></view></view><view class="codeRow"><text class="roomCode {{code && code.length===4?'shortCode':''}}" selectable bindtap="copy">{{code || '同步中'}}</text><view class="codeIconGroup"><button class="sdvIconBtn sdvIconBtnSm {{copyTip==='已复制'?'sdvBtnGreen':'sdvBtnPaper'}}" hover-class="sdvPressed" bindtap="copy" disabled="{{!code}}" aria-label="复制房间码"><map-icon kind="{{copyTip==='已复制'?'check':'copy'}}" size="19" tone="{{copyTip==='已复制'?'light':'ink'}}" /></button><button class="sdvIconBtn sdvIconBtnSm sdvBtnPaper" hover-class="sdvPressed" bindtap="invite" disabled="{{!code}}" aria-label="分享微信小程序码"><map-icon kind="code" size="20" tone="ink" /></button><button class="sdvBtn sdvBtnSm bridgeButton codeShareBtn {{canStart?'bridgeCream':''}}" hover-class="sdvPressed" open-type="share" disabled="{{!code || devPreview}}" aria-label="微信转发邀请"><text>邀请</text></button></view></view></view><view class="readyMapCard {{updatedCard==='venue'?'ruleUpdated':''}}" bindanimationend="clearEditorHighlight"><view class="readyMapHeader" hover-class="sdvPressed" bindtap="openVenueView" aria-label="{{owner?'查看或修改场地范围':'查看场地范围'}}"><view class="readyMapTitleWrap"><map-icon kind="map" size="15" tone="leaf" /><text class="readyMapName">{{venueName}}</text></view><view class="readyMapMetaWrap"><text class="readyMapSummary">{{venueSummaryText || '待设范围'}}</text><text class="readyMapAction">{{owner?'全屏调整 ›':'全屏查看 ›'}}</text></view></view><view class="readyMapFrame" bindtap="openVenueView"><map wx:if="{{venue && mapPreviewLat}}" id="readyVenueMap" class="readyVenueMap" latitude="{{mapPreviewLat}}" longitude="{{mapPreviewLng}}" scale="{{mapPreviewScale}}" polygons="{{mapPreviewPolygons}}" circles="{{mapPreviewCircles}}" markers="{{mapPreviewMarkers}}" enable-scroll="{{false}}" enable-zoom="{{false}}" enable-rotate="{{false}}" show-location="{{!devPreview && !isReferee && !foregroundDenied && !needSetting}}" /><view wx:else class="readyMapPlaceholder"><map-icon kind="pin" size="18" tone="ink" /><text>查看范围与集合点</text></view></view></view><view class="ruleSummaryCard"><button id="roomRules" class="sdvBtn sdvBtnSm sdvBtnPaper" bindtap="openGuide"><map-icon kind="rules" size="17" tone="amber" />玩法规则　›</button><view class="ruleMetricsGrid ruleMetricsTwo"><view class="ruleMetricTile {{owner?'ruleMetricTileTap':''}}" hover-class="sdvPressed" bindtap="onTapTeamSummary" aria-label="{{owner?'调整人数、阵营与捕鼠目标':'人数、阵营与捕鼠目标'}}"><view class="ruleMetricHead"><text class="ruleMetricLabel">人数与目标</text><map-icon wx:if="{{owner}}" kind="edit" size="11" tone="amber" /></view><view class="ruleMetricBody"><image class="metricSprite" src="/assets/sdv-v1/team-cat.png" mode="aspectFit" aria-hidden="true" /><text class="ruleMetricNum">{{catsCount}}</text><image class="metricSprite" src="/assets/sdv-v1/team-mouse.png" mode="aspectFit" aria-hidden="true" /><text class="ruleMetricNum">{{(rules?rules.total:total)-catsCount}}</text><text class="ruleMetricSep">·</text><text class="ruleMetricVal">捕{{targetCount}}</text></view></view><view class="ruleMetricTile ruleMetricTileTap {{updatedCard==='settings'?'ruleUpdated':''}}" bindanimationend="clearEditorHighlight" hover-class="sdvPressed" bindtap="openSettings" aria-label="打开详细设置，配置时长、视野与道具"><view class="ruleMetricHead"><text class="ruleMetricLabel">详细设置</text><map-icon kind="chevronRight" size="11" tone="amber" /></view><view class="ruleMetricBody"><map-icon kind="settings" size="13" tone="amber" /><text class="ruleMetricVal">{{detailSummaryText || '时长 · 视野 · 道具'}}</text></view></view></view><navigator wx:if="{{owner && billing && !devPreview}}" class="roomAllowance" hover-class="sdvPressed" url="/room-tools/pages/billing/billing?roomId={{roomId}}"><text>{{billing.mode==='observe'?'公测免费':'房间额度'}}</text><text wx:if="{{billing.mode==='observe'}}">查看我的房间卡 ›</text><text wx:elif="{{billing.blockCode && billing.mode==='enforce'}}">查看人数与时长限制 ›</text><text wx:elif="{{billing.capacity}}">{{billing.capacity}} 人 · 共 {{billing.totalHours}} 小时 ›</text><text wx:else>免费 · 8 人 / 每轮 15 分 ›</text></navigator></view><view id="lobbyRoster" class="rosterCard"><view class="rosterHeading"><view class="sdvIconTitle"><map-icon kind="team" size="17" tone="leaf" /><text wx:if="{{hostMode==='referee'}}">参赛 {{participantCount}}/{{rules?rules.total:total}} · 1裁判</text><text wx:else>成员 {{roster.length}}/{{rules?rules.total:total}}</text><text wx:if="{{roster.length}}" class="readyTally">{{readyCount}}人就绪</text></view><view class="rosterHeadRight"><location-signal wx:if="{{!devPreview && !isReferee}}" class="roomLocationSignal" signal="{{locationSignal}}" font-scale="{{fontScale}}" passive="{{true}}" bindtap="openSignalModal" /></view></view><view wx:if="{{roster.length}}" class="pxBar readyBar" aria-hidden="true"><view class="pxFill {{readyCount>=roster.length?'pxFull':''}}" style="width:{{roster.length?readyCount*100/roster.length:0}}%"></view></view><button wx:if="{{owner}}" class="rolesToggle" bindtap="toggleLobbyRoles" disabled="{{roleSaving || loading}}" aria-label="开局前公开阵营，当前{{showLobbyRoles?'已公开':'隐藏'}}"><text>开局前公开阵营</text><view class="rolesValue"><text>{{roleSaving?'同步中':showLobbyRoles?'公开':'隐藏'}}</text><view class="switchTrack {{showLobbyRoles?'switchOn':''}}"><view class="switchThumb"></view></view></view></button><scroll-view scroll-y class="rosterScroll {{roster.length>6?'longRoster':''}}" scroll-top="{{rosterScrollTop}}" bindscroll="rememberRosterScroll"><view class="rosterGrid"><view wx:for="{{roster}}" wx:key="id" class="playerCard {{item.presence==='reconnecting'?'isOffline':''}} {{item.isReferee?'isRefereeCard':''}} {{!item.isReferee&&(!item.ready||item.startReady===false||item.presence==='reconnecting')?'isWait':''}}" bindtap="onTapMemberCard" data-id="{{item.id}}" data-name="{{item.nickname}}" data-owner="{{item.isOwner || (item.isOwner===undefined && index===0)}}" data-referee="{{!!item.isReferee}}"><image wx:if="{{avatarPath && item.id===selfId}}" class="playerAvatar" src="{{avatarPath}}" mode="aspectFit" binderror="portraitError" aria-hidden="true"/><image wx:else class="playerAvatar" src="/assets/sdv-v1/guest-{{rosterAvatars[item.id]!==undefined?rosterAvatars[item.id]:(index%8)}}.png" mode="aspectFit" aria-hidden="true" /><view class="playerInfo"><view class="playerNameRow"><text class="playerName" aria-label="{{item.nickname}}">{{item.nickname}}</text><view wx:if="{{item.isOwner || (item.isOwner===undefined && index===0)}}" class="hostMark" aria-label="组织者"><map-icon kind="crown" size="10" tone="amber" /></view></view><text wx:if="{{item.simulated}}" class="memberSimTag">模拟成员</text><text wx:if="{{item.isReferee}}" class="playerLocStatus locReferee">主持裁判 · 不占名额</text><text wx:elif="{{item.presence==='reconnecting' || !item.ready || item.startReady===false}}" class="playerLocStatus {{item.presence==='reconnecting'?'locOffline':'locWait'}}">{{item.presence==='reconnecting'?'正在重连':item.ready?'待刷新定位':'待定位准备'}}</text></view><view wx:if="{{item.isReferee}}" class="teamRoleBadge roleBadgeRef" aria-label="裁判"><text>裁判</text></view><view wx:elif="{{showLobbyRoles && lobbyRoles[item.id]}}" class="teamRoleBadge {{lobbyRoles[item.id]==='cat'?'roleBadgeCat':'roleBadgeMouse'}}" aria-label="{{lobbyRoles[item.id]==='cat'?'猫队':'鼠队'}}"><image class="roleBadgeIcon" src="{{lobbyRoles[item.id]==='cat'?'/assets/sdv-v1/team-cat.png':'/assets/sdv-v1/team-mouse.png'}}" mode="aspectFit" aria-hidden="true" /><text>{{lobbyRoles[item.id]==='cat'?'猫':'鼠'}}</text></view><view wx:if="{{!item.isReferee && item.ready && item.startReady!==false && item.presence!=='reconnecting'}}" class="readyMark" aria-label="已定位就绪"><map-icon kind="check" size="18" tone="leaf" /></view><view wx:elif="{{!item.isReferee}}" class="waitDots" aria-hidden="true"><view></view><view></view><view></view></view></view></view>
 
-</scroll-view>
-</view>
-</view>
-<view class="roomDangerBar">
-<button class="sdvBtn sdvBtnSm sdvBtnPaper roomDangerBtn" hover-class="sdvPressed" bindtap="promptLeaveRoom" disabled="{{loading}}">
-<map-icon kind="door" size="14" tone="ink" />
-<text>退出房间</text>
-</button>
-<button wx:if="{{owner}}" class="sdvBtn sdvBtnSm sdvBtnPaper roomDangerBtn" hover-class="sdvPressed" bindtap="promptDeleteRoom" disabled="{{loading}}">
-<map-icon kind="trash" size="14" tone="danger" />
-<text>删除房间</text>
-</button>
-</view>
-<view wx:if="{{error}}" class="sdvError sdvErrorRow roomError" bindtap="clearError" role="alert">
-<text class="errorText">{{error}}</text>
-<view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view>
-</view>
-</view>
-</scroll-view>
-<view class="journalPins journalPinsEnd" aria-hidden="true"></view>
-</view>
-</view>
-<view class="sdvStickyBar roomFooterBar">
-<pixel-action wx:if="{{mapRetry}}" class="pixelControl" label="活动已开始 · 重试进入" tone="orange" font-scale="{{fontScale}}" bindaction="enterMap" />
-<text wx:elif="{{!roster.length}}" class="stickyHint">{{error?'暂未连上房间':'正在同步房间…'}}</text>
-<block wx:else>
-<text wx:if="{{actionHint || waitHint || !isReferee && (foregroundDenied || needSetting)}}" class="stickyHint" aria-live="polite">{{actionHint || (!isReferee && (foregroundDenied || needSetting)?'请开启定位，到场后再准备':waitHint)}}</text>
-<view class="roomActions {{owner && isReferee?'roomActionsReferee':(owner && ready?'roomActionsHostReady':'')}}">
-<pixel-action wx:if="{{!isReferee && (foregroundDenied || needSetting)}}" class="pixelControl" label="开启定位权限" tone="orange" disabled="{{loading || readyBusy}}" font-scale="{{fontScale}}" bindaction="openPermSettings" />
-<pixel-action wx:elif="{{staleReady && !isReferee}}" class="pixelControl" label="刷新定位" tone="orange" loading="{{readyBusy}}" disabled="{{loading || readyBusy}}" font-scale="{{fontScale}}" bindaction="refreshFix" />
-<pixel-action class="pixelControl" wx:elif="{{owner && !isReferee && !ready}}" label="完成我的定位准备" tone="orange" loading="{{readyBusy}}" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" />
-<pixel-action class="pixelControl" wx:elif="{{owner && !isReferee && !canStart}}" label="{{startHint}}" tone="plain" disabled="{{true}}" font-scale="{{fontScale}}" />
-<pixel-action class="pixelControl" wx:elif="{{owner && canStart && !earlyStart}}" label="开始活动" tone="orange" loading="{{loading}}" disabled="{{loading || readyBusy}}" font-scale="{{fontScale}}" bindaction="start" />
-<pixel-action class="pixelControl" wx:elif="{{owner && canStart}}" label="提前开始 · {{readyCount}}人" tone="orange" loading="{{loading}}" disabled="{{loading || readyBusy}}" font-scale="{{fontScale}}" bindaction="start" />
-<pixel-action class="pixelControl" wx:elif="{{owner && isReferee}}" label="{{startHint}}" tone="plain" disabled="{{true}}" font-scale="{{fontScale}}" />
-<pixel-action class="pixelControl" wx:elif="{{!isReferee && !ready}}" label="定位准备" tone="orange" loading="{{readyBusy}}" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" />
-<pixel-action class="pixelControl" wx:if="{{!isReferee && ready}}" label="取消准备" tone="plain" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" />
-</view>
-</block>
-</view>
-</view>
-<sdv-modal
+</scroll-view></view></view><view class="roomDangerBar"><button class="sdvBtn sdvBtnSm sdvBtnPaper roomDangerBtn" hover-class="sdvPressed" bindtap="promptLeaveRoom" disabled="{{loading}}"><map-icon kind="door" size="14" tone="ink" /><text>退出房间</text></button><button wx:if="{{owner}}" class="sdvBtn sdvBtnSm sdvBtnPaper roomDangerBtn" hover-class="sdvPressed" bindtap="promptDeleteRoom" disabled="{{loading}}"><map-icon kind="trash" size="14" tone="danger" /><text>删除房间</text></button></view><view wx:if="{{error}}" class="sdvError sdvErrorRow roomError" bindtap="clearError" role="alert"><text class="errorText">{{error}}</text><view class="errorClose" aria-hidden="true"><map-icon kind="close" size="14" tone="ink" /></view></view></view></scroll-view><view class="journalPins journalPinsEnd" aria-hidden="true"></view></view></view><view class="sdvStickyBar roomFooterBar"><pixel-action wx:if="{{mapRetry}}" class="pixelControl" label="活动已开始 · 重试进入" tone="orange" font-scale="{{fontScale}}" bindaction="enterMap" /><text wx:elif="{{!roster.length}}" class="stickyHint">{{error?'暂未连上房间':'正在同步房间…'}}</text><block wx:else><text wx:if="{{actionHint || waitHint || !isReferee && (foregroundDenied || needSetting)}}" class="stickyHint" aria-live="polite">{{actionHint || (!isReferee && (foregroundDenied || needSetting)?'请开启定位，到场后再准备':waitHint)}}</text><view class="roomActions {{owner && isReferee?'roomActionsReferee':(owner && ready?'roomActionsHostReady':'')}} {{owner && canStart && !earlyStart?'allReadyGlow':''}}"><pixel-action wx:if="{{!isReferee && (foregroundDenied || needSetting)}}" class="pixelControl" label="开启定位权限" tone="orange" disabled="{{loading || readyBusy}}" font-scale="{{fontScale}}" bindaction="openPermSettings" /><pixel-action wx:elif="{{staleReady && !isReferee}}" class="pixelControl" label="刷新定位" tone="orange" loading="{{readyBusy}}" disabled="{{loading || readyBusy}}" font-scale="{{fontScale}}" bindaction="refreshFix" /><pixel-action class="pixelControl" wx:elif="{{owner && !isReferee && !ready}}" label="完成我的定位准备" tone="orange" loading="{{readyBusy}}" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" /><pixel-action class="pixelControl" wx:elif="{{owner && !isReferee && !canStart}}" label="{{startHint}}" tone="plain" disabled="{{true}}" font-scale="{{fontScale}}" /><pixel-action class="pixelControl" wx:elif="{{owner && canStart && !earlyStart}}" label="开始活动" tone="orange" loading="{{loading}}" disabled="{{loading || readyBusy}}" font-scale="{{fontScale}}" bindaction="start" /><pixel-action class="pixelControl" wx:elif="{{owner && canStart}}" label="提前开始 · {{readyCount}}人" tone="orange" loading="{{loading}}" disabled="{{loading || readyBusy}}" font-scale="{{fontScale}}" bindaction="start" /><pixel-action class="pixelControl" wx:elif="{{owner && isReferee}}" label="{{startHint}}" tone="plain" disabled="{{true}}" font-scale="{{fontScale}}" /><pixel-action class="pixelControl" wx:elif="{{!isReferee && !ready}}" label="定位准备" tone="orange" loading="{{readyBusy}}" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" /><pixel-action class="pixelControl" wx:if="{{!isReferee && ready}}" label="取消准备" tone="plain" disabled="{{readyBusy || loading}}" font-scale="{{fontScale}}" bindaction="toggleReady" /></view></block></view></view><sdv-modal
 visible="{{venueMapSheetOpen}}"
 mode="sheet"
 title="选择场地地图"
@@ -342,8 +10,7 @@ fontScale="{{fontScale}}"
 bindselect="onSelectVenueMapItem"
 bindcancel="closeVenueMapSheet"
 bindclose="closeVenueMapSheet"
-/>
-<sdv-modal
+/><sdv-modal
 visible="{{inviteModalOpen}}"
 mode="dialog"
 title="邀请成员"
@@ -352,29 +19,7 @@ hideFooter="{{true}}"
 fontScale="{{fontScale}}"
 bindcancel="closeInviteModal"
 bindclose="closeInviteModal"
->
-<view class="inviteQrBody {{viewportHeight<=620 || viewportWidth<350 || fontScale>1.15?'compactInvite':''}}">
-<view wx:if="{{inviteQrLoading}}" class="inviteQrBox"><text class="inviteQrLoading">正在获取微信小程序码…</text></view>
-<view wx:elif="{{inviteQrImage}}" class="inviteQrBox"><image class="inviteQrImg" src="{{inviteQrImage}}" mode="aspectFit" bindtap="sendInviteCode" show-menu-by-longpress="{{inviteMini}}" aria-label="{{devPreview?'演示插画':inviteMini?'发送微信小程序码':'仅限小程序内扫码'}}" /></view>
-<text wx:if="{{inviteQrError}}" class="sdvError roomInlineError">{{inviteQrError}}</text>
-<view class="inviteQrCodeRow">
-<text class="inviteQrCode">{{code}}</text>
-</view>
-<text class="inviteQrHint">{{inviteJoinHint || '扫码或输入房间码加入当前活动'}}</text>
-<button wx:if="{{inviteMini}}" class="sdvBtn sdvBtnSm bridgeButton sendMiniCode" bindtap="sendInviteCode">发送小程序码</button>
-<view class="inviteQrActions">
-<button class="sdvBtn sdvBtnSm sdvBtnPaper" hover-class="sdvPressed" bindtap="copy" disabled="{{!code || devPreview}}" aria-label="复制房间码">
-<map-icon kind="{{copyTip==='已复制'?'check':'copy'}}" size="15" tone="ink" />
-<text>{{copyTip==='已复制'?'已复制':350>viewportWidth || fontScale>1.15?'复制':'复制房间码'}}</text>
-</button>
-<button class="sdvBtn sdvBtnSm {{inviteMini?'sdvBtnPaper':'bridgeButton'}}" hover-class="sdvPressed" open-type="share" disabled="{{!code || devPreview}}">
-<map-icon kind="share" size="15" tone="{{inviteMini?'ink':'light'}}" />
-<text>{{350>viewportWidth || fontScale>1.15?'转发':'微信转发'}}</text>
-</button>
-</view>
-</view>
-</sdv-modal>
-<sdv-modal
+><view class="inviteQrBody {{viewportHeight<=620 || viewportWidth<350 || fontScale>1.15?'compactInvite':''}}"><view wx:if="{{inviteQrLoading}}" class="inviteQrBox"><text class="inviteQrLoading">正在获取微信小程序码…</text></view><view wx:elif="{{inviteQrImage}}" class="inviteQrBox"><image class="inviteQrImg" src="{{inviteQrImage}}" mode="aspectFit" bindtap="sendInviteCode" show-menu-by-longpress="{{inviteMini}}" aria-label="{{devPreview?'演示插画':inviteMini?'发送微信小程序码':'仅限小程序内扫码'}}" /></view><text wx:if="{{inviteQrError}}" class="sdvError roomInlineError">{{inviteQrError}}</text><view class="inviteQrCodeRow"><text class="inviteQrCode">{{code}}</text></view><text class="inviteQrHint">{{inviteJoinHint || '扫码或输入房间码加入当前活动'}}</text><button wx:if="{{inviteMini}}" class="sdvBtn sdvBtnSm bridgeButton sendMiniCode" bindtap="sendInviteCode">发送小程序码</button><view class="inviteQrActions"><button class="sdvBtn sdvBtnSm sdvBtnPaper" hover-class="sdvPressed" bindtap="copy" disabled="{{!code || devPreview}}" aria-label="复制房间码"><map-icon kind="{{copyTip==='已复制'?'check':'copy'}}" size="15" tone="ink" /><text>{{copyTip==='已复制'?'已复制':350>viewportWidth || fontScale>1.15?'复制':'复制房间码'}}</text></button><button class="sdvBtn sdvBtnSm {{inviteMini?'sdvBtnPaper':'bridgeButton'}}" hover-class="sdvPressed" open-type="share" disabled="{{!code || devPreview}}"><map-icon kind="share" size="15" tone="{{inviteMini?'ink':'light'}}" /><text>{{350>viewportWidth || fontScale>1.15?'转发':'微信转发'}}</text></button></view></view></sdv-modal><sdv-modal
 visible="{{teamModalOpen}}"
 mode="dialog"
 title="调整人数与目标"
@@ -387,69 +32,7 @@ fontScale="{{fontScale}}"
 bindconfirm="confirmTeamModal"
 bindcancel="closeTeamModal"
 bindclose="closeTeamModal"
->
-<view class="teamModalBody">
-<text class="teamModalHint">已有 {{participantCount}} 人参赛，至少 2 人开局。修改后保留准备状态。</text>
-<view class="teamInputs">
-<view class="teamField">
-<view class="teamFieldHead">
-<text class="teamFieldTitle">总人数</text>
-</view>
-<view class="teamInputBox">
-<input type="number" value="{{editTotal}}" maxlength="2" data-field="editTotal" placeholder="2–60" bindinput="editTeamInput" bindfocus="editTeamFocus" bindblur="editTeamBlur" class="{{editField==='editTotal'?'editing':''}}" aria-label="调整总人数" />
-<text wx:if="{{editField!=='editTotal'}}" class="teamValue {{editTotal===''?'teamPlaceholder':''}}" aria-hidden="true">{{editTotal===''?'2–60':editTotal}}</text>
-</view>
-</view>
-<view class="teamField">
-<view class="teamFieldHead">
-<image class="teamFieldIcon" src="/assets/sdv-v1/team-cat.png" mode="aspectFit" aria-hidden="true" />
-<text class="teamFieldTitle">猫队</text>
-</view>
-<view class="teamInputBox">
-<input type="number" value="{{editCats}}" maxlength="2" data-field="editCats" placeholder="至少1" bindinput="editTeamInput" bindfocus="editTeamFocus" bindblur="editTeamBlur" class="{{editField==='editCats'?'editing':''}}" aria-label="调整猫队人数" />
-<text wx:if="{{editField!=='editCats'}}" class="teamValue {{editCats===''?'teamPlaceholder':''}}" aria-hidden="true">{{editCats===''?'至少1':editCats}}</text>
-</view>
-</view>
-<view class="teamField">
-<view class="teamFieldHead">
-<image class="teamFieldIcon" src="/assets/sdv-v1/team-mouse.png" mode="aspectFit" aria-hidden="true" />
-<text class="teamFieldTitle">鼠队（自动）</text>
-</view>
-<view class="teamInputBox teamReadOnlyBox" aria-label="调整鼠队人数（自动计算）">
-<text class="teamValue {{editMice===''?'teamPlaceholder':''}}">{{editMice===''?'自动':editMice}}</text>
-</view>
-</view>
-</view>
-<view class="teamSuggestBar">
-<view class="teamSuggestCopy">
-<text class="teamSuggestLabel">{{editTeamRec?editTeamRec.ratioLabel:'总人数需填 2–60 的整数'}}</text>
-<text class="teamSuggestRange">{{editTeamRec?editTeamRec.summary:'填总人数自动算参考配比，最少2人可测'}}</text>
-</view>
-<view class="teamSuggestBtns">
-<button wx:if="{{editTeamRec}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper teamFillBtn" hover-class="sdvPressed" bindtap="applyEditRecommendedTeams">填入 {{editTeamRec.cats}}猫{{editTeamRec.mice}}鼠</button>
-<button wx:if="{{participantCount>=2 && editTotal!==participantCount}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnAmber teamFillBtn" hover-class="sdvPressed" bindtap="fillRosterCountInModal">按当前{{participantCount}}人</button>
-<button wx:elif="{{participantCount<=2 && editTotal!==2}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnWood teamTestBtn" hover-class="sdvPressed" bindtap="fillTwoPlayersInModal">2人测试</button>
-</view>
-</view>
-<view class="targetControlRow">
-<view class="targetControlInfo">
-<text class="targetControlLabel">捕鼠目标</text>
-<text class="targetControlHint">{{editTargetCustom?'自定目标':'标准约60%'}} · 可设 1–{{editMice>0?editMice:1}}人</text>
-</view>
-<view class="targetStepper">
-<button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="-1" bindtap="stepEditTarget" disabled="{{!(editMice>0) || editTarget<=1}}" aria-label="减少捕鼠目标人数"><map-icon kind="minus" size="18" tone="ink" /></button>
-<view class="teamInputBox targetInputBox">
-<input type="number" value="{{editTarget}}" maxlength="2" data-field="editTarget" placeholder="目标" bindinput="editTargetInput" bindfocus="editTeamFocus" bindblur="editTeamBlur" class="{{editField==='editTarget'?'editing':''}}" aria-label="调整捕鼠目标人数" />
-<text wx:if="{{editField!=='editTarget'}}" class="teamValue {{editTarget===''?'teamPlaceholder':''}}" aria-hidden="true">{{editTarget===''?'目标':editTarget}}</text>
-</view>
-<button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="1" bindtap="stepEditTarget" disabled="{{!(editMice>0) || editTarget>=editMice}}" aria-label="增加捕鼠目标人数"><map-icon kind="plus" size="18" tone="ink" /></button>
-<button wx:if="{{editTargetCustom}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnWood targetResetBtn" hover-class="sdvPressed" bindtap="resetEditTargetDefault" aria-label="恢复标准60%捕鼠目标">恢复60%</button>
-</view>
-</view>
-<text wx:if="{{editTeamError}}" class="sdvError roomInlineError" role="alert">{{editTeamError}}</text>
-</view>
-</sdv-modal>
-<sdv-modal
+><view class="teamModalBody"><text class="teamModalHint">已有 {{participantCount}} 人参赛，至少 2 人开局。修改后保留准备状态。</text><view class="teamInputs"><view class="teamField"><view class="teamFieldHead"><text class="teamFieldTitle">总人数</text></view><view class="teamInputBox"><input type="number" value="{{editTotal}}" maxlength="2" data-field="editTotal" placeholder="2–60" bindinput="editTeamInput" bindfocus="editTeamFocus" bindblur="editTeamBlur" class="{{editField==='editTotal'?'editing':''}}" aria-label="调整总人数" /><text wx:if="{{editField!=='editTotal'}}" class="teamValue {{editTotal===''?'teamPlaceholder':''}}" aria-hidden="true">{{editTotal===''?'2–60':editTotal}}</text></view></view><view class="teamField"><view class="teamFieldHead"><image class="teamFieldIcon" src="/assets/sdv-v1/team-cat.png" mode="aspectFit" aria-hidden="true" /><text class="teamFieldTitle">猫队</text></view><view class="teamInputBox"><input type="number" value="{{editCats}}" maxlength="2" data-field="editCats" placeholder="至少1" bindinput="editTeamInput" bindfocus="editTeamFocus" bindblur="editTeamBlur" class="{{editField==='editCats'?'editing':''}}" aria-label="调整猫队人数" /><text wx:if="{{editField!=='editCats'}}" class="teamValue {{editCats===''?'teamPlaceholder':''}}" aria-hidden="true">{{editCats===''?'至少1':editCats}}</text></view></view><view class="teamField"><view class="teamFieldHead"><image class="teamFieldIcon" src="/assets/sdv-v1/team-mouse.png" mode="aspectFit" aria-hidden="true" /><text class="teamFieldTitle">鼠队（自动）</text></view><view class="teamInputBox teamReadOnlyBox" aria-label="调整鼠队人数（自动计算）"><text class="teamValue {{editMice===''?'teamPlaceholder':''}}">{{editMice===''?'自动':editMice}}</text></view></view></view><view class="teamSuggestBar"><view class="teamSuggestCopy"><text class="teamSuggestLabel">{{editTeamRec?editTeamRec.ratioLabel:'总人数需填 2–60 的整数'}}</text><text class="teamSuggestRange">{{editTeamRec?editTeamRec.summary:'填总人数自动算参考配比，最少2人可测'}}</text></view><view class="teamSuggestBtns"><button wx:if="{{editTeamRec}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper teamFillBtn" hover-class="sdvPressed" bindtap="applyEditRecommendedTeams">填入 {{editTeamRec.cats}}猫{{editTeamRec.mice}}鼠</button><button wx:if="{{participantCount>=2 && editTotal!==participantCount}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnAmber teamFillBtn" hover-class="sdvPressed" bindtap="fillRosterCountInModal">按当前{{participantCount}}人</button><button wx:elif="{{participantCount<=2 && editTotal!==2}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnWood teamTestBtn" hover-class="sdvPressed" bindtap="fillTwoPlayersInModal">2人测试</button></view></view><view class="targetControlRow"><view class="targetControlInfo"><text class="targetControlLabel">捕鼠目标</text><text class="targetControlHint">{{editTargetCustom?'自定目标':'标准约60%'}} · 可设 1–{{editMice>0?editMice:1}}人</text></view><view class="targetStepper"><button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="-1" bindtap="stepEditTarget" disabled="{{!(editMice>0) || editTarget<=1}}" aria-label="减少捕鼠目标人数"><map-icon kind="minus" size="18" tone="ink" /></button><view class="teamInputBox targetInputBox"><input type="number" value="{{editTarget}}" maxlength="2" data-field="editTarget" placeholder="目标" bindinput="editTargetInput" bindfocus="editTeamFocus" bindblur="editTeamBlur" class="{{editField==='editTarget'?'editing':''}}" aria-label="调整捕鼠目标人数" /><text wx:if="{{editField!=='editTarget'}}" class="teamValue {{editTarget===''?'teamPlaceholder':''}}" aria-hidden="true">{{editTarget===''?'目标':editTarget}}</text></view><button class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnPaper targetStepBtn" hover-class="sdvPressed" data-delta="1" bindtap="stepEditTarget" disabled="{{!(editMice>0) || editTarget>=editMice}}" aria-label="增加捕鼠目标人数"><map-icon kind="plus" size="18" tone="ink" /></button><button wx:if="{{editTargetCustom}}" class="sdvBtn sdvBtnSm sdvBtnInline sdvBtnWood targetResetBtn" hover-class="sdvPressed" bindtap="resetEditTargetDefault" aria-label="恢复标准60%捕鼠目标">恢复60%</button></view></view><text wx:if="{{editTeamError}}" class="sdvError roomInlineError" role="alert">{{editTeamError}}</text></view></sdv-modal><sdv-modal
 visible="{{signalModalOpen}}"
 mode="dialog"
 title="定位信号自检"
@@ -462,8 +45,7 @@ fontScale="{{fontScale}}"
 bindconfirm="confirmSignalModal"
 bindcancel="closeSignalModal"
 bindclose="closeSignalModal"
-/>
-<sdv-modal
+/><sdv-modal
 visible="{{leaveModalOpen}}"
 mode="dialog"
 title="退出当前房间？"
@@ -476,8 +58,7 @@ fontScale="{{fontScale}}"
 bindconfirm="confirmLeaveRoom"
 bindcancel="closeLeaveModal"
 bindclose="closeLeaveModal"
-/>
-<sdv-modal
+/><sdv-modal
 visible="{{deleteModalOpen}}"
 mode="dialog"
 title="确认删除当前房间？"
@@ -490,8 +71,7 @@ fontScale="{{fontScale}}"
 bindconfirm="confirmDeleteRoom"
 bindcancel="closeDeleteModal"
 bindclose="closeDeleteModal"
-/>
-<sdv-modal
+/><sdv-modal
 visible="{{roomClosedModalOpen}}"
 mode="dialog"
 title="{{connection==='身份失效'?'请重新进入房间':'房间已关闭'}}"
@@ -502,8 +82,7 @@ confirmTone="amber"
 fontScale="{{fontScale}}"
 bindconfirm="confirmRoomClosed"
 bindclose="confirmRoomClosed"
-/>
-<sdv-modal
+/><sdv-modal
 visible="{{memberSheetOpen}}"
 mode="sheet"
 title="{{memberSheetTitle}}"
@@ -513,8 +92,7 @@ fontScale="{{fontScale}}"
 bindselect="onSelectMemberAction"
 bindcancel="closeMemberSheet"
 bindclose="closeMemberSheet"
-/>
-<sdv-modal
+/><sdv-modal
 visible="{{kickModalOpen}}"
 mode="dialog"
 title="移出成员「{{kickTargetName}}」？"
@@ -527,9 +105,7 @@ fontScale="{{fontScale}}"
 bindconfirm="confirmKickMember"
 bindcancel="closeKickModal"
 bindclose="closeKickModal"
-/>
-<rules-guide id="rulesGuide" wx:if="{{guideOpen}}" night="{{nightMode}}" font-scale="{{fontScale}}" in-room="{{true}}" target="{{targetCount}}" hiding-seconds="{{(rules.customHidingMs || 60000) / 1000}}" chase-minutes="{{(rules.chasingMs || 360000) / 60000}}" cat-vision="{{rules.customVision.catM || 300}}" mouse-vision="{{rules.customVision.mouseM || 200}}" bindclose="closeGuide" />
-<sdv-modal
+/><rules-guide id="rulesGuide" wx:if="{{guideOpen}}" night="{{nightMode}}" font-scale="{{fontScale}}" in-room="{{true}}" target="{{targetCount}}" hiding-seconds="{{(rules.customHidingMs || 60000) / 1000}}" chase-minutes="{{(rules.chasingMs || 360000) / 60000}}" cat-vision="{{rules.customVision.catM || 300}}" mouse-vision="{{rules.customVision.mouseM || 200}}" bindclose="closeGuide" /><sdv-modal
 visible="{{earlyStartModalOpen}}"
 mode="dialog"
 title="提前开始活动？"
@@ -542,6 +118,4 @@ fontScale="{{fontScale}}"
 bindconfirm="confirmEarlyStart"
 bindcancel="closeEarlyStartModal"
 bindclose="closeEarlyStartModal"
-/>
-<welcome-letter enabled="{{!devPreview && !loading && !match && !guideOpen && !venueMapSheetOpen && !roomClosedModalOpen && !teamModalOpen && !signalModalOpen && !memberSheetOpen && !earlyStartModalOpen && !leaveModalOpen && !inviteModalOpen && !deleteModalOpen && !kickModalOpen && (!roomId || roster.length>0)}}"/>
-</view>
+/><welcome-letter enabled="{{!devPreview && !loading && !match && !guideOpen && !venueMapSheetOpen && !roomClosedModalOpen && !teamModalOpen && !signalModalOpen && !memberSheetOpen && !earlyStartModalOpen && !leaveModalOpen && !inviteModalOpen && !deleteModalOpen && !kickModalOpen && (!roomId || roster.length>0)}}"/></view>
